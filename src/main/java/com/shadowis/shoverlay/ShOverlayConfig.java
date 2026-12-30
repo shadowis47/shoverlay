@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * Настройки ShOverlay, хранятся в config/shoverlay.json.
- * FPS-счётчик, счётчики предметов, CPS, Пинг, Координаты (XYZ / Facing), прочность
+ * FPS-счётчик, счётчики предметов, CPS, Координаты (XYZ / Facing), прочность
  * в описании предмета, авто-скрытие FPS при оверлее ZakoOpt, магнитная сетка
  * на экране настроек и три профиля раскладки HUD (PvP, Строительство, Минимализм).
  * Клавиша открытия экрана настроек хранится в стандартных настройках управления Minecraft.
@@ -39,8 +39,6 @@ public final class ShOverlayConfig {
 
     public static final double DEFAULT_CPS_POS_X = ShOverlayLayout.DEFAULT_CPS_POS_X;
     public static final double DEFAULT_CPS_POS_Y = ShOverlayLayout.DEFAULT_CPS_POS_Y;
-    public static final double DEFAULT_PING_POS_X = ShOverlayLayout.DEFAULT_PING_POS_X;
-    public static final double DEFAULT_PING_POS_Y = ShOverlayLayout.DEFAULT_PING_POS_Y;
     public static final double DEFAULT_COORDINATES_POS_X = ShOverlayLayout.DEFAULT_COORDINATES_POS_X;
     public static final double DEFAULT_COORDINATES_POS_Y = ShOverlayLayout.DEFAULT_COORDINATES_POS_Y;
 
@@ -71,7 +69,7 @@ public final class ShOverlayConfig {
     public boolean showLabel = true;
 
     /**
-     * Компактные подписи без двоеточия: «FPS 120», «CPS 12 | 8», «Ping 24 ms»,
+     * Компактные подписи без двоеточия: «FPS 120», «CPS 12 | 8»,
      * «XYZ 120, 64, -340», «Facing N». Если выключено — классический формат с «: ».
      * Метки всегда рисуются приглушённым серым, значения — выбранным цветом.
      */
@@ -98,13 +96,10 @@ public final class ShOverlayConfig {
     /** Настройки счётчика CPS (ЛКМ / ПКМ). */
     public Cps cps = new Cps();
 
-    /** Настройки счётчика пинга. */
-    public Ping ping = new Ping();
-
     /** Настройки координат и направления взгляда. */
     public Coordinates coordinates = new Coordinates();
 
-    /** Общий стиль отрисовки CPS, Пинга и Координат. */
+    /** Общий стиль отрисовки CPS и Координат. */
     public WidgetStyle hudStyle = new WidgetStyle();
 
     /** Магнитная привязка к сетке при перетаскивании на экране настроек. */
@@ -176,7 +171,7 @@ public final class ShOverlayConfig {
         }
     }
 
-    /** Общий стиль текстовых HUD-виджетов CPS, Пинга и Координат. */
+    /** Общий стиль текстовых HUD-виджетов CPS и Координат. */
     public static final class WidgetStyle {
         public ShOverlayColor color = ShOverlayColor.WHITE;
         public int scalePercent = 100;
@@ -230,31 +225,6 @@ public final class ShOverlayConfig {
         }
     }
 
-    /** Счётчик пинга до сервера. */
-    public static final class Ping {
-        public boolean enabled = true;
-        public double posX = DEFAULT_PING_POS_X;
-        public double posY = DEFAULT_PING_POS_Y;
-        public boolean hideInSingleplayer = false;
-
-        public Ping copy() {
-            Ping copy = new Ping();
-            copy.copyFrom(this);
-            return copy;
-        }
-
-        public Ping copyFrom(Ping other) {
-            if (other == null) {
-                return this;
-            }
-            enabled = other.enabled;
-            posX = other.posX;
-            posY = other.posY;
-            hideInSingleplayer = other.hideInSingleplayer;
-            return this;
-        }
-    }
-
     /** Координаты игрока и направление взгляда. */
     public static final class Coordinates {
         public boolean enabled = false;
@@ -304,7 +274,6 @@ public final class ShOverlayConfig {
         public int scalePercent = 100;
         public ItemCounters itemCounters = new ItemCounters();
         public Cps cps = new Cps();
-        public Ping ping = new Ping();
         public Coordinates coordinates = new Coordinates();
         public WidgetStyle hudStyle = new WidgetStyle();
 
@@ -312,11 +281,10 @@ public final class ShOverlayConfig {
             LayoutProfile layout = new LayoutProfile();
             switch (profile) {
                 case PVP -> {
-                    // По умолчанию включены FPS, CPS, Пинг и все счётчики предметов; координаты выключены.
+                    // По умолчанию включены FPS, CPS и все счётчики предметов; координаты выключены.
                 }
                 case BUILDING -> {
                     layout.cps.enabled = false;
-                    layout.ping.enabled = false;
                     layout.coordinates.enabled = true;
                     layout.coordinates.showFacing = true;
                     layout.itemCounters.arrowsEnabled = false;
@@ -332,7 +300,6 @@ public final class ShOverlayConfig {
                     layout.showLabel = false;
                     layout.background = false;
                     layout.cps.enabled = false;
-                    layout.ping.enabled = false;
                     layout.coordinates.enabled = false;
                     layout.itemCounters.arrowsEnabled = false;
                     layout.itemCounters.totemsEnabled = false;
@@ -355,7 +322,6 @@ public final class ShOverlayConfig {
             scalePercent = config.scalePercent;
             itemCounters = config.counters().copy();
             cps = config.cps().copy();
-            ping = config.ping().copy();
             coordinates = config.coordinates().copy();
             hudStyle = config.hudStyle().copy();
             return this;
@@ -373,7 +339,6 @@ public final class ShOverlayConfig {
             config.scalePercent = scalePercent;
             config.itemCounters = itemCounters == null ? new ItemCounters() : itemCounters.copy();
             config.cps = cps == null ? new Cps() : cps.copy();
-            config.ping = ping == null ? new Ping() : ping.copy();
             config.coordinates = coordinates == null ? new Coordinates() : coordinates.copy();
             config.hudStyle = hudStyle == null ? new WidgetStyle() : hudStyle.copy();
         }
@@ -399,13 +364,6 @@ public final class ShOverlayConfig {
             cps = new Cps();
         }
         return cps;
-    }
-
-    public Ping ping() {
-        if (ping == null) {
-            ping = new Ping();
-        }
-        return ping;
     }
 
     public Coordinates coordinates() {
@@ -514,8 +472,6 @@ public final class ShOverlayConfig {
         counters.enchantedGoldenApplesPosY = defaultCounters.enchantedGoldenApplesPosY;
         cps().posX = defaults.cps.posX;
         cps().posY = defaults.cps.posY;
-        ping().posX = defaults.ping.posX;
-        ping().posY = defaults.ping.posY;
         coordinates().posX = defaults.coordinates.posX;
         coordinates().posY = defaults.coordinates.posY;
         clamp();
@@ -763,7 +719,6 @@ public final class ShOverlayConfig {
         scalePercent = defaults.scalePercent;
         itemCounters = defaults.counters().copy();
         cps = defaults.cps().copy();
-        ping = defaults.ping().copy();
         coordinates = defaults.coordinates().copy();
         hudStyle = defaults.hudStyle().copy();
         gridSnap = defaults.gridSnap;
@@ -783,7 +738,6 @@ public final class ShOverlayConfig {
 
         clampItemCounters(counters());
         clampCps(cps());
-        clampPing(ping());
         clampCoordinates(coordinates());
         clampStyle(hudStyle());
 
@@ -828,11 +782,6 @@ public final class ShOverlayConfig {
         cps.posY = ShOverlayLayout.clampFraction(cps.posY, DEFAULT_CPS_POS_Y);
     }
 
-    private static void clampPing(Ping ping) {
-        ping.posX = ShOverlayLayout.clampFraction(ping.posX, DEFAULT_PING_POS_X);
-        ping.posY = ShOverlayLayout.clampFraction(ping.posY, DEFAULT_PING_POS_Y);
-    }
-
     private static void clampCoordinates(Coordinates coordinates) {
         coordinates.posX = ShOverlayLayout.clampFraction(coordinates.posX, DEFAULT_COORDINATES_POS_X);
         coordinates.posY = ShOverlayLayout.clampFraction(coordinates.posY, DEFAULT_COORDINATES_POS_Y);
@@ -858,9 +807,6 @@ public final class ShOverlayConfig {
         if (layout.cps == null) {
             layout.cps = new Cps();
         }
-        if (layout.ping == null) {
-            layout.ping = new Ping();
-        }
         if (layout.coordinates == null) {
             layout.coordinates = new Coordinates();
         }
@@ -869,7 +815,6 @@ public final class ShOverlayConfig {
         }
         clampItemCounters(layout.itemCounters);
         clampCps(layout.cps);
-        clampPing(layout.ping);
         clampCoordinates(layout.coordinates);
         clampStyle(layout.hudStyle);
     }
@@ -938,16 +883,6 @@ public final class ShOverlayConfig {
         return ShOverlayText.plainText(cpsLines(leftCps, rightCps));
     }
 
-    /** Строки счётчика пинга. */
-    public List<ShOverlayText.Line> pingLines(int pingMillis) {
-        return ShOverlayText.ping(pingMillis, compactLabels);
-    }
-
-    /** Текст счётчика пинга. */
-    public String formatPing(int pingMillis) {
-        return ShOverlayText.plainText(pingLines(pingMillis));
-    }
-
     /** Строка координат XYZ в классическом формате (с двоеточием). */
     public static String formatXyz(int x, int y, int z) {
         return formatXyz(x, y, z, false);
@@ -1004,14 +939,6 @@ public final class ShOverlayConfig {
 
     public int cpsY(int guiHeight, int height) {
         return positionY(cps().posY, guiHeight, height);
-    }
-
-    public int pingX(int guiWidth, int width) {
-        return positionX(ping().posX, guiWidth, width);
-    }
-
-    public int pingY(int guiHeight, int height) {
-        return positionY(ping().posY, guiHeight, height);
     }
 
     public int coordinatesX(int guiWidth, int width) {

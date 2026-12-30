@@ -249,24 +249,6 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                         () -> ShOverlayConfig.get().cps().showRightButton)
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig))
                 .addOption(
-                        builder.createBooleanOption(optionId("ping_enabled"))
-                                .setName(Component.translatable("shoverlay.option.ping_enabled"))
-                                .setTooltip(Component.translatable("shoverlay.option.ping_enabled.tooltip"))
-                                .setDefaultValue(true)
-                                .setBinding(
-                                        value -> ShOverlayConfig.get().ping().enabled = value,
-                                        () -> ShOverlayConfig.get().ping().enabled)
-                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
-                .addOption(
-                        builder.createBooleanOption(optionId("ping_hide_singleplayer"))
-                                .setName(Component.translatable("shoverlay.option.ping_hide_singleplayer"))
-                                .setTooltip(Component.translatable("shoverlay.option.ping_hide_singleplayer.tooltip"))
-                                .setDefaultValue(false)
-                                .setBinding(
-                                        value -> ShOverlayConfig.get().ping().hideInSingleplayer = value,
-                                        () -> ShOverlayConfig.get().ping().hideInSingleplayer)
-                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
-                .addOption(
                         builder.createBooleanOption(optionId("coords_enabled"))
                                 .setName(Component.translatable("shoverlay.option.coords_enabled"))
                                 .setTooltip(Component.translatable("shoverlay.option.coords_enabled.tooltip"))

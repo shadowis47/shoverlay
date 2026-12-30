@@ -5,7 +5,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
@@ -13,7 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Отдельный чистый экран расстановки HUD-виджетов ShOverlay (FPS, CPS, Пинг,
+ * Отдельный чистый экран расстановки HUD-виджетов ShOverlay (FPS, CPS,
  * Координаты, Счётчики). Открывается кнопкой «Редактировать HUD» из настроек.
  * На экране видны только игровой мир, живые виджеты, магнитная сетка и направляющие
  * выравнивания; внизу по центру — компактная плавающая панель из трёх кнопок:
@@ -33,10 +32,9 @@ public class ShOverlayHudEditorScreen extends Screen {
     private static final int PREVIEW_FPS = 120;
     private static final int PREVIEW_CPS_LEFT = 12;
     private static final int PREVIEW_CPS_RIGHT = 8;
-    private static final int PREVIEW_PING = 24;
 
     private enum DragKind {
-        NONE, FPS, COUNTER, CPS, PING, COORDINATES
+        NONE, FPS, COUNTER, CPS, COORDINATES
     }
 
     private final Screen parent;
@@ -159,22 +157,6 @@ public class ShOverlayHudEditorScreen extends Screen {
         return isLiveWorld() ? this.minecraft.getFps() : PREVIEW_FPS;
     }
 
-    private int livePing() {
-        if (!isLiveWorld()) {
-            return PREVIEW_PING;
-        }
-        if (this.minecraft.isLocalServer() || this.minecraft.hasSingleplayerServer()) {
-            return 0;
-        }
-        if (this.minecraft.getConnection() != null) {
-            PlayerInfo info = this.minecraft.getConnection().getPlayerInfo(this.minecraft.player.getUUID());
-            if (info != null) {
-                return info.getLatency();
-            }
-        }
-        return 0;
-    }
-
     private List<ShOverlayText.Line> fpsPreviewLines() {
         return this.config.fpsLines(liveFps());
     }
@@ -187,10 +169,6 @@ public class ShOverlayHudEditorScreen extends Screen {
         int left = isLiveWorld() ? ShOverlayCpsTracker.leftCps() : PREVIEW_CPS_LEFT;
         int right = isLiveWorld() ? ShOverlayCpsTracker.rightCps() : PREVIEW_CPS_RIGHT;
         return this.config.cpsLines(left, right);
-    }
-
-    private List<ShOverlayText.Line> pingPreviewLines() {
-        return this.config.pingLines(livePing());
     }
 
     private List<ShOverlayText.Line> coordinatesPreviewLines() {
@@ -252,11 +230,6 @@ public class ShOverlayHudEditorScreen extends Screen {
         return styledMetrics(cpsPreviewLines(), this.config.hudStyle(), cps.posX, cps.posY);
     }
 
-    private int[] pingMetrics() {
-        ShOverlayConfig.Ping ping = this.config.ping();
-        return styledMetrics(pingPreviewLines(), this.config.hudStyle(), ping.posX, ping.posY);
-    }
-
     private int[] coordinatesMetrics() {
         ShOverlayConfig.Coordinates coordinates = this.config.coordinates();
         return styledMetrics(coordinatesPreviewLines(), this.config.hudStyle(), coordinates.posX, coordinates.posY);
@@ -267,7 +240,6 @@ public class ShOverlayHudEditorScreen extends Screen {
             case FPS -> fpsMetrics();
             case COUNTER -> counterMetrics(counter);
             case CPS -> cpsMetrics();
-            case PING -> pingMetrics();
             case COORDINATES -> coordinatesMetrics();
             case NONE -> new int[]{0, 0, 0, 0, 0, 0};
         };
@@ -307,8 +279,6 @@ public class ShOverlayHudEditorScreen extends Screen {
         ShOverlayConfig.WidgetStyle hudStyle = this.config.hudStyle();
         renderStyledPreview(guiGraphics, mouseX, mouseY, DragKind.CPS, cpsMetrics(),
                 cpsPreviewLines(), hudStyle, this.config.cps().enabled);
-        renderStyledPreview(guiGraphics, mouseX, mouseY, DragKind.PING, pingMetrics(),
-                pingPreviewLines(), hudStyle, this.config.ping().enabled);
         renderStyledPreview(guiGraphics, mouseX, mouseY, DragKind.COORDINATES, coordinatesMetrics(),
                 coordinatesPreviewLines(), hudStyle, this.config.coordinates().enabled);
     }
@@ -347,11 +317,6 @@ public class ShOverlayHudEditorScreen extends Screen {
         int[] m = coordinatesMetrics();
         if (isOverPreview(event.x(), event.y(), m)) {
             startDrag(DragKind.COORDINATES, null, event.x(), event.y(), m);
-            return true;
-        }
-        m = pingMetrics();
-        if (isOverPreview(event.x(), event.y(), m)) {
-            startDrag(DragKind.PING, null, event.x(), event.y(), m);
             return true;
         }
         m = cpsMetrics();
@@ -399,9 +364,6 @@ public class ShOverlayHudEditorScreen extends Screen {
         }
         if (draggedKind != DragKind.CPS) {
             addRect(rects, cpsMetrics());
-        }
-        if (draggedKind != DragKind.PING) {
-            addRect(rects, pingMetrics());
         }
         if (draggedKind != DragKind.COORDINATES) {
             addRect(rects, coordinatesMetrics());
@@ -452,10 +414,6 @@ public class ShOverlayHudEditorScreen extends Screen {
                 case CPS -> {
                     this.config.cps().posX = posX;
                     this.config.cps().posY = posY;
-                }
-                case PING -> {
-                    this.config.ping().posX = posX;
-                    this.config.ping().posY = posY;
                 }
                 case COORDINATES -> {
                     this.config.coordinates().posX = posX;

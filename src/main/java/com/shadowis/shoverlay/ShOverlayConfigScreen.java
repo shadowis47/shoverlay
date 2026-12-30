@@ -134,10 +134,6 @@ public class ShOverlayConfigScreen extends Screen {
                 () -> this.config.cps().enabled, value -> this.config.cps().enabled = value));
         list.add(toggle(tr("shoverlay.option.cps_right"),
                 () -> this.config.cps().showRightButton, value -> this.config.cps().showRightButton = value));
-        list.add(toggle(tr("shoverlay.option.ping_enabled"),
-                () -> this.config.ping().enabled, value -> this.config.ping().enabled = value));
-        list.add(toggle(tr("shoverlay.option.ping_hide_singleplayer"),
-                () -> this.config.ping().hideInSingleplayer, value -> this.config.ping().hideInSingleplayer = value));
         list.add(toggle(tr("shoverlay.option.coords_enabled"),
                 () -> this.config.coordinates().enabled, value -> this.config.coordinates().enabled = value));
         list.add(toggle(tr("shoverlay.option.coords_show_facing"),

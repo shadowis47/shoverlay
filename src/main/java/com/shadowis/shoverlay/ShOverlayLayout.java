@@ -18,8 +18,6 @@ public final class ShOverlayLayout {
 
     public static final double DEFAULT_CPS_POS_X = 0.08;
     public static final double DEFAULT_CPS_POS_Y = 0.04;
-    public static final double DEFAULT_PING_POS_X = 0.92;
-    public static final double DEFAULT_PING_POS_Y = 0.04;
     public static final double DEFAULT_COORDINATES_POS_X = 0.14;
     public static final double DEFAULT_COORDINATES_POS_Y = 0.86;
 
@@ -64,13 +62,13 @@ public final class ShOverlayLayout {
         return Double.isFinite(value) ? Math.max(0.0, Math.min(1.0, value)) : fallback;
     }
 
-    /** Единый горизонтальный отступ внутри фона для FPS, счётчиков, CPS, пинга и координат. */
+    /** Единый горизонтальный отступ внутри фона для FPS, счётчиков, CPS и координат. */
     public static int paddingX(float scale) {
         float safeScale = Float.isFinite(scale) ? Math.max(0.0f, scale) : 0.0f;
         return Math.max(MIN_PADDING_X, Math.round(3.0f * safeScale));
     }
 
-    /** Единый вертикальный отступ внутри фона для FPS, счётчиков, CPS, пинга и координат. */
+    /** Единый вертикальный отступ внутри фона для FPS, счётчиков, CPS и координат. */
     public static int paddingY(float scale) {
         float safeScale = Float.isFinite(scale) ? Math.max(0.0f, scale) : 0.0f;
         return Math.max(MIN_PADDING_Y, Math.round(2.0f * safeScale));

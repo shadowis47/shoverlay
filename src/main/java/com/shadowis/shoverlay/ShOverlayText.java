@@ -9,12 +9,12 @@ import java.util.List;
  * Каждая строка состоит из сегментов двух типов: метка ({@link Style#LABEL}) рисуется
  * приглушённым серым, а значение ({@link Style#VALUE}) — выбранным ярким цветом виджета.
  * При включённых компактных подписях ({@code compactLabels = true}, по умолчанию) метка
- * отделяется от значения пробелом («FPS 120», «CPS 12 | 8», «Ping 24 ms», «XYZ 120, 64, -340»,
+ * отделяется от значения пробелом («FPS 120», «CPS 12 | 8», «XYZ 120, 64, -340»,
  * «Facing N»), иначе используется классический формат с двоеточием («FPS: 120»).
  * Класс не зависит от Minecraft/Fabric и покрывается JUnit 5-тестами.
  */
 public final class ShOverlayText {
-    /** RGB приглушённого серого для меток FPS, CPS, Ping, XYZ и Facing. */
+    /** RGB приглушённого серого для меток FPS, CPS, XYZ и Facing. */
     public static final int LABEL_RGB = 0xA0A0A0;
 
     public enum Style {
@@ -47,7 +47,7 @@ public final class ShOverlayText {
             return builder.toString();
         }
 
-        /** Есть ли в строке хотя бы одна метка (FPS, CPS, Ping, XYZ, Facing). */
+        /** Есть ли в строке хотя бы одна метка (FPS, CPS, XYZ, Facing). */
         public boolean hasLabel() {
             for (Segment segment : segments) {
                 if (segment.style() == Style.LABEL && !segment.text().isBlank()) {
@@ -113,11 +113,6 @@ public final class ShOverlayText {
             segments.add(value(Integer.toString(rightCps)));
         }
         return List.of(new Line(segments));
-    }
-
-    /** Строка пинга: «Ping 24 ms» / «Ping: 24 ms»; отрицательный пинг ограничивается нулём. */
-    public static List<Line> ping(int pingMillis, boolean compactLabels) {
-        return List.of(labeledLine("Ping", Math.max(0, pingMillis) + " ms", compactLabels));
     }
 
     /** Строка координат XYZ: «XYZ 120, 64, -340» / «XYZ: 120, 64, -340». */

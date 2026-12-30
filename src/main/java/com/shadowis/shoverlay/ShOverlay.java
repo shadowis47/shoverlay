@@ -15,7 +15,6 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -209,7 +208,6 @@ public class ShOverlay implements ClientModInitializer {
         }
 
         renderCps(guiGraphics, config, font);
-        renderPing(guiGraphics, config, client, font);
         renderCoordinates(guiGraphics, config, client, font);
     }
 
@@ -224,32 +222,6 @@ public class ShOverlay implements ClientModInitializer {
         int height = widgetScaledHeight(font, lines.size(), scale);
         int x = config.cpsX(guiGraphics.guiWidth(), width);
         int y = config.cpsY(guiGraphics.guiHeight(), height);
-        drawStyledLines(guiGraphics, font, lines, style, x, y, style.color.argb);
-    }
-
-    private static void renderPing(GuiGraphics guiGraphics, ShOverlayConfig config, Minecraft client, Font font) {
-        ShOverlayConfig.Ping pingConfig = config.ping();
-        if (!pingConfig.enabled) {
-            return;
-        }
-        boolean singleplayer = client.isLocalServer() || client.hasSingleplayerServer();
-        if (singleplayer && pingConfig.hideInSingleplayer) {
-            return;
-        }
-        int ping = 0;
-        if (!singleplayer && client.player != null && client.getConnection() != null) {
-            PlayerInfo info = client.getConnection().getPlayerInfo(client.player.getUUID());
-            if (info != null) {
-                ping = info.getLatency();
-            }
-        }
-        List<ShOverlayText.Line> lines = config.pingLines(ping);
-        ShOverlayConfig.WidgetStyle style = config.hudStyle();
-        float scale = style.scale();
-        int width = widgetScaledWidth(font, lines, scale);
-        int height = widgetScaledHeight(font, lines.size(), scale);
-        int x = config.pingX(guiGraphics.guiWidth(), width);
-        int y = config.pingY(guiGraphics.guiHeight(), height);
         drawStyledLines(guiGraphics, font, lines, style, x, y, style.color.argb);
     }
 
@@ -312,7 +284,7 @@ public class ShOverlay implements ClientModInitializer {
     }
 
     /**
-     * Единая отрисовка текстовых HUD-виджетов CPS, Пинга и Координат:
+     * Единая отрисовка текстовых HUD-виджетов CPS и Координат:
      * полупрозрачный фон с единым padding в отдельной страте (для ZakoOpt и ImmediatelyFast),
      * затем двухцветный текст с тенью и масштабом.
      */

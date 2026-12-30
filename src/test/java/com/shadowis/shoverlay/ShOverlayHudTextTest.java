@@ -32,17 +32,14 @@ class ShOverlayHudTextTest {
     void classicLabelsUseColonWhenCompactLabelsAreOff() {
         assertEquals("FPS: 120", ShOverlayText.plainText(ShOverlayText.fps(120, true, false)));
         assertEquals("CPS: 12 | 8", ShOverlayText.plainText(ShOverlayText.cps(12, 8, true, false)));
-        assertEquals("Ping: 24 ms", ShOverlayText.plainText(ShOverlayText.ping(24, false)));
         assertEquals("XYZ: 120, 64, -340", ShOverlayText.xyzLine(120, 64, -340, false).plainText());
         assertEquals("Facing: N", ShOverlayText.facingLine(180.0, true, false).plainText());
     }
 
     @Test
-    void compactCpsPingAndCoordinatesUseSpaceAfterLabel() {
+    void compactCpsAndCoordinatesUseSpaceAfterLabel() {
         assertEquals("CPS 12 | 8", ShOverlayText.plainText(ShOverlayText.cps(12, 8, true, true)));
         assertEquals("CPS 12", ShOverlayText.plainText(ShOverlayText.cps(12, 8, false, true)));
-        assertEquals("Ping 24 ms", ShOverlayText.plainText(ShOverlayText.ping(24, true)));
-        assertEquals("Ping 0 ms", ShOverlayText.plainText(ShOverlayText.ping(-7, true)));
         assertEquals("XYZ 120, 64, -340", ShOverlayText.xyzLine(120, 64, -340, true).plainText());
         assertEquals("Facing N", ShOverlayText.facingLine(180.0, true, true).plainText());
         assertEquals("Facing E", ShOverlayText.facingLine(270.0, true, true).plainText());
@@ -104,7 +101,6 @@ class ShOverlayHudTextTest {
         assertTrue(config.compactLabels);
         assertEquals("FPS 120", config.formatText(120));
         assertEquals("CPS 12 | 8", config.formatCps(12, 8));
-        assertEquals("Ping 24 ms", config.formatPing(24));
         assertEquals(List.of("XYZ 120, 64, -340 | Facing N"),
                 config.coordinateLines(120, 64, -340, 180.0));
 
