@@ -2,75 +2,102 @@ package com.shadowis.shoverlay;
 
 import com.shadowis.shoverlay.compat.OptimizationStackCompat;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.FormattedCharSequence;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.DoubleConsumer;
+import java.util.function.DoubleSupplier;
+import java.util.function.Supplier;
 
 /**
- * Экран настроек ShOverlay (открывается через Mod Menu или кнопкой «Настройки ShOverlay»
- * на экране настроек Sodium).
- * Слева — вкладки: «FPS», «Счётчики», «HUD», «Подсказки», «Графика» и «О моде».
- * Справа — превью виджетов и настройки; перетаскивание виджетов вынесено на отдельный
- * чистый экран ShOverlayHudEditorScreen (кнопка «Редактировать HUD»).
+ * Минималистичный двухколоночный экран настроек ShOverlay в духе Sodium и современного
+ * ванильного Minecraft: тёмная полупрозрачная подложка, тонкие разделители 1 px,
+ * левая панель навигации (~130 px) с разделами «Виджеты», «Внешний вид», «Графика»
+ * и «О моде», справа — список строк высотой 24 px со скроллом (название слева,
+ * переключатель ВКЛ/ВЫКЛ, ползунок или выбор значения справа).
+ * Нижняя панель действий: «Редактировать HUD», переключатель профилей и «Готово».
  */
 public class ShOverlayConfigScreen extends Screen {
-    private static final int PREVIEW_FPS = 120;
-    private static final int CONTROL_HEIGHT = 20;
-    private static final int ROW_GAP = 6;
-    private static final int COLUMN_GAP = 8;
-    private static final int SIDEBAR_X = 10;
-    private static final int SIDEBAR_WIDTH = 110;
-    private static final int TAB_GAP = 4;
-    private static final int TAB_TOP = 32;
-    private static final int HINT_GAP = 12;
-    private static final int HOVER_PADDING_X = 4;
-    private static final int HOVER_PADDING_Y = 2;
-    private static final int THREE_GAP = 4;
-    private static final int PREVIEW_CPS_LEFT = 12;
-    private static final int PREVIEW_CPS_RIGHT = 8;
-    private static final int PREVIEW_PING = 24;
+    private static final int BACKDROP_COLOR = 0xB80B0E12;
+    private static final int SIDEBAR_COLOR = 0xE010141A;
+    private static final int CONTENT_COLOR = 0x9E0F1217;
+    private static final int BOTTOM_BAR_COLOR = 0xE010141A;
+    private static final int DIVIDER_COLOR = 0xFF2A3038;
+    private static final int ROW_DIVIDER_COLOR = 0xFF222831;
+    private static final int ROW_HOVER_COLOR = 0x22FFFFFF;
+    private static final int ACCENT_COLOR = 0xFF7DD3FC;
+    private static final int TEXT_COLOR = 0xFFE8ECF1;
+    private static final int MUTED_COLOR = 0xFF98A2AE;
+    private static final int ON_COLOR = 0xFF7EE787;
+    private static final int CONTROL_BG_COLOR = 0xFF1A2029;
+    private static final int CONTROL_HOVER_COLOR = 0xFF232C38;
+    private static final int CONTROL_BORDER_COLOR = 0x44FFFFFF;
+    private static final int CONTROL_ACTIVE_BORDER = 0xFF3B82F6;
+    private static final int SLIDER_TRACK_COLOR = 0x55FFFFFF;
+    private static final int SLIDER_FILL_COLOR = 0xFF3B82F6;
 
-    private static final int TITLE_COLOR = 0xFF7DD3FC;
-    private static final int TEXT_COLOR = 0xFFFFFFFF;
-    private static final int MUTED_COLOR = 0xFFA0A0A0;
-    private static final int TAB_ACTIVE_BG = 0xCC2B4A5E;
-    private static final int TAB_INACTIVE_BG = 0x66000000;
-    private static final int TAB_ACTIVE_BORDER = 0xFF7DD3FC;
-    private static final int TAB_INACTIVE_BORDER = 0x33FFFFFF;
-    private static final int TAB_HOVER_BORDER = 0x99FFFFFF;
-
-    private static final int DIM_ALPHA = 0x66000000;
-
-    private enum Tab {
-        FPS("shoverlay.tab.fps"),
-        COUNTERS("shoverlay.tab.counters"),
-        HUD("shoverlay.tab.hud"),
-        TOOLTIPS("shoverlay.tab.tooltips"),
+    private enum Section {
+        WIDGETS("shoverlay.tab.widgets"),
+        APPEARANCE("shoverlay.tab.appearance"),
         GRAPHICS("shoverlay.tab.graphics"),
         ABOUT("shoverlay.tab.about");
 
         final String translationKey;
 
-        Tab(String translationKey) {
+        Section(String translationKey) {
             this.translationKey = translationKey;
+        }
+    }
+
+    private enum RowKind {
+        TOGGLE, CHOICE, SLIDER, STATIC
+    }
+
+    private static final class Row {
+        final RowKind kind;
+        final Component label;
+        final Supplier<Component> value;
+        final Runnable action;
+        final DoubleSupplier slider;
+        final DoubleConsumer sliderSetter;
+
+        Row(RowKind kind, Component label, Supplier<Component> value, Runnable action,
+            DoubleSupplier slider, DoubleConsumer sliderSetter) {
+            this.kind = kind;
+            this.label = label;
+            this.value = value;
+            this.action = action;
+            this.slider = slider;
+            this.sliderSetter = sliderSetter;
         }
     }
 
     private final Screen parent;
     private final ShOverlayConfig config;
 
-    private Tab activeTab = Tab.FPS;
+    private Section activeSection = Section.WIDGETS;
+    private List<Row> rows = List.of();
+    private int scroll;
+    private int draggingSliderIndex = -1;
 
     public ShOverlayConfigScreen(Screen parent) {
         super(Component.translatable("shoverlay.config.title"));
         this.parent = parent;
         this.config = ShOverlayConfig.get();
+    }
+
+    private static Component tr(String key) {
+        return Component.translatable(key);
+    }
+
+    private static Component onOff(boolean value) {
+        return Component.translatable(value ? "shoverlay.config.on" : "shoverlay.config.off");
     }
 
     private static String modVersion() {
@@ -80,773 +107,511 @@ public class ShOverlayConfigScreen extends Screen {
                 .orElse("unknown");
     }
 
-    private int sidebarRight() {
-        return SIDEBAR_X + SIDEBAR_WIDTH;
+    @Override
+    protected void init() {
+        rebuildRows();
     }
 
-    private int mainLeft() {
-        return sidebarRight() + 14;
+    private void rebuildRows() {
+        List<Row> list = new ArrayList<>();
+        switch (this.activeSection) {
+            case WIDGETS -> buildWidgetRows(list);
+            case APPEARANCE -> buildAppearanceRows(list);
+            case GRAPHICS -> buildGraphicsRows(list);
+            case ABOUT -> buildAboutRows(list);
+        }
+        this.rows = List.copyOf(list);
+        ShOverlayConfigLayout.Rect viewport = ShOverlayConfigLayout.rowsViewport(this.width, this.height);
+        this.scroll = ShOverlayConfigLayout.clampScroll(this.scroll, this.rows.size(), viewport.height());
     }
 
-    private int mainRight() {
-        return this.width - 10;
+    private void buildWidgetRows(List<Row> list) {
+        list.add(toggle(tr("shoverlay.option.enabled"),
+                () -> this.config.enabled, value -> this.config.enabled = value));
+        list.add(toggle(tr("shoverlay.option.show_label"),
+                () -> this.config.showLabel, value -> this.config.showLabel = value));
+        list.add(toggle(tr("shoverlay.option.cps_enabled"),
+                () -> this.config.cps().enabled, value -> this.config.cps().enabled = value));
+        list.add(toggle(tr("shoverlay.option.cps_right"),
+                () -> this.config.cps().showRightButton, value -> this.config.cps().showRightButton = value));
+        list.add(toggle(tr("shoverlay.option.ping_enabled"),
+                () -> this.config.ping().enabled, value -> this.config.ping().enabled = value));
+        list.add(toggle(tr("shoverlay.option.ping_hide_singleplayer"),
+                () -> this.config.ping().hideInSingleplayer, value -> this.config.ping().hideInSingleplayer = value));
+        list.add(toggle(tr("shoverlay.option.coords_enabled"),
+                () -> this.config.coordinates().enabled, value -> this.config.coordinates().enabled = value));
+        list.add(toggle(tr("shoverlay.option.coords_show_facing"),
+                () -> this.config.coordinates().showFacing, value -> this.config.coordinates().showFacing = value));
+        list.add(toggle(tr("shoverlay.option.coords_eight_directions"),
+                () -> this.config.coordinates().eightDirections, value -> this.config.coordinates().eightDirections = value));
+        list.add(toggle(tr("shoverlay.option.coords_two_lines"),
+                () -> this.config.coordinates().twoLines, value -> this.config.coordinates().twoLines = value));
+        for (ShOverlayItemCounter counter : ShOverlayItemCounter.values()) {
+            Component label = Component.translatable("shoverlay.option.counter_enabled",
+                    Component.translatable(counter.translationKey));
+            list.add(toggle(label,
+                    () -> this.config.isCounterEnabled(counter),
+                    value -> this.config.setCounterEnabled(counter, value)));
+        }
+        list.add(toggle(tr("shoverlay.option.durability_tooltip"),
+                () -> this.config.durabilityTooltip, value -> this.config.durabilityTooltip = value));
+        list.add(toggle(tr("shoverlay.option.auto_hide_fps_on_zakoopt"),
+                () -> this.config.autoHideFpsOnZakoOpt, value -> this.config.autoHideFpsOnZakoOpt = value));
+        list.add(toggle(tr("shoverlay.option.grid_snap"),
+                () -> this.config.gridSnap, value -> this.config.gridSnap = value));
+        list.add(choice(tr("shoverlay.option.grid_step"),
+                () -> Component.literal(this.config.gridStep + " px"),
+                () -> {
+                    List<Integer> options = ShOverlayGridSnap.gridStepOptions();
+                    int index = options.indexOf(this.config.gridStep);
+                    this.config.gridStep = options.get((index + 1) % options.size());
+                }));
+        list.add(choice(tr("shoverlay.config.resetPositions"),
+                () -> tr("shoverlay.config.apply"),
+                () -> this.config.resetHudPositions()));
+        list.add(choice(tr("shoverlay.config.resetProfile"),
+                () -> tr("shoverlay.config.apply"),
+                () -> this.config.resetActiveProfile()));
     }
 
-    private int columnWidth() {
-        return (mainRight() - mainLeft() - COLUMN_GAP) / 2;
+    private void buildAppearanceRows(List<Row> list) {
+        ShOverlayConfig.WidgetStyle style = this.config.hudStyle();
+        ShOverlayConfig.ItemCounters counters = this.config.counters();
+
+        list.add(colorChoice("shoverlay.option.color",
+                () -> this.config.color, value -> this.config.color = value));
+        list.add(percentSlider("shoverlay.option.scale",
+                () -> this.config.scalePercent, value -> this.config.scalePercent = value));
+        list.add(toggle(tr("shoverlay.option.shadow"),
+                () -> this.config.shadow, value -> this.config.shadow = value));
+        list.add(toggle(tr("shoverlay.option.background"),
+                () -> this.config.background, value -> this.config.background = value));
+
+        list.add(colorChoice("shoverlay.option.hud_color",
+                () -> style.color, value -> style.color = value));
+        list.add(percentSlider("shoverlay.option.hud_scale",
+                () -> style.scalePercent, value -> style.scalePercent = value));
+        list.add(toggle(tr("shoverlay.option.hud_shadow"),
+                () -> style.shadow, value -> style.shadow = value));
+        list.add(toggle(tr("shoverlay.option.hud_background"),
+                () -> style.background, value -> style.background = value));
+
+        list.add(colorChoice("shoverlay.option.counter_color",
+                () -> counters.color, value -> counters.color = value));
+        list.add(percentSlider("shoverlay.option.counter_scale",
+                () -> counters.scalePercent, value -> counters.scalePercent = value));
+        list.add(toggle(tr("shoverlay.option.counter_shadow"),
+                () -> counters.shadow, value -> counters.shadow = value));
+        list.add(toggle(tr("shoverlay.option.counter_background"),
+                () -> counters.background, value -> counters.background = value));
     }
 
-    private int rightColumnX() {
-        return mainLeft() + columnWidth() + COLUMN_GAP;
+    private void buildGraphicsRows(List<Row> list) {
+        for (ShOverlayGraphicsPreset preset : ShOverlayGraphicsPreset.values()) {
+            list.add(new Row(RowKind.CHOICE,
+                    Component.translatable(preset.translationKey()),
+                    () -> ShOverlayGraphics.currentPreset(this.minecraft) == preset
+                            ? tr("shoverlay.graphics.active")
+                            : tr("shoverlay.graphics.apply"),
+                    () -> {
+                        if (this.minecraft != null) {
+                            ShOverlayGraphics.apply(this.minecraft, preset);
+                        }
+                        rebuildRows();
+                    }, null, null));
+        }
+        Component languageValue = Component.translatable(
+                ShOverlayLanguage.Option.fromCode(
+                        ShOverlayLanguageSwitcher.currentLanguageCode(this.minecraft)).translationKey());
+        list.add(choice(tr("shoverlay.option.game_language"),
+                () -> languageValue,
+                () -> ShOverlayLanguageSwitcher.toggle(this.minecraft)));
     }
 
-    private int tabY(Tab tab) {
-        return TAB_TOP + tab.ordinal() * (CONTROL_HEIGHT + TAB_GAP);
+    private void buildAboutRows(List<Row> list) {
+        list.add(staticRow(tr("shoverlay.about.versionLabel"), () -> Component.literal(modVersion())));
+        list.add(staticRow(tr("shoverlay.about.authorLabel"), () -> Component.literal("shadowis47")));
+        for (OptimizationStackCompat.Integration integration : OptimizationStackCompat.INTEGRATIONS) {
+            list.add(staticRow(Component.literal(integration.displayName()),
+                    () -> OptimizationStackCompat.version(integration.modId())
+                            .<Component>map(Component::literal)
+                            .orElseGet(() -> tr("shoverlay.about.status.missing"))));
+        }
+        list.add(choice(tr("shoverlay.config.resetAll"),
+                () -> tr("shoverlay.config.apply"),
+                () -> this.config.resetToDefaults()));
     }
 
-    private boolean showHudPreview() {
-        return this.activeTab == Tab.FPS || this.activeTab == Tab.COUNTERS || this.activeTab == Tab.HUD;
+    private Row toggle(Component label, BooleanSupplier getter, Consumer<Boolean> setter) {
+        return new Row(RowKind.TOGGLE, label,
+                () -> onOff(getter.getAsBoolean()),
+                () -> {
+                    setter.accept(!getter.getAsBoolean());
+                    this.config.save();
+                    rebuildRows();
+                }, null, null);
     }
 
-    private ShOverlayConfig.ItemCounters counters() {
-        return this.config.counters();
+    private Row choice(Component label, Supplier<Component> value, Runnable apply) {
+        return new Row(RowKind.CHOICE, label, value,
+                () -> {
+                    apply.run();
+                    this.config.save();
+                    rebuildRows();
+                }, null, null);
+    }
+
+    private Row staticRow(Component label, Supplier<Component> value) {
+        return new Row(RowKind.STATIC, label, value, null, null, null);
+    }
+
+    private Row colorChoice(String labelKey, Supplier<ShOverlayColor> getter, Consumer<ShOverlayColor> setter) {
+        return choice(tr(labelKey),
+                () -> {
+                    ShOverlayColor current = getter.get();
+                    return current == null ? ShOverlayColor.WHITE.displayName() : current.displayName();
+                },
+                () -> {
+                    ShOverlayColor[] values = ShOverlayColor.values();
+                    ShOverlayColor current = getter.get();
+                    int next = (current == null ? 0 : current.ordinal() + 1) % values.length;
+                    setter.accept(values[next]);
+                });
+    }
+
+    private Row percentSlider(String labelKey, java.util.function.IntSupplier getter,
+                              java.util.function.IntConsumer setter) {
+        int min = ShOverlayConfig.MIN_SCALE_PERCENT;
+        int range = ShOverlayConfig.MAX_SCALE_PERCENT - min;
+        return new Row(RowKind.SLIDER, tr(labelKey),
+                () -> Component.literal(ShOverlayLayout.snapScale(getter.getAsInt()) + "%"),
+                null,
+                () -> (getter.getAsInt() - min) / (double) range,
+                fraction -> setter.accept(ShOverlayLayout.snapScale(min + (int) Math.round(fraction * range))));
+    }
+
+    private Component profileButtonLabel() {
+        return Component.translatable("shoverlay.config.profileButton",
+                Component.translatable(this.config.activeProfileEnum().translationKey));
+    }
+
+    private ShOverlayConfigLayout.Rect navRect(Section section) {
+        return ShOverlayConfigLayout.navItemRect(section.ordinal(), this.width, this.height);
     }
 
     @Override
-    protected void init() {
-        // Кнопка «Редактировать HUD» открывает отдельный чистый экран расстановки виджетов
-        this.addRenderableWidget(Button.builder(Component.translatable("shoverlay.config.editHud"), button -> {
-            this.config.save();
-            if (this.minecraft != null) {
-                this.minecraft.setScreen(new ShOverlayHudEditorScreen(this));
-            }
-        }).bounds(SIDEBAR_X, this.height - 28 - 2 * (CONTROL_HEIGHT + 5), SIDEBAR_WIDTH, CONTROL_HEIGHT).build());
-
-        // Кнопка «Готово» внизу боковой панели — видна на всех вкладках
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> this.onClose())
-                .bounds(SIDEBAR_X, this.height - 28, SIDEBAR_WIDTH, CONTROL_HEIGHT).build());
-
-        if (this.activeTab == Tab.ABOUT) {
-            return;
-        }
-
-        // Кнопка «Сбросить» над «Готово»
-        this.addRenderableWidget(Button.builder(Component.translatable("shoverlay.config.reset"), button -> {
-            this.config.resetToDefaults();
-            this.config.save();
-            this.rebuildWidgets();
-        }).bounds(SIDEBAR_X, this.height - 28 - CONTROL_HEIGHT - 5, SIDEBAR_WIDTH, CONTROL_HEIGHT).build());
-
-        if (this.activeTab == Tab.FPS) {
-            initFpsControls();
-        } else if (this.activeTab == Tab.COUNTERS) {
-            initCounterControls();
-        } else if (this.activeTab == Tab.HUD) {
-            initHudControls();
-        } else if (this.activeTab == Tab.TOOLTIPS) {
-            initTooltipControls();
-        } else if (this.activeTab == Tab.GRAPHICS) {
-            initGraphicsControls();
-        }
-    }
-
-    private void initHudControls() {
-        int left = mainLeft();
-        int fullWidth = mainRight() - left;
-        int colW = (fullWidth - THREE_GAP * 2) / 3;
-        int twoColW = (fullWidth - COLUMN_GAP) / 2;
-        int bottomRow = this.height - 28 - CONTROL_HEIGHT;
-        int topProfileY = 8;
-
-        // Верхняя строка: быстрый выбор профиля раскладки HUD (PvP / Строительство / Минимализм)
-        ShOverlayProfile[] profiles = ShOverlayProfile.values();
-        for (int i = 0; i < profiles.length; i++) {
-            ShOverlayProfile profile = profiles[i];
-            int x = left + i * (colW + THREE_GAP);
-            this.addRenderableWidget(Button.builder(profileButtonLabel(profile), button -> {
-                this.config.switchProfile(profile);
-                this.rebuildWidgets();
-            }).bounds(x, topProfileY, colW, CONTROL_HEIGHT).build());
-        }
-
-        ShOverlayConfig.WidgetStyle style = this.config.hudStyle();
-
-        // Ряд 5 (верхний из нижнего блока): цвет | размер новых виджетов
-        int rowStyle = bottomRow - 5 * (CONTROL_HEIGHT + ROW_GAP);
-        this.addRenderableWidget(CycleButton.<ShOverlayColor>builder(ShOverlayColor::displayName, style.color)
-                .withValues(ShOverlayColor.values())
-                .create(left, rowStyle, twoColW, CONTROL_HEIGHT,
-                        Component.translatable("shoverlay.config.hudColor"),
-                        (button, value) -> {
-                            style.color = value;
-                            this.config.save();
-                        }));
-        this.addRenderableWidget(CycleButton.<Integer>builder(value -> Component.literal(value + "%"), style.scalePercent)
-                .withValues(ShOverlayConfig.scaleOptions())
-                .create(left + twoColW + COLUMN_GAP, rowStyle, twoColW, CONTROL_HEIGHT,
-                        Component.translatable("shoverlay.config.hudScale"),
-                        (button, value) -> {
-                            style.scalePercent = value;
-                            this.config.save();
-                        }));
-
-        // Ряд 4: тень | фон | магнитная сетка
-        int row4 = bottomRow - 4 * (CONTROL_HEIGHT + ROW_GAP);
-        this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.hudShadow", style.shadow), button -> {
-            style.shadow = !style.shadow;
-            button.setMessage(toggleLabel("shoverlay.config.hudShadow", style.shadow));
-            this.config.save();
-        }).bounds(left, row4, colW, CONTROL_HEIGHT).build());
-        this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.hudBackground", style.background), button -> {
-            style.background = !style.background;
-            button.setMessage(toggleLabel("shoverlay.config.hudBackground", style.background));
-            this.config.save();
-        }).bounds(left + colW + THREE_GAP, row4, colW, CONTROL_HEIGHT).build());
-        this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.snapGrid", this.config.gridSnap), button -> {
-            this.config.gridSnap = !this.config.gridSnap;
-            button.setMessage(toggleLabel("shoverlay.config.snapGrid", this.config.gridSnap));
-            this.config.save();
-        }).bounds(left + 2 * (colW + THREE_GAP), row4, colW, CONTROL_HEIGHT).build());
-
-        // Ряд 3: CPS | ПКМ CPS | шаг сетки
-        int row3 = bottomRow - 3 * (CONTROL_HEIGHT + ROW_GAP);
-        this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.cpsEnabled", this.config.cps().enabled), button -> {
-            this.config.cps().enabled = !this.config.cps().enabled;
-            button.setMessage(toggleLabel("shoverlay.config.cpsEnabled", this.config.cps().enabled));
-            this.config.save();
-        }).bounds(left, row3, colW, CONTROL_HEIGHT).build());
-        this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.cpsRight", this.config.cps().showRightButton), button -> {
-            this.config.cps().showRightButton = !this.config.cps().showRightButton;
-            button.setMessage(toggleLabel("shoverlay.config.cpsRight", this.config.cps().showRightButton));
-            this.config.save();
-        }).bounds(left + colW + THREE_GAP, row3, colW, CONTROL_HEIGHT).build());
-        this.addRenderableWidget(CycleButton.<Integer>builder(value -> Component.literal(value + " px"), this.config.gridStep)
-                .withValues(ShOverlayGridSnap.gridStepOptions())
-                .create(left + 2 * (colW + THREE_GAP), row3, colW, CONTROL_HEIGHT,
-                        Component.translatable("shoverlay.config.gridStep"),
-                        (button, value) -> {
-                            this.config.gridStep = value;
-                            this.config.save();
-                        }));
-
-        // Ряд 2: Пинг | скрытие в одиночке | координаты в две строки
-        int row2 = bottomRow - 2 * (CONTROL_HEIGHT + ROW_GAP);
-        this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.pingEnabled", this.config.ping().enabled), button -> {
-            this.config.ping().enabled = !this.config.ping().enabled;
-            button.setMessage(toggleLabel("shoverlay.config.pingEnabled", this.config.ping().enabled));
-            this.config.save();
-        }).bounds(left, row2, colW, CONTROL_HEIGHT).build());
-        this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.pingHideSingleplayer", this.config.ping().hideInSingleplayer), button -> {
-            this.config.ping().hideInSingleplayer = !this.config.ping().hideInSingleplayer;
-            button.setMessage(toggleLabel("shoverlay.config.pingHideSingleplayer", this.config.ping().hideInSingleplayer));
-            this.config.save();
-        }).bounds(left + colW + THREE_GAP, row2, colW, CONTROL_HEIGHT).build());
-        this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.coordsTwoLines", this.config.coordinates().twoLines), button -> {
-            this.config.coordinates().twoLines = !this.config.coordinates().twoLines;
-            button.setMessage(toggleLabel("shoverlay.config.coordsTwoLines", this.config.coordinates().twoLines));
-            this.config.save();
-        }).bounds(left + 2 * (colW + THREE_GAP), row2, colW, CONTROL_HEIGHT).build());
-
-        // Ряд 1: XYZ | направление | 8 сторон
-        int row1 = bottomRow - 1 * (CONTROL_HEIGHT + ROW_GAP);
-        this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.coordsEnabled", this.config.coordinates().enabled), button -> {
-            this.config.coordinates().enabled = !this.config.coordinates().enabled;
-            button.setMessage(toggleLabel("shoverlay.config.coordsEnabled", this.config.coordinates().enabled));
-            this.config.save();
-        }).bounds(left, row1, colW, CONTROL_HEIGHT).build());
-        this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.coordsShowFacing", this.config.coordinates().showFacing), button -> {
-            this.config.coordinates().showFacing = !this.config.coordinates().showFacing;
-            button.setMessage(toggleLabel("shoverlay.config.coordsShowFacing", this.config.coordinates().showFacing));
-            this.config.save();
-        }).bounds(left + colW + THREE_GAP, row1, colW, CONTROL_HEIGHT).build());
-        this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.coordsEightDirections", this.config.coordinates().eightDirections), button -> {
-            this.config.coordinates().eightDirections = !this.config.coordinates().eightDirections;
-            button.setMessage(toggleLabel("shoverlay.config.coordsEightDirections", this.config.coordinates().eightDirections));
-            this.config.save();
-        }).bounds(left + 2 * (colW + THREE_GAP), row1, colW, CONTROL_HEIGHT).build());
-
-        // Ряд 0 (низ): выровнять/сбросить позиции | сбросить текущий профиль
-        this.addRenderableWidget(Button.builder(Component.translatable("shoverlay.config.resetPositions"), button -> {
-            this.config.resetHudPositions();
-            this.rebuildWidgets();
-        }).bounds(left, bottomRow, colW * 2 + THREE_GAP, CONTROL_HEIGHT).build());
-        this.addRenderableWidget(Button.builder(Component.translatable("shoverlay.config.resetProfile"), button -> {
-            this.config.resetActiveProfile();
-            this.rebuildWidgets();
-        }).bounds(left + 2 * (colW + THREE_GAP), bottomRow, colW, CONTROL_HEIGHT).build());
-    }
-
-    private Component profileButtonLabel(ShOverlayProfile profile) {
-        Component name = Component.translatable(profile.translationKey);
-        if (this.config.activeProfileEnum() == profile) {
-            return Component.translatable("shoverlay.profile.active", name);
-        }
-        return name;
-    }
-
-    private void initFpsControls() {
-        int left = mainLeft();
-        int right = rightColumnX();
-        int colW = columnWidth();
-        int fullWidth = mainRight() - left;
-        int row2 = this.height - 28 - CONTROL_HEIGHT;
-        int row1 = row2 - CONTROL_HEIGHT - ROW_GAP;
-        int row0 = row1 - CONTROL_HEIGHT - ROW_GAP;
-        int autoHideRow = row0 - CONTROL_HEIGHT - ROW_GAP;
-
-        // Верхняя строка: авто-скрытие FPS при оверлее ZakoOpt (F6)
-        this.addRenderableWidget(Button.builder(
-                toggleLabel("shoverlay.config.autoHideFpsOnZakoOpt", this.config.autoHideFpsOnZakoOpt), button -> {
-                    this.config.autoHideFpsOnZakoOpt = !this.config.autoHideFpsOnZakoOpt;
-                    button.setMessage(toggleLabel("shoverlay.config.autoHideFpsOnZakoOpt", this.config.autoHideFpsOnZakoOpt));
-                    this.config.save();
-                }).bounds(left, autoHideRow, fullWidth, CONTROL_HEIGHT).build());
-
-        // Строка 0: показывать FPS | цвет
-        this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.enabled", this.config.enabled), button -> {
-            this.config.enabled = !this.config.enabled;
-            button.setMessage(toggleLabel("shoverlay.config.enabled", this.config.enabled));
-            this.config.save();
-        }).bounds(left, row0, colW, CONTROL_HEIGHT).build());
-
-        this.addRenderableWidget(CycleButton.<ShOverlayColor>builder(ShOverlayColor::displayName, this.config.color)
-                .withValues(ShOverlayColor.values())
-                .create(right, row0, colW, CONTROL_HEIGHT, Component.translatable("shoverlay.config.color"),
-                        (button, value) -> {
-                            this.config.color = value;
-                            this.config.save();
-                        }));
-
-        // Строка 1: размер | тень
-        this.addRenderableWidget(CycleButton.<Integer>builder(value -> Component.literal(value + "%"), this.config.scalePercent)
-                .withValues(ShOverlayConfig.scaleOptions())
-                .create(left, row1, colW, CONTROL_HEIGHT, Component.translatable("shoverlay.config.scale"),
-                        (button, value) -> {
-                            this.config.scalePercent = value;
-                            this.config.save();
-                        }));
-
-        this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.shadow", this.config.shadow), button -> {
-            this.config.shadow = !this.config.shadow;
-            button.setMessage(toggleLabel("shoverlay.config.shadow", this.config.shadow));
-            this.config.save();
-        }).bounds(right, row1, colW, CONTROL_HEIGHT).build());
-
-        // Строка 2: подпись | фон
-        this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.showLabel", this.config.showLabel), button -> {
-            this.config.showLabel = !this.config.showLabel;
-            button.setMessage(toggleLabel("shoverlay.config.showLabel", this.config.showLabel));
-            this.config.save();
-        }).bounds(left, row2, colW, CONTROL_HEIGHT).build());
-
-        this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.background", this.config.background), button -> {
-            this.config.background = !this.config.background;
-            button.setMessage(toggleLabel("shoverlay.config.background", this.config.background));
-            this.config.save();
-        }).bounds(right, row2, colW, CONTROL_HEIGHT).build());
-    }
-
-    private void initCounterControls() {
-        ShOverlayConfig.ItemCounters style = counters();
-        int left = mainLeft();
-        int right = rightColumnX();
-        int fullWidth = mainRight() - left;
-        int colW = columnWidth();
-        int bottomRow = this.height - 28 - CONTROL_HEIGHT;
-        int styleRow = bottomRow - CONTROL_HEIGHT - ROW_GAP;
-        int firstToggleRow = styleRow - 4 * (CONTROL_HEIGHT + ROW_GAP);
-
-        // 4 строки: включение каждого счётчика (на всю ширину)
-        ShOverlayItemCounter[] counters = ShOverlayItemCounter.values();
-        for (int i = 0; i < counters.length; i++) {
-            ShOverlayItemCounter counter = counters[i];
-            int y = firstToggleRow + i * (CONTROL_HEIGHT + ROW_GAP);
-            this.addRenderableWidget(Button.builder(
-                    toggleLabel(counter.translationKey, this.config.isCounterEnabled(counter)), button -> {
-                        boolean value = !this.config.isCounterEnabled(counter);
-                        this.config.setCounterEnabled(counter, value);
-                        button.setMessage(toggleLabel(counter.translationKey, value));
-                        this.config.save();
-                    }).bounds(left, y, fullWidth, CONTROL_HEIGHT).build());
-        }
-
-        // Строка стиля: цвет | размер
-        this.addRenderableWidget(CycleButton.<ShOverlayColor>builder(ShOverlayColor::displayName, style.color)
-                .withValues(ShOverlayColor.values())
-                .create(left, styleRow, colW, CONTROL_HEIGHT, Component.translatable("shoverlay.config.counterColor"),
-                        (button, value) -> {
-                            style.color = value;
-                            this.config.save();
-                        }));
-
-        this.addRenderableWidget(CycleButton.<Integer>builder(value -> Component.literal(value + "%"), style.scalePercent)
-                .withValues(ShOverlayConfig.scaleOptions())
-                .create(right, styleRow, colW, CONTROL_HEIGHT, Component.translatable("shoverlay.config.counterScale"),
-                        (button, value) -> {
-                            style.scalePercent = value;
-                            this.config.save();
-                        }));
-
-        // Нижняя строка стиля: тень | фон
-        this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.counterShadow", style.shadow), button -> {
-            style.shadow = !style.shadow;
-            button.setMessage(toggleLabel("shoverlay.config.counterShadow", style.shadow));
-            this.config.save();
-        }).bounds(left, bottomRow, colW, CONTROL_HEIGHT).build());
-
-        this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.counterBackground", style.background), button -> {
-            style.background = !style.background;
-            button.setMessage(toggleLabel("shoverlay.config.counterBackground", style.background));
-            this.config.save();
-        }).bounds(right, bottomRow, colW, CONTROL_HEIGHT).build());
-    }
-
-    private void initTooltipControls() {
-        int left = mainLeft();
-        int fullWidth = mainRight() - left;
-        int bottomRow = this.height - 28 - CONTROL_HEIGHT;
-        this.addRenderableWidget(Button.builder(
-                toggleLabel("shoverlay.config.durabilityTooltip", this.config.durabilityTooltip), button -> {
-                    this.config.durabilityTooltip = !this.config.durabilityTooltip;
-                    button.setMessage(toggleLabel("shoverlay.config.durabilityTooltip", this.config.durabilityTooltip));
-                    this.config.save();
-                }).bounds(left, bottomRow, fullWidth, CONTROL_HEIGHT).build());
-    }
-
-    private void initGraphicsControls() {
-        int left = mainLeft();
-        int fullWidth = mainRight() - left;
-
-        // Быстрый переключатель языка игры RU / EN штатным механизмом Minecraft
-        this.addRenderableWidget(Button.builder(languageSwitchLabel(), button -> {
-            ShOverlayLanguageSwitcher.toggle(this.minecraft);
-            this.rebuildWidgets();
-        }).bounds(left, graphicsLanguageY(), fullWidth, CONTROL_HEIGHT).build());
-
-        int columns = graphicsPresetColumns();
-        int gap = graphicsRowGap();
-        int colW = (fullWidth - gap * (columns - 1)) / columns;
-        int buttonsY = graphicsButtonsY();
-        ShOverlayGraphicsPreset[] presets = ShOverlayGraphicsPreset.values();
-        for (int i = 0; i < presets.length; i++) {
-            ShOverlayGraphicsPreset preset = presets[i];
-            int row = i / columns;
-            int col = i % columns;
-            int countInRow = Math.min(columns, presets.length - row * columns);
-            int rowWidth = countInRow * colW + gap * (countInRow - 1);
-            int rowStartX = left + (fullWidth - rowWidth) / 2;
-            int x = rowStartX + col * (colW + gap);
-            int y = buttonsY + row * (CONTROL_HEIGHT + gap);
-            this.addRenderableWidget(Button.builder(
-                    Component.translatable(preset.translationKey()), button -> {
-                        ShOverlayGraphics.apply(this.minecraft, preset);
-                    }).bounds(x, y, colW, CONTROL_HEIGHT).build());
-        }
-    }
-
-    private boolean compactGraphicsLayout() {
-        return this.height < 200;
-    }
-
-    private int graphicsTitleY() {
-        return compactGraphicsLayout() ? 8 : 16;
-    }
-
-    private int graphicsInfoLineY(int index) {
-        return compactGraphicsLayout() ? 18 + index * 10 : 32 + index * 12;
-    }
-
-    private int graphicsCloudsNoteY() {
-        return compactGraphicsLayout() ? 58 : 82;
-    }
-
-    private int graphicsLanguageY() {
-        return compactGraphicsLayout() ? 68 : 94;
-    }
-
-    private int graphicsButtonsY() {
-        return Math.max(graphicsLanguageY() + CONTROL_HEIGHT + 4, this.height / 2 - 44);
-    }
-
-    private static int graphicsPresetColumns() {
-        return 3;
-    }
-
-    private static int graphicsRowGap() {
-        return 4;
-    }
-
-    private int graphicsPresetRows() {
-        int columns = graphicsPresetColumns();
-        return (ShOverlayGraphicsPreset.values().length + columns - 1) / columns;
-    }
-
-    private int graphicsDescriptionY() {
-        return graphicsButtonsY()
-                + graphicsPresetRows() * (CONTROL_HEIGHT + graphicsRowGap()) + 4;
-    }
-
-    private Component languageSwitchLabel() {
-        ShOverlayLanguage.Option current = ShOverlayLanguage.Option.fromCode(
-                ShOverlayLanguageSwitcher.currentLanguageCode(this.minecraft));
-        return Component.translatable("shoverlay.graphics.language",
-                Component.translatable(current.translationKey()));
-    }
-
-    private static Component onOff(boolean value) {
-        return Component.translatable(value ? "shoverlay.config.on" : "shoverlay.config.off");
-    }
-
-    private static Component toggleLabel(String key, boolean value) {
-        return Component.translatable(key, onOff(value));
-    }
-
-    private boolean isOverTab(double mouseX, double mouseY, Tab tab) {
-        int y = tabY(tab);
-        return mouseX >= SIDEBAR_X && mouseX < sidebarRight()
-                && mouseY >= y && mouseY < y + CONTROL_HEIGHT;
-    }
-
-    private void selectTab(Tab tab) {
-        if (tab == this.activeTab) {
-            return;
-        }
-        this.activeTab = tab;
-        this.rebuildWidgets();
-    }
-
-    private String previewText() {
-        return this.config.formatText(PREVIEW_FPS);
-    }
-
-    private String counterPreviewText(ShOverlayItemCounter counter) {
-        return Integer.toString(counter.previewCount);
-    }
-
-    /** {x, y, ширина, высота, отступ рамки X, отступ рамки Y} превью FPS в координатах экрана. */
-    private int[] fpsMetrics() {
-        String text = previewText();
-        float scale = this.config.scale();
-        int textWidth = ShOverlay.scaledWidth(this.font, text, scale);
-        int textHeight = ShOverlay.scaledHeight(this.font, scale);
-        int x = this.config.textX(this.width, textWidth);
-        int y = this.config.textY(this.height, textHeight);
-        int bgPadX = this.config.background ? ShOverlay.paddingX(scale) : 0;
-        int bgPadY = this.config.background ? ShOverlay.paddingY(scale) : 0;
-        return new int[]{x, y, textWidth, textHeight, HOVER_PADDING_X + bgPadX, HOVER_PADDING_Y + bgPadY};
-    }
-
-    /** {x, y, ширина, высота, отступ рамки X, отступ рамки Y} превью счётчика предметов. */
-    private int[] counterMetrics(ShOverlayItemCounter counter) {
-        ShOverlayConfig.ItemCounters style = counters();
-        String text = counterPreviewText(counter);
-        float scale = style.scale();
-        int width = ShOverlay.itemScaledWidth(this.font, text, scale);
-        int height = ShOverlay.itemScaledHeight(this.font, scale);
-        int x = this.config.counterX(counter, this.width, width);
-        int y = this.config.counterY(counter, this.height, height);
-        int bgPadX = style.background ? ShOverlay.paddingX(scale) : 0;
-        int bgPadY = style.background ? ShOverlay.paddingY(scale) : 0;
-        return new int[]{x, y, width, height, HOVER_PADDING_X + bgPadX, HOVER_PADDING_Y + bgPadY};
-    }
-
-    private int[] styledMetrics(List<String> lines, ShOverlayConfig.WidgetStyle style,
-                                double posX, double posY) {
-        float scale = style.scale();
-        int width = ShOverlay.widgetScaledWidth(this.font, lines, scale);
-        int height = ShOverlay.widgetScaledHeight(this.font, lines.size(), scale);
-        int x = ShOverlayConfig.positionX(posX, this.width, width);
-        int y = ShOverlayConfig.positionY(posY, this.height, height);
-        int bgPadX = style.background ? ShOverlay.paddingX(scale) : 0;
-        int bgPadY = style.background ? ShOverlay.paddingY(scale) : 0;
-        return new int[]{x, y, width, height, HOVER_PADDING_X + bgPadX, HOVER_PADDING_Y + bgPadY};
-    }
-
-    private List<String> cpsPreviewLines() {
-        return List.of(this.config.formatCps(PREVIEW_CPS_LEFT, PREVIEW_CPS_RIGHT));
-    }
-
-    private List<String> pingPreviewLines() {
-        return List.of(this.config.formatPing(PREVIEW_PING));
-    }
-
-    private List<String> coordinatesPreviewLines() {
-        return this.config.coordinateLines(120, 64, -340, 180.0);
-    }
-
-    private int[] cpsMetrics() {
-        ShOverlayConfig.Cps cps = this.config.cps();
-        return styledMetrics(cpsPreviewLines(), this.config.hudStyle(), cps.posX, cps.posY);
-    }
-
-    private int[] pingMetrics() {
-        ShOverlayConfig.Ping ping = this.config.ping();
-        return styledMetrics(pingPreviewLines(), this.config.hudStyle(), ping.posX, ping.posY);
-    }
-
-    private int[] coordinatesMetrics() {
-        ShOverlayConfig.Coordinates coordinates = this.config.coordinates();
-        return styledMetrics(coordinatesPreviewLines(), this.config.hudStyle(), coordinates.posX, coordinates.posY);
-    }
-
-    private static boolean isOverPreview(double mouseX, double mouseY, int[] m) {
-        return mouseX >= m[0] - m[4] && mouseX <= m[0] + m[2] + m[4]
-                && mouseY >= m[1] - m[5] && mouseY <= m[1] + m[3] + m[5];
+    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        // Подложка рисуется в render(), без размытия и ванильного фона.
     }
 
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        if (showHudPreview()) {
-            renderHudPreview(guiGraphics, mouseX, mouseY);
-        } else if (this.activeTab == Tab.ABOUT) {
-            renderAboutTab(guiGraphics);
-        } else if (this.activeTab == Tab.GRAPHICS) {
-            renderGraphicsTab(guiGraphics);
-        } else {
-            renderTooltipsTab(guiGraphics);
+        ShOverlayConfigLayout.Rect sidebar = ShOverlayConfigLayout.sidebarRect(this.width, this.height);
+        ShOverlayConfigLayout.Rect content = ShOverlayConfigLayout.contentRect(this.width, this.height);
+        ShOverlayConfigLayout.Rect bottomBar = ShOverlayConfigLayout.bottomBarRect(this.width, this.height);
+
+        guiGraphics.fill(0, 0, this.width, this.height, BACKDROP_COLOR);
+        guiGraphics.fill(sidebar.x(), sidebar.y(), sidebar.right(), sidebar.bottom(), SIDEBAR_COLOR);
+        guiGraphics.fill(content.x(), content.y(), content.right(), content.bottom(), CONTENT_COLOR);
+        guiGraphics.fill(bottomBar.x(), bottomBar.y(), bottomBar.right(), bottomBar.bottom(), BOTTOM_BAR_COLOR);
+        guiGraphics.fill(bottomBar.x(), bottomBar.y(), bottomBar.right(), bottomBar.y() + 1, DIVIDER_COLOR);
+        if (sidebar.right() > 0) {
+            guiGraphics.fill(sidebar.right() - 1, 0, sidebar.right(), sidebar.bottom(), DIVIDER_COLOR);
         }
 
         renderSidebar(guiGraphics, mouseX, mouseY);
-
-        // Кнопки и переключатели рисуем поверх превью, чтобы они оставались читаемыми
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
+        renderContent(guiGraphics, mouseX, mouseY);
+        renderBottomBar(guiGraphics, mouseX, mouseY);
     }
 
     private void renderSidebar(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        int centerX = SIDEBAR_X + SIDEBAR_WIDTH / 2;
+        ShOverlayConfigLayout.Rect sidebar = ShOverlayConfigLayout.sidebarRect(this.width, this.height);
+        guiGraphics.drawString(this.font, "ShOverlay", sidebar.x() + 12, 12, ACCENT_COLOR, false);
+        guiGraphics.drawString(this.font, "v" + modVersion(), sidebar.x() + 12, 24, MUTED_COLOR, false);
 
-        // Заголовок и разделитель
-        guiGraphics.drawCenteredString(this.font, Component.literal("ShOverlay"), centerX, 12, TITLE_COLOR);
-        int dividerX = sidebarRight() + 6;
-        guiGraphics.fill(dividerX, 10, dividerX + 1, this.height - 10, 0x33FFFFFF);
-
-        // Вкладки
-        for (Tab tab : Tab.values()) {
-            int y = tabY(tab);
-            boolean active = tab == this.activeTab;
-            boolean hovered = isOverTab(mouseX, mouseY, tab);
-
-            guiGraphics.fill(SIDEBAR_X, y, sidebarRight(), y + CONTROL_HEIGHT,
-                    active ? TAB_ACTIVE_BG : TAB_INACTIVE_BG);
-            int border = active ? TAB_ACTIVE_BORDER : (hovered ? TAB_HOVER_BORDER : TAB_INACTIVE_BORDER);
-            guiGraphics.renderOutline(SIDEBAR_X, y, SIDEBAR_WIDTH, CONTROL_HEIGHT, border);
-
-            Component label = Component.translatable(tab.translationKey);
-            int textColor = active ? TEXT_COLOR : MUTED_COLOR;
-            guiGraphics.drawCenteredString(this.font, label, centerX,
-                    y + (CONTROL_HEIGHT - this.font.lineHeight) / 2 + 1, textColor);
-        }
-
-        // Подсказка про перетаскивание — только на вкладках с превью
-        if (showHudPreview()) {
-            Tab lastTab = Tab.values()[Tab.values().length - 1];
-            int hintY = tabY(lastTab) + CONTROL_HEIGHT + HINT_GAP;
-            int hintLimit = this.height - 28 - CONTROL_HEIGHT - 8;
-            List<FormattedCharSequence> lines = this.font.split(
-                    Component.translatable("shoverlay.config.hint"), SIDEBAR_WIDTH);
-            for (FormattedCharSequence line : lines) {
-                if (hintY + this.font.lineHeight > hintLimit) {
-                    break;
-                }
-                guiGraphics.drawCenteredString(this.font, line, centerX, hintY, MUTED_COLOR);
-                hintY += this.font.lineHeight + 2;
+        Section[] sections = Section.values();
+        for (Section section : sections) {
+            ShOverlayConfigLayout.Rect rect = navRect(section);
+            if (rect.height() <= 0) {
+                continue;
             }
-        }
-    }
-
-    private void renderHudPreview(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        // Превью FPS
-        int[] fm = fpsMetrics();
-        if (isOverPreview(mouseX, mouseY, fm)) {
-            drawPreviewOutline(guiGraphics, fm, false);
-        }
-        int fpsColor = this.config.color.argb;
-        if (!this.config.enabled) {
-            // При выключенном счётчике показываем полупрозрачное превью
-            fpsColor = (fpsColor & 0x00FFFFFF) | DIM_ALPHA;
-        }
-        ShOverlay.drawCounter(guiGraphics, this.font, previewText(), this.config, fm[0], fm[1], fpsColor);
-
-        // Превью счётчиков предметов (всегда видны, выключенные — полупрозрачное число)
-        ShOverlayConfig.ItemCounters style = counters();
-        for (ShOverlayItemCounter counter : ShOverlayItemCounter.values()) {
-            int[] m = counterMetrics(counter);
-            if (isOverPreview(mouseX, mouseY, m)) {
-                drawPreviewOutline(guiGraphics, m, false);
+            boolean active = section == this.activeSection;
+            boolean hovered = rect.contains(mouseX, mouseY);
+            if (active) {
+                guiGraphics.fill(rect.x(), rect.y(), rect.right(), rect.bottom(), 0x333B82F6);
+                guiGraphics.fill(rect.x(), rect.y(), rect.x() + 2, rect.bottom(), ACCENT_COLOR);
+            } else if (hovered) {
+                guiGraphics.fill(rect.x(), rect.y(), rect.right(), rect.bottom(), 0x1AFFFFFF);
             }
-            int color = style.color.argb;
-            if (!this.config.isCounterEnabled(counter)) {
-                color = (color & 0x00FFFFFF) | DIM_ALPHA;
-            }
-            ShOverlay.drawItemCounter(guiGraphics, this.font, counter.iconStack(), counterPreviewText(counter),
-                    style, m[0], m[1], color);
-        }
-
-        // Превью CPS, Пинга и Координат в едином стиле
-        ShOverlayConfig.WidgetStyle hudStyle = this.config.hudStyle();
-        renderStyledPreview(guiGraphics, mouseX, mouseY, cpsMetrics(),
-                cpsPreviewLines(), hudStyle, this.config.cps().enabled);
-        renderStyledPreview(guiGraphics, mouseX, mouseY, pingMetrics(),
-                pingPreviewLines(), hudStyle, this.config.ping().enabled);
-        renderStyledPreview(guiGraphics, mouseX, mouseY, coordinatesMetrics(),
-                coordinatesPreviewLines(), hudStyle, this.config.coordinates().enabled);
-    }
-
-    private void renderStyledPreview(GuiGraphics guiGraphics, int mouseX, int mouseY, int[] m,
-                                     List<String> lines, ShOverlayConfig.WidgetStyle style, boolean enabled) {
-        if (isOverPreview(mouseX, mouseY, m)) {
-            drawPreviewOutline(guiGraphics, m, false);
-        }
-        int color = style.color.argb;
-        if (!enabled) {
-            color = (color & 0x00FFFFFF) | DIM_ALPHA;
-        }
-        ShOverlay.drawStyledLines(guiGraphics, this.font, lines, style, m[0], m[1], color);
-    }
-
-    private void drawPreviewOutline(GuiGraphics guiGraphics, int[] m, boolean dragging) {
-        int outline = dragging ? 0xCCFFFFFF : 0x88FFFFFF;
-        guiGraphics.renderOutline(m[0] - m[4], m[1] - m[5],
-                m[2] + m[4] * 2, m[3] + m[5] * 2, outline);
-    }
-
-    private void renderAboutTab(GuiGraphics guiGraphics) {
-        int centerX = (mainLeft() + mainRight()) / 2;
-        int top = 16;
-
-        guiGraphics.drawCenteredString(this.font, Component.literal("ShOverlay"), centerX, top, TITLE_COLOR);
-        guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.config.credit"),
-                centerX, top + 14, MUTED_COLOR);
-        guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.config.version", modVersion()),
-                centerX, top + 28, TEXT_COLOR);
-
-        int maxWidth = Math.max(80, mainRight() - mainLeft() - 16);
-        List<FormattedCharSequence> lines = this.font.split(
-                Component.translatable("shoverlay.about.description"), maxWidth);
-        int y = top + 42;
-        for (FormattedCharSequence line : lines) {
-            guiGraphics.drawCenteredString(this.font, line, centerX, y, MUTED_COLOR);
-            y += this.font.lineHeight + 1;
-        }
-
-        y += 4;
-        guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.about.integrations"),
-                centerX, y, TITLE_COLOR);
-        y += this.font.lineHeight + 3;
-        for (OptimizationStackCompat.Integration integration : OptimizationStackCompat.INTEGRATIONS) {
-            renderIntegrationStatus(guiGraphics, centerX, y, integration.displayName(), integration.modId());
-            y += this.font.lineHeight + 1;
+            String label = Component.translatable(section.translationKey).getString();
+            String trimmed = this.font.plainSubstrByWidth(label, Math.max(0, rect.width() - 18));
+            int textY = rect.y() + (rect.height() - this.font.lineHeight) / 2 + 1;
+            guiGraphics.drawString(this.font, trimmed, rect.x() + 10, textY,
+                    active ? TEXT_COLOR : MUTED_COLOR, false);
         }
     }
 
-    private void renderIntegrationStatus(GuiGraphics guiGraphics, int centerX, int y, String name, String modId) {
-        String version = OptimizationStackCompat.version(modId).orElse(null);
-        if (version != null) {
-            guiGraphics.drawCenteredString(this.font,
-                    Component.translatable("shoverlay.about.integration.installed", name, version),
-                    centerX, y, TEXT_COLOR);
-        } else {
-            guiGraphics.drawCenteredString(this.font,
-                    Component.translatable("shoverlay.about.integration.missing", name),
-                    centerX, y, MUTED_COLOR);
-        }
-    }
+    private void renderContent(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+        ShOverlayConfigLayout.Rect content = ShOverlayConfigLayout.contentRect(this.width, this.height);
+        ShOverlayConfigLayout.Rect viewport = ShOverlayConfigLayout.rowsViewport(this.width, this.height);
+        int headerX = content.x() + ShOverlayConfigLayout.CONTENT_MARGIN_X;
+        guiGraphics.drawString(this.font, Component.translatable(this.activeSection.translationKey),
+                headerX, 13, TEXT_COLOR, false);
+        int dividerX = content.x() + ShOverlayConfigLayout.CONTENT_MARGIN_X;
+        int dividerRight = content.right() - ShOverlayConfigLayout.CONTENT_MARGIN_X;
+        int dividerY = ShOverlayConfigLayout.ROWS_TOP - 8;
+        guiGraphics.fill(dividerX, dividerY, dividerRight, dividerY + 1, DIVIDER_COLOR);
 
-    private void renderGraphicsTab(GuiGraphics guiGraphics) {
-        if (this.minecraft == null) {
+        if (viewport.width() <= 0 || viewport.height() <= 0) {
             return;
         }
-        Options options = this.minecraft.options;
-        int left = mainLeft();
-        int right = mainRight();
-        int centerX = (left + right) / 2;
-
-        guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.graphics.current.title"),
-                centerX, graphicsTitleY(), TITLE_COLOR);
-
-        Component graphicsName = Component.translatable(options.graphicsPreset().get().getKey());
-        Component cloudsName = options.cloudStatus().get().caption();
-        Component framerate = options.framerateLimit().get() >= 260
-                ? Component.translatable("shoverlay.graphics.unlimited", options.framerateLimit().get())
-                : Component.literal(Integer.toString(options.framerateLimit().get()));
-        int biomeBlendSize = options.biomeBlendRadius().get() * 2 + 1;
-
-        guiGraphics.drawCenteredString(this.font, Component.translatable(
-                "shoverlay.graphics.current.distances",
-                options.renderDistance().get(), options.simulationDistance().get()),
-                centerX, graphicsInfoLineY(0), TEXT_COLOR);
-        guiGraphics.drawCenteredString(this.font, Component.translatable(
-                "shoverlay.graphics.current.graphics", graphicsName, cloudsName),
-                centerX, graphicsInfoLineY(1), TEXT_COLOR);
-        guiGraphics.drawCenteredString(this.font, Component.translatable(
-                "shoverlay.graphics.current.performance",
-                onOff(options.enableVsync().get()), framerate, options.mipmapLevels().get()),
-                centerX, graphicsInfoLineY(2), TEXT_COLOR);
-        guiGraphics.drawCenteredString(this.font, Component.translatable(
-                "shoverlay.graphics.current.world",
-                biomeBlendSize, biomeBlendSize, onOff(options.ambientOcclusion().get()),
-                onOff(options.entityShadows().get())),
-                centerX, graphicsInfoLineY(3), TEXT_COLOR);
-        guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.graphics.cloudsOffNote"),
-                centerX, graphicsCloudsNoteY(), TITLE_COLOR);
-
-        int fullWidth = right - left;
-        ShOverlayGraphicsPreset currentPreset = ShOverlayGraphics.currentPreset(this.minecraft);
-        List<FormattedCharSequence> lines = this.font.split(
-                Component.translatable(currentPreset.descriptionKey()), fullWidth);
-        int y = graphicsDescriptionY();
-        int maxY = this.height - (this.height > 220 ? 24 : 6);
-        for (FormattedCharSequence line : lines) {
-            if (y + this.font.lineHeight > maxY) {
-                break;
+        guiGraphics.enableScissor(viewport.x(), viewport.y(), viewport.right(), viewport.bottom());
+        for (int i = 0; i < this.rows.size(); i++) {
+            ShOverlayConfigLayout.Rect rowRect = ShOverlayConfigLayout.rowRect(
+                    i, this.scroll, this.width, this.height);
+            if (rowRect.bottom() <= viewport.y() || rowRect.y() >= viewport.bottom()) {
+                continue;
             }
-            guiGraphics.drawCenteredString(this.font, line, centerX, y, MUTED_COLOR);
-            y += this.font.lineHeight + 1;
+            renderRow(guiGraphics, this.rows.get(i), rowRect, mouseX, mouseY);
         }
+        guiGraphics.disableScissor();
 
-        if (this.height > 220) {
-            guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.graphics.hint"),
-                    centerX, this.height - 16, MUTED_COLOR);
+        int rowCount = this.rows.size();
+        int maxScroll = ShOverlayConfigLayout.maxScroll(rowCount, viewport.height());
+        if (maxScroll > 0) {
+            int scrollbarX = content.right() - 5;
+            guiGraphics.fill(scrollbarX, viewport.y(), scrollbarX + 2, viewport.bottom(), 0x22FFFFFF);
+            int contentHeight = ShOverlayConfigLayout.contentHeight(rowCount);
+            int thumbHeight = Math.max(16, viewport.height() * viewport.height() / Math.max(1, contentHeight));
+            thumbHeight = Math.min(viewport.height(), thumbHeight);
+            int thumbY = viewport.y() + (int) Math.round(
+                    (viewport.height() - thumbHeight) * (this.scroll / (double) maxScroll));
+            guiGraphics.fill(scrollbarX, thumbY, scrollbarX + 2, thumbY + thumbHeight, 0x88FFFFFF);
         }
     }
 
-    private void renderTooltipsTab(GuiGraphics guiGraphics) {
-        int centerX = (mainLeft() + mainRight()) / 2;
-        int centerY = this.height / 2;
-        guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.tooltip.previewTitle"),
-                centerX, centerY - 50, TITLE_COLOR);
+    private void renderRow(GuiGraphics guiGraphics, Row row, ShOverlayConfigLayout.Rect rowRect,
+                           int mouseX, int mouseY) {
+        boolean hovered = row.kind != RowKind.STATIC && rowRect.contains(mouseX, mouseY);
+        if (hovered) {
+            guiGraphics.fill(rowRect.x(), rowRect.y(), rowRect.right(), rowRect.bottom(), ROW_HOVER_COLOR);
+        }
+        guiGraphics.fill(rowRect.x(), rowRect.bottom(), rowRect.right(), rowRect.bottom() + 1, ROW_DIVIDER_COLOR);
 
-        // Примеры строки для полной, средней и низкой прочности
-        int[][] samples = {{1234, 1561}, {700, 1561}, {123, 1561}};
-        int sampleY = centerY - 30;
-        for (int[] sample : samples) {
-            int remaining = sample[0];
-            int maxDamage = sample[1];
-            if (this.config.durabilityTooltip) {
-                guiGraphics.drawCenteredString(this.font,
-                        ShOverlayDurability.formatLine(remaining, maxDamage),
-                        centerX, sampleY, TEXT_COLOR);
-            } else {
-                int percent = (int) Math.floor(remaining * 100.0 / maxDamage);
-                guiGraphics.drawCenteredString(this.font,
-                        Component.translatable("shoverlay.tooltip.durability", remaining, maxDamage, percent),
-                        centerX, sampleY, MUTED_COLOR);
+        ShOverlayConfigLayout.Rect control = ShOverlayConfigLayout.controlRect(rowRect);
+        int labelMaxWidth = Math.max(0, ShOverlayConfigLayout.labelWidth(rowRect, control) - 6);
+        Component label = row.label;
+        String labelText = this.font.plainSubstrByWidth(label.getString(), labelMaxWidth);
+        int textY = rowRect.y() + (rowRect.height() - this.font.lineHeight) / 2 + 1;
+        guiGraphics.drawString(this.font, labelText, rowRect.x() + ShOverlayConfigLayout.ROW_CONTROL_INSET,
+                textY, TEXT_COLOR, false);
+
+        Component value = row.value == null ? Component.empty() : row.value.get();
+        if (value == null) {
+            value = Component.empty();
+        }
+        if (row.kind == RowKind.STATIC) {
+            int valueX = rowRect.right() - ShOverlayConfigLayout.ROW_CONTROL_INSET - this.font.width(value);
+            guiGraphics.drawString(this.font, value, Math.max(rowRect.x() + 4, valueX), textY, MUTED_COLOR, false);
+            return;
+        }
+
+        if (row.kind == RowKind.SLIDER) {
+            double fraction = row.slider == null ? 0.0 : row.slider.getAsDouble();
+            if (!Double.isFinite(fraction)) {
+                fraction = 0.0;
             }
-            sampleY += this.font.lineHeight + 2;
+            fraction = Math.max(0.0, Math.min(1.0, fraction));
+            guiGraphics.fill(control.x(), control.y(), control.right(), control.bottom(), 0x22FFFFFF);
+            guiGraphics.renderOutline(control.x(), control.y(), control.width(), control.height(), CONTROL_BORDER_COLOR);
+            int valueColor = hovered ? TEXT_COLOR : 0xFFD5DCE5;
+            guiGraphics.drawCenteredString(this.font, value,
+                    control.x() + control.width() / 2, control.y() + 2, valueColor);
+            int trackLeft = control.x() + 4;
+            int trackRight = control.right() - 4;
+            int trackY = control.bottom() - 4;
+            guiGraphics.fill(trackLeft, trackY, trackRight, trackY + 2, SLIDER_TRACK_COLOR);
+            int fillRight = trackLeft + (int) Math.round((trackRight - trackLeft) * fraction);
+            guiGraphics.fill(trackLeft, trackY, fillRight, trackY + 2, SLIDER_FILL_COLOR);
+            int knobX = trackLeft + (int) Math.round((trackRight - trackLeft - 3) * fraction);
+            guiGraphics.fill(knobX, trackY - 2, knobX + 3, trackY + 4, 0xFFFFFFFF);
+            return;
         }
 
-        int maxWidth = Math.max(80, mainRight() - mainLeft() - 16);
-        List<FormattedCharSequence> lines = this.font.split(
-                Component.translatable("shoverlay.config.durabilityTooltip.hint"), maxWidth);
-        int hintY = sampleY + 8;
-        for (FormattedCharSequence line : lines) {
-            guiGraphics.drawCenteredString(this.font, line, centerX, hintY, MUTED_COLOR);
-            hintY += this.font.lineHeight + 2;
+        boolean active = hovered;
+        guiGraphics.fill(control.x(), control.y(), control.right(), control.bottom(),
+                active ? CONTROL_HOVER_COLOR : CONTROL_BG_COLOR);
+        guiGraphics.renderOutline(control.x(), control.y(), control.width(), control.height(),
+                active ? CONTROL_ACTIVE_BORDER : CONTROL_BORDER_COLOR);
+        int valueColor = TEXT_COLOR;
+        if (row.kind == RowKind.TOGGLE) {
+            boolean on = value.getString().equals(tr("shoverlay.config.on").getString());
+            valueColor = on ? ON_COLOR : MUTED_COLOR;
         }
+        guiGraphics.drawCenteredString(this.font, value,
+                control.x() + control.width() / 2, control.y() + (control.height() - this.font.lineHeight) / 2 + 1,
+                valueColor);
+    }
+
+    private void renderBottomBar(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+        Component editLabel = tr("shoverlay.config.editHud");
+        Component profileLabel = profileButtonLabel();
+        Component doneLabel = tr("gui.done");
+        ShOverlayConfigLayout.BottomButtons buttons = ShOverlayConfigLayout.bottomButtons(
+                this.width, this.height,
+                this.font.width(editLabel), this.font.width(profileLabel), this.font.width(doneLabel));
+        renderBottomButton(guiGraphics, buttons.editHud(), editLabel, mouseX, mouseY);
+        renderBottomButton(guiGraphics, buttons.profile(), profileLabel, mouseX, mouseY);
+        renderBottomButton(guiGraphics, buttons.done(), doneLabel, mouseX, mouseY);
+    }
+
+    private void renderBottomButton(GuiGraphics guiGraphics, ShOverlayConfigLayout.Rect rect,
+                                    Component label, int mouseX, int mouseY) {
+        boolean hovered = rect.contains(mouseX, mouseY);
+        guiGraphics.fill(rect.x(), rect.y(), rect.right(), rect.bottom(),
+                hovered ? CONTROL_HOVER_COLOR : CONTROL_BG_COLOR);
+        guiGraphics.renderOutline(rect.x(), rect.y(), rect.width(), rect.height(),
+                hovered ? CONTROL_ACTIVE_BORDER : CONTROL_BORDER_COLOR);
+        String text = this.font.plainSubstrByWidth(label.getString(), Math.max(0, rect.width() - 8));
+        int textY = rect.y() + (rect.height() - this.font.lineHeight) / 2 + 1;
+        guiGraphics.drawCenteredString(this.font, text, rect.x() + rect.width() / 2, textY, TEXT_COLOR);
+    }
+
+    private int rowIndexAt(double mouseX, double mouseY) {
+        ShOverlayConfigLayout.Rect viewport = ShOverlayConfigLayout.rowsViewport(this.width, this.height);
+        if (!viewport.contains(mouseX, mouseY)) {
+            return -1;
+        }
+        for (int i = 0; i < this.rows.size(); i++) {
+            ShOverlayConfigLayout.Rect rowRect = ShOverlayConfigLayout.rowRect(
+                    i, this.scroll, this.width, this.height);
+            if (rowRect.contains(mouseX, mouseY)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    private void updateSlider(int index, double mouseX) {
+        if (index < 0 || index >= this.rows.size()) {
+            return;
+        }
+        Row row = this.rows.get(index);
+        if (row.kind != RowKind.SLIDER || row.sliderSetter == null) {
+            return;
+        }
+        ShOverlayConfigLayout.Rect rowRect = ShOverlayConfigLayout.rowRect(
+                index, this.scroll, this.width, this.height);
+        ShOverlayConfigLayout.Rect control = ShOverlayConfigLayout.controlRect(rowRect);
+        int trackLeft = control.x() + 4;
+        int trackRight = control.right() - 4;
+        double fraction = trackRight <= trackLeft
+                ? 0.0
+                : (mouseX - trackLeft) / (double) (trackRight - trackLeft);
+        fraction = Math.max(0.0, Math.min(1.0, fraction));
+        row.sliderSetter.accept(fraction);
+    }
+
+    @Override
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        if (event.button() != 0) {
+            return super.mouseClicked(event, doubleClick);
+        }
+        for (Section section : Section.values()) {
+            if (navRect(section).contains(event.x(), event.y())) {
+                if (section != this.activeSection) {
+                    this.activeSection = section;
+                    this.scroll = 0;
+                    this.draggingSliderIndex = -1;
+                    rebuildRows();
+                }
+                return true;
+            }
+        }
+
+        Component editLabel = tr("shoverlay.config.editHud");
+        Component profileLabel = profileButtonLabel();
+        Component doneLabel = tr("gui.done");
+        ShOverlayConfigLayout.BottomButtons buttons = ShOverlayConfigLayout.bottomButtons(
+                this.width, this.height,
+                this.font.width(editLabel), this.font.width(profileLabel), this.font.width(doneLabel));
+        if (buttons.editHud().contains(event.x(), event.y())) {
+            this.config.save();
+            if (this.minecraft != null) {
+                this.minecraft.setScreen(new ShOverlayHudEditorScreen(this));
+            }
+            return true;
+        }
+        if (buttons.profile().contains(event.x(), event.y())) {
+            ShOverlayProfile[] profiles = ShOverlayProfile.values();
+            int next = (this.config.activeProfileEnum().ordinal() + 1) % profiles.length;
+            this.config.switchProfile(profiles[next]);
+            this.draggingSliderIndex = -1;
+            rebuildRows();
+            return true;
+        }
+        if (buttons.done().contains(event.x(), event.y())) {
+            this.onClose();
+            return true;
+        }
+
+        int index = rowIndexAt(event.x(), event.y());
+        if (index >= 0) {
+            Row row = this.rows.get(index);
+            if (row.kind == RowKind.SLIDER) {
+                ShOverlayConfigLayout.Rect rowRect = ShOverlayConfigLayout.rowRect(
+                        index, this.scroll, this.width, this.height);
+                if (ShOverlayConfigLayout.controlRect(rowRect).contains(event.x(), event.y())) {
+                    updateSlider(index, event.x());
+                    this.draggingSliderIndex = index;
+                }
+                return true;
+            }
+            if (row.kind == RowKind.TOGGLE || row.kind == RowKind.CHOICE) {
+                if (row.action != null) {
+                    row.action.run();
+                }
+            }
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (this.draggingSliderIndex >= 0) {
+            updateSlider(this.draggingSliderIndex, event.x());
+            return true;
+        }
+        return super.mouseDragged(event, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (this.draggingSliderIndex >= 0 && event.button() == 0) {
+            this.draggingSliderIndex = -1;
+            this.config.clamp();
+            this.config.save();
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        ShOverlayConfigLayout.Rect viewport = ShOverlayConfigLayout.rowsViewport(this.width, this.height);
+        if (viewport.contains(mouseX, mouseY)) {
+            int delta = (int) Math.round(scrollY * ShOverlayConfigLayout.rowPitch());
+            this.scroll = ShOverlayConfigLayout.clampScroll(
+                    this.scroll - delta, this.rows.size(), viewport.height());
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
     }
 
     @Override
     public void onClose() {
+        this.draggingSliderIndex = -1;
         this.config.save();
         if (this.minecraft != null) {
             this.minecraft.setScreen(this.parent);
