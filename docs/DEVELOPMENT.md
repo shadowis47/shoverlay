@@ -33,7 +33,8 @@
 ```
 src/main/java/com/shadowis/shoverlay/   код мода
   compat/                               интеграции Mod Menu, Sodium, ZakoOpt и ImmediatelyFast
-src/main/resources/                     fabric.mod.json, иконка, локализации
+  mixin/                                клиентский mixin MouseHandler (подсчёт CPS)
+src/main/resources/                     fabric.mod.json, shoverlay.mixins.json, иконка, локализации
 src/test/java/com/shadowis/shoverlay/   JUnit 5-тесты чистой логики
 docs/                                   документация для разработчиков и пользователей
 .github/                                шаблоны Issue/PR и GitHub Actions
@@ -68,7 +69,7 @@ gradlew.bat test
 ## Версионирование
 
 - Номер версии живёт в одном месте — `mod_version` в `gradle.properties`.
-- Пре-релизы: `0.0.1-pre1`, `0.0.1-pre2`, …; стабильный релиз: `0.0.1`; далее `0.0.2` (багфикс), `0.1.0` (новая функция), `1.0.0` (ломающее изменение).
+- Пре-релизы: `0.0.1-pre1`, `0.0.1-pre2`, …; стабильный релиз: `0.0.1`; ветка `0.0.2` — `0.0.2-pre01`, `0.0.2-pre02`, … и затем стабильный `0.0.2`; далее `0.1.0` (новая функция), `1.0.0` (ломающее изменение).
 - Один номер версии нельзя выпускать дважды с разным содержимым: изменился код после сборки — поднимите версию.
 - Каждой версии соответствует тег `v<версия>` (например, `v0.0.1`) и запись в [`CHANGELOG.md`](../CHANGELOG.md).
 
@@ -83,9 +84,13 @@ gradlew.bat test
 - Клавиша настроек — `H` по умолчанию, регистрируется через Fabric API `KeyBindingHelper` и переназначается в «Управлении».
 - Sodium — только официальный Config API (`sodium:config_api_user`); внутренние классы `net.caffeinemc.mods.sodium.client.*` не использовать. Без Sodium мод работает как обычно.
 - HUD-элементы рисуются через Fabric API, без внутренностей рендера Sodium.
-- Чистая математика (`ShOverlayLayout`, `ShOverlayDurabilityMath`) и таблица пресетов графики (`ShOverlayGraphicsPreset`) не зависят от Minecraft/Fabric и покрыты тестами.
+- Чистая математика (`ShOverlayLayout`, `ShOverlayDurabilityMath`, `ShOverlayCpsWindow`, `ShOverlayDirection`, `ShOverlayGridSnap`, `ShOverlayProfile`) и таблица пресетов графики (`ShOverlayGraphicsPreset`) не зависят от Minecraft/Fabric и покрыты тестами. `ShOverlayCpsWindow` хранит метки кликов в скользящем окне 1000 мс; `ShOverlayDirection` переводит yaw Minecraft в 4/8 сторон света; `ShOverlayGridSnap` считает привязку к сетке, выравнивание по центру экрана/краям других виджетов и список направляющих; `ShOverlayProfile` — id и ключи трёх профилей.
 - ZakoOpt и ImmediatelyFast — строго опциональны: в `fabric.mod.json` только `suggests`, наличие через `FabricLoader.isModLoaded`, никаких прямых ссылок на классы ZakoOpt/ImmediatelyFast. Активность оверлея мониторинга ZakoOpt (`F6`) проверяется в `compat/ZakoOptCompat` рефлексией по `zako.opt.bench.MonitorScreen` с кэшированием `Class`/`Field`/`Method` при старте и полной обёрткой `try-catch`; при сбое авто-скрытие отключается без падений. Код ZakoOpt не копируется (LGPL-3.0).
-- Фон FPS и счётчиков предметов отделяется от текста/иконок через `GuiGraphics.nextStratum()` для корректной работы с кэшированием HUD ZakoOpt и батчингом ImmediatelyFast.
+- Фон FPS, счётчиков предметов, CPS, Пинга и Координат отделяется от текста/иконок через `GuiGraphics.nextStratum()` для корректной работы с кэшированием HUD ZakoOpt и батчингом ImmediatelyFast; динамические значения (FPS, предметы, CPS, пинг, координаты/направление) вычисляются каждый кадр.
+- CPS: чистый `ShOverlayCpsWindow` + рантайм `ShOverlayCpsTracker`; клики передаёт клиентский mixin `mixin/MouseHandlerMixin` (`MouseHandler#onButton`, действие `1` — нажатие) только при `screen == null` и `getOverlay() == null`; при выходе из мира (`player == null || level == null`) окна сбрасываются. Mixin подключается через `shoverlay.mixins.json` и `mixins` в `fabric.mod.json` (`environment: client`), новых обязательных зависимостей не требует.
+- Профили HUD: `activeProfile` + `profiles.{pvp,building,minimal}` хранят полный снимок HUD-настроек; поля верхнего уровня — живое состояние активного профиля. `ShOverlayConfig` при сохранении копирует живое состояние в активный профиль, при переключении — сохраняет старый, применяет новый и пишет конфиг; при загрузке старого `0.0.1`-конфига без `profiles` текущие FPS/счётчики становятся профилем PvP, остальные получают стандартные раскладки.
+- Магнитная сетка на экране настроек: перетаскивание любого виджета (FPS, счётчики, CPS, пинг, координаты) -> пиксельный прямоугольник -> `ShOverlayGridSnap.snap(...)` -> обратно в доли; `Shift` отключает привязку и направляющие; сетка (`gridSnap`, `gridStep` 4/8/16) переключается на вкладке «HUD» и на странице Sodium.
+- Клиентский экран настроек: вкладка «HUD» с быстрым переключением профилей сверху и сбросом текущего профиля/позиций; кнопки и переключатели рисуются поверх превью, направляющие — поверх всего во время перетаскивания.
 - Чистая логика авто-скрытия FPS и проверки минимальных версий (`ZakoOptCompat.shouldHideFps`, `shouldRenderFps`, `satisfiesMinimumVersion`) покрыта `ZakoOptCompatTest`.
 - Переключатель языка RU / EN: чистая логика `ru_ru` ↔ `en_us` вынесена в `ShOverlayLanguage` и покрыта `ShOverlayLanguageTest`; применение — только в `ShOverlayLanguageSwitcher` штатным механизмом Minecraft 1.21.11 (`languageManager.setSelected(...)`, `options.languageCode`, `options.save()`, `minecraft.reloadResourcePacks()`), как в ванильном `LanguageSelectScreen`. Никаких самописных сбросов кэшей FerriteCore/ImmediatelyFast и прямых ссылок на их классы нет. Переключатель есть на вкладке «Графика» и на странице Sodium «ShOverlay: Графика».
 - Полный стек интеграций (`OptimizationStackCompat`) — только `FabricLoader` по id модов: `sodium`, `lithium`, `ferritecore`, `entityculling`, `zakoopt`, `immediatelyfast`, `modmenu`, `placeholder-api`. Все они указаны строго в `suggests`; статус выводится на вкладке «О моде», список и минимальные версии покрыты `OptimizationStackCompatTest`.
@@ -110,13 +115,13 @@ gradlew.bat test
 3. Собрать и проверить jar локально (см. выше).
 4. Закоммитить изменения и поставить аннотированный тег:
    ```bat
-   git tag -a v0.0.1 -m "ShOverlay 0.0.1"
+   git tag -a v0.0.2-pre01 -m "ShOverlay 0.0.2-pre01"
    git push origin master
-   git push origin v0.0.1
+   git push origin v0.0.2-pre01
    ```
-5. GitHub Actions `release.yml` сам соберёт проект, проверит совпадение версии с тегом и создаст Release с jar и `-sources.jar`. Теги с `-pre` помечаются как pre-release; стабильный тег (например, `v0.0.1`) публикуется как обычный релиз. После публикации можно закрепить его как Latest:
+5. GitHub Actions `release.yml` сам соберёт проект, проверит совпадение версии с тегом и создаст Release с jar и `-sources.jar`. Теги с `-pre` помечаются как pre-release; стабильный тег (например, `v0.0.1`) публикуется как обычный релиз. При публикации pre-release не закрепляйте его как Latest, чтобы стабильный `v0.0.1` оставался последним рекомендованным релизом:
    ```bat
-   gh release edit v0.0.1 --prerelease=false --latest --title "ShOverlay 0.0.1"
+   gh release create v0.0.2-pre01 --prerelease --title "ShOverlay 0.0.2-pre01" ...
    ```
 
 ## CI

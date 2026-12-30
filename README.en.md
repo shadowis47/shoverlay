@@ -10,20 +10,26 @@
 [Русская версия](README.md)
 
 **ShOverlay** is a lightweight client-side HUD mod for **Minecraft 1.21.11** on **Fabric**.
-It shows an FPS counter, item counters and durability tooltips, and is configurable in-game.
+It shows FPS, CPS, ping, coordinates, item counters and durability tooltips, supports HUD layout profiles and is configurable in-game.
 
-> Current version: **0.0.1**. Download from [Releases](https://github.com/shadowis47/shoverlay/releases/latest).
+> Current version: **0.0.2-pre01** (pre-release). Stable **0.0.1** and newer builds are on [Releases](https://github.com/shadowis47/shoverlay/releases).
 
 ## Features
 
 - **FPS counter** — color, size (50–200%, step 25), text shadow, translucent background, "FPS:" label and drag-to-move.
+- **CPS** — clicks per second in a sliding 1000 ms window: `CPS: 12 | 8` (LMB and RMB) or LMB only (`CPS: 12`), toggleable in settings.
+- **Ping** — current server ping in milliseconds (`Ping: 24 ms`); in singleplayer it shows `Ping: 0 ms` or hides via a separate toggle.
+- **Coordinates** — `XYZ: 120, 64, -340` plus facing direction (`N/NE/E/SE/S/SW/W/NW` or 4-way), with optional facing and one- or two-line format.
+- **Shared CPS, Ping and Coordinates style** — color, size 50–200% (step 25), text shadow and translucent background; rendering is safe for ZakoOpt and ImmediatelyFast (`GuiGraphics.nextStratum()` between background and text).
+- **HUD profiles** — one-click switch between **PvP** (FPS, CPS, ping and all item counters; coordinates off), **Building** (FPS and coordinates with facing; combat counters off) and **Minimal** (only a compact corner FPS counter). Each profile stores its own visibility, positions and styles; the current profile can be reset to its default layout.
+- **Magnetic grid and alignment guides** — dragging any widget (FPS, counters, CPS, ping, coordinates) on the settings screen snaps to a grid (step 4/8/16 px) and shows thin alignment guides for screen center and other widget edges; holding **Shift** disables snapping. Includes a grid toggle and an "Align / Reset positions" button.
 - **Item counters** — arrows (all types), totems of undying, golden apples and enchanted golden apples: 16×16 icon + count below it. A counter hides at zero; all counters share one style and have individual positions.
 - **Durability tooltips** — "Durability: left / max (%)" line colored by remaining durability: above 50% green, above 25% yellow, otherwise red.
 - **Five Minecraft graphics presets** — from absolute minimum to maximum: "Minimum" (render distance 2, simulation 5, FAST, no AO, shadows, biome blend or mipmaps), "Low" (render distance 6, simulation 5, FAST, 3×3 biome blend, mipmap 1), "Medium" (render distance 12, simulation 8, FANCY, 5×5 biome blend, mipmap 2), "High" (render distance 16, simulation 10, FANCY, 9×9 biome blend, mipmap 3) and "Maximum" (render distance 24, simulation 16, FABULOUS, 15×15 biome blend, mipmap 4). Clouds are disabled, V-Sync is off and the FPS limit is 260 in every preset; only standard Minecraft settings (`options.txt`) are changed, keeping Sodium compatibility.
 - **RU / EN language switch** — quickly switches the game language between Russian (`ru_ru`) and English (`en_us`) on the Graphics tab and on Sodium's "ShOverlay: Graphics" page. It uses Minecraft's standard mechanism (`options.languageCode`, `options.save()`, `languageManager.setSelected(...)`, `reloadResourcePacks()`), safe for FerriteCore and ImmediatelyFast.
-- **In-game settings** — press **H** (rebindable in Controls → ShOverlay) to open the settings screen with tabs FPS, Counters, Tooltips, Graphics and About.
+- **In-game settings** — press **H** (rebindable in Controls → ShOverlay) to open the settings screen with tabs FPS, Counters, HUD, Tooltips, Graphics and About.
 - **Mod Menu** — optional full configuration screen integration.
-- **Sodium** — optional integration with four settings pages via the official Sodium Config API (Sodium 0.8.15+).
+- **Sodium** — optional integration with five settings pages via the official Sodium Config API (Sodium 0.8.15+), including a "ShOverlay: HUD" page with profiles and the new widgets.
 - **Optimization stack** — verified compatibility with Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu and Placeholder API; the status of all integrations is shown on the About tab.
 
 ## Requirements
@@ -51,7 +57,7 @@ All integrations are optional: ShOverlay works normally without them. In `fabric
 
 | Mod | Version | Integration |
 |-----|---------|-------------|
-| **Sodium** | `0.8.15+` | Four built-in settings pages directly in the graphics settings (official Config API), including the RU / EN language switch on the "ShOverlay: Graphics" page. |
+| **Sodium** | `0.8.15+` | Five built-in settings pages directly in the graphics settings (official Config API), including the "ShOverlay: HUD" page with profiles, CPS, ping, coordinates and grid snap, plus the RU / EN language switch on the "ShOverlay: Graphics" page. |
 | **Lithium** | `0.21.4+` | Full compatibility with game-logic optimizations; ShOverlay uses no internal Lithium classes. |
 | **FerriteCore** | `8.2.0+` | Memory-cache compatibility. Switching RU / EN uses Minecraft's standard resource reload without manually touching FerriteCore caches. |
 | **EntityCulling** | `1.12.3+` | Full compatibility with entity culling; the ShOverlay HUD never interferes with entity rendering. |
@@ -77,10 +83,11 @@ All integrations are optional: ShOverlay works normally without them. In `fabric
 ## Usage
 
 - **H** (default) opens the ShOverlay settings screen. Rebind it in Controls → ShOverlay.
-- Drag the FPS counter and item counters with the mouse in the settings screen; change color, size, shadow, background and label.
+- Drag FPS, item counters, CPS, ping and coordinates with the mouse in the settings screen; grid snapping and alignment guides help line widgets up, and holding **Shift** while dragging disables snapping for pixel-exact placement.
+- The **HUD** tab switches **PvP / Building / Minimal** profiles at the top and configures CPS, ping, coordinates, the shared style of the new widgets, magnetic grid snap, grid step, reset positions and reset current profile below.
 - The **Graphics** tab applies the five presets "Minimum", "Low", "Medium", "High" and "Maximum", shows the current Minecraft values and provides the **RU / EN** language switch. Clouds are disabled in every preset.
-- The **About** tab shows compatibility status for Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu and Placeholder API. When ZakoOpt is installed and its monitoring overlay (`F6`) is active, the ShOverlay FPS counter is temporarily hidden; disable this with the "Auto-hide FPS when ZakoOpt overlay is on" toggle on the FPS tab or the Sodium page.
-- ShOverlay settings are stored in `config/shoverlay.json` next to the `mods` folder. Old values from `config/fpsmod.json` are migrated on first launch. Graphics presets are saved to the standard Minecraft `options.txt`.
+- The **About** tab shows compatibility status for Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu and Placeholder API. When ZakoOpt is installed and its monitoring overlay (`F6`) is active, the ShOverlay FPS counter is temporarily hidden; disable this with the "Auto-hide FPS when ZakoOpt overlay is on" toggle on the FPS tab or the Sodium page. Other HUD widgets keep working.
+- ShOverlay settings are stored in `config/shoverlay.json` next to the `mods` folder; visibility, positions and styles are stored separately for each of the three profiles. When upgrading from `0.0.1`, existing FPS and counter settings automatically become the PvP profile, while Building and Minimal receive their default layouts. Old values from `config/fpsmod.json` are also migrated on first launch. Graphics presets are saved to the standard Minecraft `options.txt`.
 - All config fields and defaults are documented in [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) (in Russian).
 
 ## Building from source

@@ -16,11 +16,10 @@ import java.util.List;
 
 /**
  * Настройки ShOverlay, хранятся в config/shoverlay.json.
- * Счётчик FPS (enabled, posX, posY, shadow, background, showLabel, color, scalePercent),
- * счётчики предметов (itemCounters: общий стиль и позиции стрел, тотемов, золотых и зачарованных яблок),
- * строка прочности в описании предмета (durabilityTooltip) и авто-скрытие FPS
- * при включённом оверлее мониторинга ZakoOpt (autoHideFpsOnZakoOpt).
- * Клавиша открытия экрана настроек хранится в стандартных настройках управления Minecraft (key.shoverlay.open_settings).
+ * FPS-счётчик, счётчики предметов, CPS, Пинг, Координаты (XYZ / Facing), прочность
+ * в описании предмета, авто-скрытие FPS при оверлее ZakoOpt, магнитная сетка
+ * на экране настроек и три профиля раскладки HUD (PvP, Строительство, Минимализм).
+ * Клавиша открытия экрана настроек хранится в стандартных настройках управления Minecraft.
  * Если остался старый config/fpsmod.json от FPS Mod, при первом запуске
  * значения FPS переносятся из него в новый файл.
  */
@@ -30,13 +29,22 @@ public final class ShOverlayConfig {
     private static final String LEGACY_FILE = "fpsmod.json";
 
     private static final double DEFAULT_POS_X = ShOverlayLayout.DEFAULT_POS_X;
-    private static final double DEFAULT_POS_Y = ShOverlayLayout.DEFAULT_POS_Y; // верхний край экрана
+    private static final double DEFAULT_POS_Y = ShOverlayLayout.DEFAULT_POS_Y;
 
     public static final double DEFAULT_COUNTER_POS_X = ShOverlayLayout.DEFAULT_COUNTER_POS_X;
     public static final double DEFAULT_ARROWS_POS_Y = 0.50;
     public static final double DEFAULT_TOTEMS_POS_Y = 0.62;
     public static final double DEFAULT_GOLDEN_APPLES_POS_Y = 0.75;
     public static final double DEFAULT_ENCHANTED_GOLDEN_APPLES_POS_Y = 0.87;
+
+    public static final double DEFAULT_CPS_POS_X = ShOverlayLayout.DEFAULT_CPS_POS_X;
+    public static final double DEFAULT_CPS_POS_Y = ShOverlayLayout.DEFAULT_CPS_POS_Y;
+    public static final double DEFAULT_PING_POS_X = ShOverlayLayout.DEFAULT_PING_POS_X;
+    public static final double DEFAULT_PING_POS_Y = ShOverlayLayout.DEFAULT_PING_POS_Y;
+    public static final double DEFAULT_COORDINATES_POS_X = ShOverlayLayout.DEFAULT_COORDINATES_POS_X;
+    public static final double DEFAULT_COORDINATES_POS_Y = ShOverlayLayout.DEFAULT_COORDINATES_POS_Y;
+
+    public static final int DEFAULT_GRID_STEP = ShOverlayGridSnap.DEFAULT_GRID_STEP;
 
     public static final int MIN_SCALE_PERCENT = ShOverlayLayout.MIN_SCALE_PERCENT;
     public static final int MAX_SCALE_PERCENT = ShOverlayLayout.MAX_SCALE_PERCENT;
@@ -53,10 +61,10 @@ public final class ShOverlayConfig {
     /** Вертикальная позиция верхнего края текста: 0.0 — верх, 1.0 — низ. */
     public double posY = DEFAULT_POS_Y;
 
-    /** Тень текста. */
+    /** Тень текста FPS. */
     public boolean shadow = true;
 
-    /** Полупрозрачная подложка под счётчиком. */
+    /** Полупрозрачная подложка под FPS. */
     public boolean background = false;
 
     /** Показывать ли подпись «FPS:» перед числом. */
@@ -68,27 +76,44 @@ public final class ShOverlayConfig {
     /** Временно скрывать FPS ShOverlay, пока включён оверлей мониторинга ZakoOpt (F6). */
     public boolean autoHideFpsOnZakoOpt = true;
 
-    /** Цвет текста. */
+    /** Цвет текста FPS. */
     public ShOverlayColor color = ShOverlayColor.WHITE;
 
-    /** Размер текста в процентах (50..200, шаг 25). */
+    /** Размер текста FPS в процентах (50..200, шаг 25). */
     public int scalePercent = 100;
 
     /** Счётчики предметов: общий для них стиль и позиции каждого счётчика. */
     public ItemCounters itemCounters = new ItemCounters();
 
+    /** Настройки счётчика CPS (ЛКМ / ПКМ). */
+    public Cps cps = new Cps();
+
+    /** Настройки счётчика пинга. */
+    public Ping ping = new Ping();
+
+    /** Настройки координат и направления взгляда. */
+    public Coordinates coordinates = new Coordinates();
+
+    /** Общий стиль отрисовки CPS, Пинга и Координат. */
+    public WidgetStyle hudStyle = new WidgetStyle();
+
+    /** Магнитная привязка к сетке при перетаскивании на экране настроек. */
+    public boolean gridSnap = true;
+
+    /** Шаг магнитной сетки в пикселях GUI (4, 8 или 16). */
+    public int gridStep = DEFAULT_GRID_STEP;
+
+    /** Id активного профиля раскладки HUD. */
+    public String activeProfile = ShOverlayProfile.PVP.id;
+
+    /** Сохранённые раскладки трёх профилей (null в старом конфиге 0.0.1 — повод для миграции). */
+    public Profiles profiles;
+
     /** Настройки счётчиков предметов (отдельные от стиля FPS). */
     public static final class ItemCounters {
-        /** Цвет чисел под иконками. */
         public ShOverlayColor color = ShOverlayColor.WHITE;
-
-        /** Размер иконок и чисел в процентах (50..200, шаг 25). */
         public int scalePercent = 100;
-
-        /** Тень чисел под иконками. */
         public boolean shadow = true;
-
-        /** Полупрозрачная подложка под иконкой с числом. */
         public boolean background = false;
 
         public boolean arrowsEnabled = true;
@@ -107,9 +132,237 @@ public final class ShOverlayConfig {
         public double enchantedGoldenApplesPosX = DEFAULT_COUNTER_POS_X;
         public double enchantedGoldenApplesPosY = DEFAULT_ENCHANTED_GOLDEN_APPLES_POS_Y;
 
-        /** Множитель размера иконки и числа (0.5 .. 2.0). */
         public float scale() {
             return scalePercent / 100.0f;
+        }
+
+        public ItemCounters copy() {
+            ItemCounters copy = new ItemCounters();
+            copy.copyFrom(this);
+            return copy;
+        }
+
+        public ItemCounters copyFrom(ItemCounters other) {
+            if (other == null) {
+                return this;
+            }
+            color = other.color;
+            scalePercent = other.scalePercent;
+            shadow = other.shadow;
+            background = other.background;
+            arrowsEnabled = other.arrowsEnabled;
+            arrowsPosX = other.arrowsPosX;
+            arrowsPosY = other.arrowsPosY;
+            totemsEnabled = other.totemsEnabled;
+            totemsPosX = other.totemsPosX;
+            totemsPosY = other.totemsPosY;
+            goldenApplesEnabled = other.goldenApplesEnabled;
+            goldenApplesPosX = other.goldenApplesPosX;
+            goldenApplesPosY = other.goldenApplesPosY;
+            enchantedGoldenApplesEnabled = other.enchantedGoldenApplesEnabled;
+            enchantedGoldenApplesPosX = other.enchantedGoldenApplesPosX;
+            enchantedGoldenApplesPosY = other.enchantedGoldenApplesPosY;
+            return this;
+        }
+    }
+
+    /** Общий стиль текстовых HUD-виджетов CPS, Пинга и Координат. */
+    public static final class WidgetStyle {
+        public ShOverlayColor color = ShOverlayColor.WHITE;
+        public int scalePercent = 100;
+        public boolean shadow = true;
+        public boolean background = false;
+
+        public float scale() {
+            return scalePercent / 100.0f;
+        }
+
+        public WidgetStyle copy() {
+            WidgetStyle copy = new WidgetStyle();
+            copy.copyFrom(this);
+            return copy;
+        }
+
+        public WidgetStyle copyFrom(WidgetStyle other) {
+            if (other == null) {
+                return this;
+            }
+            color = other.color;
+            scalePercent = other.scalePercent;
+            shadow = other.shadow;
+            background = other.background;
+            return this;
+        }
+    }
+
+    /** Счётчик кликов в секунду (левая и правая кнопки мыши). */
+    public static final class Cps {
+        public boolean enabled = true;
+        public double posX = DEFAULT_CPS_POS_X;
+        public double posY = DEFAULT_CPS_POS_Y;
+        public boolean showRightButton = true;
+
+        public Cps copy() {
+            Cps copy = new Cps();
+            copy.copyFrom(this);
+            return copy;
+        }
+
+        public Cps copyFrom(Cps other) {
+            if (other == null) {
+                return this;
+            }
+            enabled = other.enabled;
+            posX = other.posX;
+            posY = other.posY;
+            showRightButton = other.showRightButton;
+            return this;
+        }
+    }
+
+    /** Счётчик пинга до сервера. */
+    public static final class Ping {
+        public boolean enabled = true;
+        public double posX = DEFAULT_PING_POS_X;
+        public double posY = DEFAULT_PING_POS_Y;
+        public boolean hideInSingleplayer = false;
+
+        public Ping copy() {
+            Ping copy = new Ping();
+            copy.copyFrom(this);
+            return copy;
+        }
+
+        public Ping copyFrom(Ping other) {
+            if (other == null) {
+                return this;
+            }
+            enabled = other.enabled;
+            posX = other.posX;
+            posY = other.posY;
+            hideInSingleplayer = other.hideInSingleplayer;
+            return this;
+        }
+    }
+
+    /** Координаты игрока и направление взгляда. */
+    public static final class Coordinates {
+        public boolean enabled = false;
+        public double posX = DEFAULT_COORDINATES_POS_X;
+        public double posY = DEFAULT_COORDINATES_POS_Y;
+        public boolean showFacing = true;
+        public boolean eightDirections = true;
+        public boolean twoLines = false;
+
+        public Coordinates copy() {
+            Coordinates copy = new Coordinates();
+            copy.copyFrom(this);
+            return copy;
+        }
+
+        public Coordinates copyFrom(Coordinates other) {
+            if (other == null) {
+                return this;
+            }
+            enabled = other.enabled;
+            posX = other.posX;
+            posY = other.posY;
+            showFacing = other.showFacing;
+            eightDirections = other.eightDirections;
+            twoLines = other.twoLines;
+            return this;
+        }
+    }
+
+    /** Три сохранённых профиля раскладки и видимости HUD. */
+    public static final class Profiles {
+        public LayoutProfile pvp;
+        public LayoutProfile building;
+        public LayoutProfile minimal;
+    }
+
+    /** Полный снимок HUD-настроек одного профиля. */
+    public static final class LayoutProfile {
+        public boolean enabled = true;
+        public double posX = DEFAULT_POS_X;
+        public double posY = DEFAULT_POS_Y;
+        public boolean shadow = true;
+        public boolean background = false;
+        public boolean showLabel = true;
+        public ShOverlayColor color = ShOverlayColor.WHITE;
+        public int scalePercent = 100;
+        public ItemCounters itemCounters = new ItemCounters();
+        public Cps cps = new Cps();
+        public Ping ping = new Ping();
+        public Coordinates coordinates = new Coordinates();
+        public WidgetStyle hudStyle = new WidgetStyle();
+
+        public static LayoutProfile defaults(ShOverlayProfile profile) {
+            LayoutProfile layout = new LayoutProfile();
+            switch (profile) {
+                case PVP -> {
+                    // По умолчанию включены FPS, CPS, Пинг и все счётчики предметов; координаты выключены.
+                }
+                case BUILDING -> {
+                    layout.cps.enabled = false;
+                    layout.ping.enabled = false;
+                    layout.coordinates.enabled = true;
+                    layout.coordinates.showFacing = true;
+                    layout.itemCounters.arrowsEnabled = false;
+                    layout.itemCounters.totemsEnabled = false;
+                    layout.itemCounters.goldenApplesEnabled = false;
+                    layout.itemCounters.enchantedGoldenApplesEnabled = false;
+                }
+                case MINIMAL -> {
+                    layout.enabled = true;
+                    layout.posX = ShOverlayLayout.DEFAULT_MINIMAL_FPS_POS_X;
+                    layout.posY = ShOverlayLayout.DEFAULT_MINIMAL_FPS_POS_Y;
+                    layout.scalePercent = 75;
+                    layout.showLabel = false;
+                    layout.background = false;
+                    layout.cps.enabled = false;
+                    layout.ping.enabled = false;
+                    layout.coordinates.enabled = false;
+                    layout.itemCounters.arrowsEnabled = false;
+                    layout.itemCounters.totemsEnabled = false;
+                    layout.itemCounters.goldenApplesEnabled = false;
+                    layout.itemCounters.enchantedGoldenApplesEnabled = false;
+                }
+            }
+            return layout;
+        }
+
+        public LayoutProfile copyFrom(ShOverlayConfig config) {
+            enabled = config.enabled;
+            posX = config.posX;
+            posY = config.posY;
+            shadow = config.shadow;
+            background = config.background;
+            showLabel = config.showLabel;
+            color = config.color;
+            scalePercent = config.scalePercent;
+            itemCounters = config.counters().copy();
+            cps = config.cps().copy();
+            ping = config.ping().copy();
+            coordinates = config.coordinates().copy();
+            hudStyle = config.hudStyle().copy();
+            return this;
+        }
+
+        public void applyTo(ShOverlayConfig config) {
+            config.enabled = enabled;
+            config.posX = posX;
+            config.posY = posY;
+            config.shadow = shadow;
+            config.background = background;
+            config.showLabel = showLabel;
+            config.color = color;
+            config.scalePercent = scalePercent;
+            config.itemCounters = itemCounters == null ? new ItemCounters() : itemCounters.copy();
+            config.cps = cps == null ? new Cps() : cps.copy();
+            config.ping = ping == null ? new Ping() : ping.copy();
+            config.coordinates = coordinates == null ? new Coordinates() : coordinates.copy();
+            config.hudStyle = hudStyle == null ? new WidgetStyle() : hudStyle.copy();
         }
     }
 
@@ -126,6 +379,134 @@ public final class ShOverlayConfig {
             itemCounters = new ItemCounters();
         }
         return itemCounters;
+    }
+
+    public Cps cps() {
+        if (cps == null) {
+            cps = new Cps();
+        }
+        return cps;
+    }
+
+    public Ping ping() {
+        if (ping == null) {
+            ping = new Ping();
+        }
+        return ping;
+    }
+
+    public Coordinates coordinates() {
+        if (coordinates == null) {
+            coordinates = new Coordinates();
+        }
+        return coordinates;
+    }
+
+    public WidgetStyle hudStyle() {
+        if (hudStyle == null) {
+            hudStyle = new WidgetStyle();
+        }
+        return hudStyle;
+    }
+
+    public ShOverlayProfile activeProfileEnum() {
+        ShOverlayProfile profile = ShOverlayProfile.fromId(activeProfile);
+        return profile == null ? ShOverlayProfile.PVP : profile;
+    }
+
+    public LayoutProfile profileData(ShOverlayProfile profile) {
+        if (profiles == null || profile == null) {
+            return null;
+        }
+        return switch (profile) {
+            case PVP -> profiles.pvp;
+            case BUILDING -> profiles.building;
+            case MINIMAL -> profiles.minimal;
+        };
+    }
+
+    private void setProfileData(ShOverlayProfile profile, LayoutProfile layout) {
+        if (profiles == null) {
+            profiles = new Profiles();
+        }
+        switch (profile) {
+            case PVP -> profiles.pvp = layout;
+            case BUILDING -> profiles.building = layout;
+            case MINIMAL -> profiles.minimal = layout;
+        }
+    }
+
+    /** Сохраняет текущие HUD-настройки в активный профиль. */
+    public void captureActiveProfile() {
+        if (profiles == null) {
+            return;
+        }
+        ShOverlayProfile active = activeProfileEnum();
+        LayoutProfile layout = profileData(active);
+        if (layout == null) {
+            layout = LayoutProfile.defaults(active);
+        }
+        layout.copyFrom(this);
+        setProfileData(active, layout);
+    }
+
+    /** Загружает HUD-настройки указанного профиля в текущие поля. */
+    public void applyProfile(ShOverlayProfile profile) {
+        ShOverlayProfile target = profile == null ? ShOverlayProfile.PVP : profile;
+        LayoutProfile layout = profileData(target);
+        if (layout == null) {
+            layout = LayoutProfile.defaults(target);
+        }
+        layout.applyTo(this);
+    }
+
+    /** Переключение профиля одним вызовом: сохраняет старый, применяет новый и пишет конфиг. */
+    public void switchProfile(ShOverlayProfile profile) {
+        ShOverlayProfile target = profile == null ? ShOverlayProfile.PVP : profile;
+        if (target == activeProfileEnum() && profiles != null) {
+            return;
+        }
+        captureActiveProfile();
+        activeProfile = target.id;
+        applyProfile(target);
+        clamp();
+        save();
+    }
+
+    /** Сбрасывает текущий профиль к стандартной раскладке и применяет его. */
+    public void resetActiveProfile() {
+        ShOverlayProfile active = activeProfileEnum();
+        LayoutProfile defaults = LayoutProfile.defaults(active);
+        setProfileData(active, defaults);
+        activeProfile = active.id;
+        applyProfile(active);
+        clamp();
+        save();
+    }
+
+    /** Сбрасывает позиции всех HUD-виджетов к стандартным позициям текущего профиля. */
+    public void resetHudPositions() {
+        LayoutProfile defaults = LayoutProfile.defaults(activeProfileEnum());
+        posX = defaults.posX;
+        posY = defaults.posY;
+        ItemCounters counters = counters();
+        ItemCounters defaultCounters = defaults.itemCounters;
+        counters.arrowsPosX = defaultCounters.arrowsPosX;
+        counters.arrowsPosY = defaultCounters.arrowsPosY;
+        counters.totemsPosX = defaultCounters.totemsPosX;
+        counters.totemsPosY = defaultCounters.totemsPosY;
+        counters.goldenApplesPosX = defaultCounters.goldenApplesPosX;
+        counters.goldenApplesPosY = defaultCounters.goldenApplesPosY;
+        counters.enchantedGoldenApplesPosX = defaultCounters.enchantedGoldenApplesPosX;
+        counters.enchantedGoldenApplesPosY = defaultCounters.enchantedGoldenApplesPosY;
+        cps().posX = defaults.cps.posX;
+        cps().posY = defaults.cps.posY;
+        ping().posX = defaults.ping.posX;
+        ping().posY = defaults.ping.posY;
+        coordinates().posX = defaults.coordinates.posX;
+        coordinates().posY = defaults.coordinates.posY;
+        clamp();
+        save();
     }
 
     public static double defaultCounterPosY(ShOverlayItemCounter counter) {
@@ -209,7 +590,6 @@ public final class ShOverlayConfig {
         Integer scalePercent;
     }
 
-    /** Пути вычисляются при обращении, чтобы загрузка класса не требовала запущенного Fabric. */
     private static Path path() {
         return FabricLoader.getInstance().getConfigDir().resolve(CONFIG_FILE);
     }
@@ -225,10 +605,13 @@ public final class ShOverlayConfig {
         if (fileExists) {
             ShOverlayConfig cfg = read(file, ShOverlayConfig.class);
             if (cfg != null) {
+                boolean migrated = cfg.migrateLegacyProfiles();
                 cfg.clamp();
+                if (migrated && canOverwrite) {
+                    cfg.save();
+                }
                 return cfg;
             }
-            // Битый или пустой конфиг не затираем молча: сохраняем копию рядом с оригиналом
             canOverwrite = backupBrokenConfig();
         }
 
@@ -266,6 +649,8 @@ public final class ShOverlayConfig {
             }
         }
 
+        cfg.initDefaultProfiles();
+        cfg.applyProfile(ShOverlayProfile.PVP);
         cfg.clamp();
         if (canOverwrite) {
             cfg.save();
@@ -276,11 +661,48 @@ public final class ShOverlayConfig {
     }
 
     /**
-     * Переименовывает битый config/shoverlay.json в shoverlay.json.broken-&lt;время&gt;,
-     * чтобы его можно было восстановить вручную.
-     *
-     * @return true, если файл успешно убран в резервную копию и на его месте можно создать новый
+     * Миграция старого конфига 0.0.1: если в файле ещё нет профилей, текущие
+     * FPS/счётчики предметов сохраняются как профиль PvP, остальные профили
+     * получают стандартные раскладки, а активным становится PvP.
      */
+    private boolean migrateLegacyProfiles() {
+        boolean changed = false;
+        if (profiles == null) {
+            profiles = new Profiles();
+            profiles.pvp = new LayoutProfile().copyFrom(this);
+            profiles.building = LayoutProfile.defaults(ShOverlayProfile.BUILDING);
+            profiles.minimal = LayoutProfile.defaults(ShOverlayProfile.MINIMAL);
+            activeProfile = ShOverlayProfile.PVP.id;
+            changed = true;
+        } else {
+            if (profiles.pvp == null) {
+                profiles.pvp = LayoutProfile.defaults(ShOverlayProfile.PVP);
+                changed = true;
+            }
+            if (profiles.building == null) {
+                profiles.building = LayoutProfile.defaults(ShOverlayProfile.BUILDING);
+                changed = true;
+            }
+            if (profiles.minimal == null) {
+                profiles.minimal = LayoutProfile.defaults(ShOverlayProfile.MINIMAL);
+                changed = true;
+            }
+        }
+        if (ShOverlayProfile.fromId(activeProfile) == null) {
+            activeProfile = ShOverlayProfile.PVP.id;
+            changed = true;
+        }
+        return changed;
+    }
+
+    private void initDefaultProfiles() {
+        profiles = new Profiles();
+        profiles.pvp = LayoutProfile.defaults(ShOverlayProfile.PVP);
+        profiles.building = LayoutProfile.defaults(ShOverlayProfile.BUILDING);
+        profiles.minimal = LayoutProfile.defaults(ShOverlayProfile.MINIMAL);
+        activeProfile = ShOverlayProfile.PVP.id;
+    }
+
     private static boolean backupBrokenConfig() {
         Path current = path();
         Path backup = current.resolveSibling(current.getFileName() + ".broken-" + System.currentTimeMillis());
@@ -304,17 +726,35 @@ public final class ShOverlayConfig {
     }
 
     public void resetToDefaults() {
-        enabled = true;
-        posX = DEFAULT_POS_X;
-        posY = DEFAULT_POS_Y;
-        shadow = true;
-        background = false;
-        showLabel = true;
-        durabilityTooltip = true;
-        autoHideFpsOnZakoOpt = true;
-        color = ShOverlayColor.WHITE;
-        scalePercent = 100;
-        itemCounters = new ItemCounters();
+        ShOverlayConfig defaults = new ShOverlayConfig();
+        defaults.durabilityTooltip = true;
+        defaults.autoHideFpsOnZakoOpt = true;
+        defaults.gridSnap = true;
+        defaults.gridStep = DEFAULT_GRID_STEP;
+        defaults.initDefaultProfiles();
+        defaults.applyProfile(ShOverlayProfile.PVP);
+        defaults.clamp();
+
+        enabled = defaults.enabled;
+        posX = defaults.posX;
+        posY = defaults.posY;
+        shadow = defaults.shadow;
+        background = defaults.background;
+        showLabel = defaults.showLabel;
+        durabilityTooltip = defaults.durabilityTooltip;
+        autoHideFpsOnZakoOpt = defaults.autoHideFpsOnZakoOpt;
+        color = defaults.color;
+        scalePercent = defaults.scalePercent;
+        itemCounters = defaults.counters().copy();
+        cps = defaults.cps().copy();
+        ping = defaults.ping().copy();
+        coordinates = defaults.coordinates().copy();
+        hudStyle = defaults.hudStyle().copy();
+        gridSnap = defaults.gridSnap;
+        gridStep = defaults.gridStep;
+        activeProfile = defaults.activeProfile;
+        profiles = defaults.profiles;
+        clamp();
     }
 
     public void clamp() {
@@ -325,23 +765,97 @@ public final class ShOverlayConfig {
         }
         scalePercent = snapScale(scalePercent);
 
-        ItemCounters counters = counters();
+        clampItemCounters(counters());
+        clampCps(cps());
+        clampPing(ping());
+        clampCoordinates(coordinates());
+        clampStyle(hudStyle());
+
+        gridStep = ShOverlayGridSnap.normalizeStep(gridStep);
+
+        ShOverlayProfile active = ShOverlayProfile.fromId(activeProfile);
+        activeProfile = (active == null ? ShOverlayProfile.PVP : active).id;
+
+        if (profiles != null) {
+            if (profiles.pvp == null) {
+                profiles.pvp = LayoutProfile.defaults(ShOverlayProfile.PVP);
+            }
+            if (profiles.building == null) {
+                profiles.building = LayoutProfile.defaults(ShOverlayProfile.BUILDING);
+            }
+            if (profiles.minimal == null) {
+                profiles.minimal = LayoutProfile.defaults(ShOverlayProfile.MINIMAL);
+            }
+            clampLayoutProfile(profiles.pvp);
+            clampLayoutProfile(profiles.building);
+            clampLayoutProfile(profiles.minimal);
+        }
+    }
+
+    private static void clampItemCounters(ItemCounters counters) {
         if (counters.color == null) {
             counters.color = ShOverlayColor.WHITE;
         }
         counters.scalePercent = snapScale(counters.scalePercent);
-        counters.arrowsPosX = clampFraction(counters.arrowsPosX, DEFAULT_COUNTER_POS_X);
-        counters.arrowsPosY = clampFraction(counters.arrowsPosY, DEFAULT_ARROWS_POS_Y);
-        counters.totemsPosX = clampFraction(counters.totemsPosX, DEFAULT_COUNTER_POS_X);
-        counters.totemsPosY = clampFraction(counters.totemsPosY, DEFAULT_TOTEMS_POS_Y);
-        counters.goldenApplesPosX = clampFraction(counters.goldenApplesPosX, DEFAULT_COUNTER_POS_X);
-        counters.goldenApplesPosY = clampFraction(counters.goldenApplesPosY, DEFAULT_GOLDEN_APPLES_POS_Y);
-        counters.enchantedGoldenApplesPosX = clampFraction(counters.enchantedGoldenApplesPosX, DEFAULT_COUNTER_POS_X);
-        counters.enchantedGoldenApplesPosY = clampFraction(counters.enchantedGoldenApplesPosY, DEFAULT_ENCHANTED_GOLDEN_APPLES_POS_Y);
+        counters.arrowsPosX = ShOverlayLayout.clampFraction(counters.arrowsPosX, DEFAULT_COUNTER_POS_X);
+        counters.arrowsPosY = ShOverlayLayout.clampFraction(counters.arrowsPosY, DEFAULT_ARROWS_POS_Y);
+        counters.totemsPosX = ShOverlayLayout.clampFraction(counters.totemsPosX, DEFAULT_COUNTER_POS_X);
+        counters.totemsPosY = ShOverlayLayout.clampFraction(counters.totemsPosY, DEFAULT_TOTEMS_POS_Y);
+        counters.goldenApplesPosX = ShOverlayLayout.clampFraction(counters.goldenApplesPosX, DEFAULT_COUNTER_POS_X);
+        counters.goldenApplesPosY = ShOverlayLayout.clampFraction(counters.goldenApplesPosY, DEFAULT_GOLDEN_APPLES_POS_Y);
+        counters.enchantedGoldenApplesPosX = ShOverlayLayout.clampFraction(counters.enchantedGoldenApplesPosX, DEFAULT_COUNTER_POS_X);
+        counters.enchantedGoldenApplesPosY = ShOverlayLayout.clampFraction(counters.enchantedGoldenApplesPosY, DEFAULT_ENCHANTED_GOLDEN_APPLES_POS_Y);
     }
 
-    private static double clampFraction(double value, double fallback) {
-        return ShOverlayLayout.clampFraction(value, fallback);
+    private static void clampCps(Cps cps) {
+        cps.posX = ShOverlayLayout.clampFraction(cps.posX, DEFAULT_CPS_POS_X);
+        cps.posY = ShOverlayLayout.clampFraction(cps.posY, DEFAULT_CPS_POS_Y);
+    }
+
+    private static void clampPing(Ping ping) {
+        ping.posX = ShOverlayLayout.clampFraction(ping.posX, DEFAULT_PING_POS_X);
+        ping.posY = ShOverlayLayout.clampFraction(ping.posY, DEFAULT_PING_POS_Y);
+    }
+
+    private static void clampCoordinates(Coordinates coordinates) {
+        coordinates.posX = ShOverlayLayout.clampFraction(coordinates.posX, DEFAULT_COORDINATES_POS_X);
+        coordinates.posY = ShOverlayLayout.clampFraction(coordinates.posY, DEFAULT_COORDINATES_POS_Y);
+    }
+
+    private static void clampStyle(WidgetStyle style) {
+        if (style.color == null) {
+            style.color = ShOverlayColor.WHITE;
+        }
+        style.scalePercent = snapScale(style.scalePercent);
+    }
+
+    private void clampLayoutProfile(LayoutProfile layout) {
+        layout.posX = ShOverlayLayout.clampFraction(layout.posX, DEFAULT_POS_X);
+        layout.posY = ShOverlayLayout.clampFraction(layout.posY, DEFAULT_POS_Y);
+        if (layout.color == null) {
+            layout.color = ShOverlayColor.WHITE;
+        }
+        layout.scalePercent = snapScale(layout.scalePercent);
+        if (layout.itemCounters == null) {
+            layout.itemCounters = new ItemCounters();
+        }
+        if (layout.cps == null) {
+            layout.cps = new Cps();
+        }
+        if (layout.ping == null) {
+            layout.ping = new Ping();
+        }
+        if (layout.coordinates == null) {
+            layout.coordinates = new Coordinates();
+        }
+        if (layout.hudStyle == null) {
+            layout.hudStyle = new WidgetStyle();
+        }
+        clampItemCounters(layout.itemCounters);
+        clampCps(layout.cps);
+        clampPing(layout.ping);
+        clampCoordinates(layout.coordinates);
+        clampStyle(layout.hudStyle);
     }
 
     private static int snapScale(int percent) {
@@ -349,8 +863,9 @@ public final class ShOverlayConfig {
     }
 
     public void save() {
+        clamp();
+        captureActiveProfile();
         // Атомарная запись: сначала во временный файл рядом, затем переименование поверх shoverlay.json.
-        // Так прерванная запись (краш, выключение ПК) не оставит битый конфиг.
         Path target = path();
         Path temp = null;
         try {
@@ -383,7 +898,6 @@ public final class ShOverlayConfig {
         return scalePercent / 100.0f;
     }
 
-    /** Доступные значения размера для кнопки-переключателя. */
     public static List<Integer> scaleOptions() {
         return ShOverlayLayout.scaleOptions();
     }
@@ -393,32 +907,87 @@ public final class ShOverlayConfig {
         return (showLabel ? "FPS: " : "") + fps;
     }
 
-    /** X-координата левого края текста, чтобы текст оставался в пределах экрана. */
+    /** Текст счётчика CPS: только ЛКМ или ЛКМ + ПКМ. */
+    public String formatCps(int leftCps, int rightCps) {
+        String text = "CPS: " + leftCps;
+        return cps().showRightButton ? text + " | " + rightCps : text;
+    }
+
+    /** Текст счётчика пинга. */
+    public String formatPing(int pingMillis) {
+        return "Ping: " + Math.max(0, pingMillis) + " ms";
+    }
+
+    /** Строка координат XYZ. */
+    public static String formatXyz(int x, int y, int z) {
+        return "XYZ: " + x + ", " + y + ", " + z;
+    }
+
+    /** Строка направления взгляда по yaw. */
+    public static String formatFacing(double yaw, boolean eightDirections) {
+        return "Facing: " + ShOverlayDirection.direction(yaw, eightDirections);
+    }
+
+    /** Строки виджета координат с учётом показа направления и формата в одну/две строки. */
+    public List<String> coordinateLines(int x, int y, int z, double yaw) {
+        String xyz = formatXyz(x, y, z);
+        Coordinates coords = coordinates();
+        if (!coords.showFacing) {
+            return List.of(xyz);
+        }
+        String facing = formatFacing(yaw, coords.eightDirections);
+        if (coords.twoLines) {
+            return List.of(xyz, facing);
+        }
+        return List.of(xyz + " | " + facing);
+    }
+
+    /** X-координата левого края текста FPS. */
     public int textX(int guiWidth, int textWidth) {
         return positionX(posX, guiWidth, textWidth);
     }
 
-    /** Y-координата верхнего края текста, чтобы текст оставался в пределах экрана. */
+    /** Y-координата верхнего края текста FPS. */
     public int textY(int guiHeight, int textHeight) {
         return positionY(posY, guiHeight, textHeight);
     }
 
-    /** X-координата счётчика предметов (posX — центр индикатора). */
     public int counterX(ShOverlayItemCounter counter, int guiWidth, int width) {
         return positionX(counterPosX(counter), guiWidth, width);
     }
 
-    /** Y-координата счётчика предметов (posY — верх индикатора). */
     public int counterY(ShOverlayItemCounter counter, int guiHeight, int height) {
         return positionY(counterPosY(counter), guiHeight, height);
     }
 
-    /** X-координата левого края по доле центра (0..1) с ограничением экраном. */
+    public int cpsX(int guiWidth, int width) {
+        return positionX(cps().posX, guiWidth, width);
+    }
+
+    public int cpsY(int guiHeight, int height) {
+        return positionY(cps().posY, guiHeight, height);
+    }
+
+    public int pingX(int guiWidth, int width) {
+        return positionX(ping().posX, guiWidth, width);
+    }
+
+    public int pingY(int guiHeight, int height) {
+        return positionY(ping().posY, guiHeight, height);
+    }
+
+    public int coordinatesX(int guiWidth, int width) {
+        return positionX(coordinates().posX, guiWidth, width);
+    }
+
+    public int coordinatesY(int guiHeight, int height) {
+        return positionY(coordinates().posY, guiHeight, height);
+    }
+
     public static int positionX(double posX, int guiWidth, int width) {
         return ShOverlayLayout.positionX(posX, guiWidth, width);
     }
 
-    /** Y-координата верхнего края по доле (0..1) с ограничением экраном. */
     public static int positionY(double posY, int guiHeight, int height) {
         return ShOverlayLayout.positionY(posY, guiHeight, height);
     }

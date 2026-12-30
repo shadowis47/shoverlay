@@ -14,6 +14,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -21,6 +22,8 @@ import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.List;
 
 /**
  * ShOverlay by shadowis47 — главный класс клиентской части мода.
@@ -66,6 +69,10 @@ public class ShOverlay implements ClientModInitializer {
                 GLFW.GLFW_KEY_H,
                 keyCategory));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (client.player == null || client.level == null) {
+                // При выходе из мира сбрасываем окна CPS, чтобы клики не переносились в новую сессию.
+                ShOverlayCpsTracker.reset();
+            }
             while (openSettingsKey.consumeClick()) {
                 if (client.screen == null && client.player != null) {
                     client.setScreen(new ShOverlayConfigScreen(null));
@@ -174,6 +181,119 @@ public class ShOverlay implements ClientModInitializer {
             int x = config.counterX(counter, guiGraphics.guiWidth(), width);
             int y = config.counterY(counter, guiGraphics.guiHeight(), height);
             drawItemCounter(guiGraphics, font, counter.iconStack(), text, style, x, y, style.color.argb);
+        }
+
+        renderCps(guiGraphics, config, font);
+        renderPing(guiGraphics, config, client, font);
+        renderCoordinates(guiGraphics, config, client, font);
+    }
+
+    private static void renderCps(GuiGraphics guiGraphics, ShOverlayConfig config, Font font) {
+        if (!config.cps().enabled) {
+            return;
+        }
+        String text = config.formatCps(ShOverlayCpsTracker.leftCps(), ShOverlayCpsTracker.rightCps());
+        List<String> lines = List.of(text);
+        ShOverlayConfig.WidgetStyle style = config.hudStyle();
+        float scale = style.scale();
+        int width = widgetScaledWidth(font, lines, scale);
+        int height = widgetScaledHeight(font, lines.size(), scale);
+        int x = config.cpsX(guiGraphics.guiWidth(), width);
+        int y = config.cpsY(guiGraphics.guiHeight(), height);
+        drawStyledLines(guiGraphics, font, lines, style, x, y, style.color.argb);
+    }
+
+    private static void renderPing(GuiGraphics guiGraphics, ShOverlayConfig config, Minecraft client, Font font) {
+        ShOverlayConfig.Ping pingConfig = config.ping();
+        if (!pingConfig.enabled) {
+            return;
+        }
+        boolean singleplayer = client.isLocalServer() || client.hasSingleplayerServer();
+        if (singleplayer && pingConfig.hideInSingleplayer) {
+            return;
+        }
+        int ping = 0;
+        if (!singleplayer && client.player != null && client.getConnection() != null) {
+            PlayerInfo info = client.getConnection().getPlayerInfo(client.player.getUUID());
+            if (info != null) {
+                ping = info.getLatency();
+            }
+        }
+        String text = config.formatPing(ping);
+        List<String> lines = List.of(text);
+        ShOverlayConfig.WidgetStyle style = config.hudStyle();
+        float scale = style.scale();
+        int width = widgetScaledWidth(font, lines, scale);
+        int height = widgetScaledHeight(font, lines.size(), scale);
+        int x = config.pingX(guiGraphics.guiWidth(), width);
+        int y = config.pingY(guiGraphics.guiHeight(), height);
+        drawStyledLines(guiGraphics, font, lines, style, x, y, style.color.argb);
+    }
+
+    private static void renderCoordinates(GuiGraphics guiGraphics, ShOverlayConfig config, Minecraft client, Font font) {
+        if (!config.coordinates().enabled || client.player == null) {
+            return;
+        }
+        Player player = client.player;
+        int blockX = (int) Math.floor(player.getX());
+        int blockY = (int) Math.floor(player.getY());
+        int blockZ = (int) Math.floor(player.getZ());
+        List<String> lines = config.coordinateLines(blockX, blockY, blockZ, player.getYRot());
+        ShOverlayConfig.WidgetStyle style = config.hudStyle();
+        float scale = style.scale();
+        int width = widgetScaledWidth(font, lines, scale);
+        int height = widgetScaledHeight(font, lines.size(), scale);
+        int x = config.coordinatesX(guiGraphics.guiWidth(), width);
+        int y = config.coordinatesY(guiGraphics.guiHeight(), height);
+        drawStyledLines(guiGraphics, font, lines, style, x, y, style.color.argb);
+    }
+
+    /** Ширина многострочного текста с учётом масштаба. */
+    public static int widgetScaledWidth(Font font, List<String> lines, float scale) {
+        int max = 1;
+        for (String line : lines) {
+            max = Math.max(max, font.width(line));
+        }
+        return Math.max(1, Math.round(max * scale));
+    }
+
+    /** Высота многострочного текста с учётом масштаба. */
+    public static int widgetScaledHeight(Font font, int lineCount, float scale) {
+        int lines = Math.max(1, lineCount);
+        return Math.max(1, Math.round(font.lineHeight * lines * scale));
+    }
+
+    /**
+     * Единая отрисовка текстовых HUD-виджетов CPS, Пинга и Координат:
+     * полупрозрачный фон в отдельной страте (для ZakoOpt и ImmediatelyFast),
+     * затем текст с тенью и масштабом.
+     */
+    public static void drawStyledLines(GuiGraphics guiGraphics, Font font, List<String> lines,
+                                       ShOverlayConfig.WidgetStyle style, int x, int y, int color) {
+        float scale = style.scale();
+        int width = widgetScaledWidth(font, lines, scale);
+        int height = widgetScaledHeight(font, lines.size(), scale);
+
+        if (style.background) {
+            int padX = paddingX(scale);
+            int padY = paddingY(scale);
+            guiGraphics.fill(x - padX, y - padY, x + width + padX, y + height + padY, 0x80000000);
+            guiGraphics.nextStratum();
+        }
+
+        if (Math.abs(scale - 1.0f) < 0.001f) {
+            for (int i = 0; i < lines.size(); i++) {
+                guiGraphics.drawString(font, lines.get(i), x, y + i * font.lineHeight, color, style.shadow);
+            }
+        } else {
+            var pose = guiGraphics.pose();
+            pose.pushMatrix();
+            pose.translate((float) x, (float) y);
+            pose.scale(scale, scale);
+            for (int i = 0; i < lines.size(); i++) {
+                guiGraphics.drawString(font, lines.get(i), 0, i * font.lineHeight, color, style.shadow);
+            }
+            pose.popMatrix();
         }
     }
 

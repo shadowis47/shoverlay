@@ -3,7 +3,7 @@
   "id": "shoverlay",
   "version": "${version}",
   "name": "ShOverlay",
-  "description": "Client-side HUD overlay with an FPS counter, item counters, durability tooltips, five graphics presets, a safe RU/EN language switch and optional optimization mod compatibility.",
+  "description": "Client-side HUD overlay with an FPS counter, CPS, ping, coordinates and item counters, durability tooltips, HUD layout profiles, grid snapping, five graphics presets and optional optimization mod compatibility.",
   "authors": [
     "shadowis47"
   ],
@@ -15,6 +15,12 @@
   "license": "MIT",
   "icon": "assets/shoverlay/icon.png",
   "environment": "client",
+  "mixins": [
+    {
+      "config": "shoverlay.mixins.json",
+      "environment": "client"
+    }
+  ],
   "entrypoints": {
     "client": [
       "com.shadowis.shoverlay.ShOverlay"

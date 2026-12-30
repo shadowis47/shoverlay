@@ -16,6 +16,16 @@ public final class ShOverlayLayout {
     public static final double DEFAULT_POS_Y = 0.0;
     public static final double DEFAULT_COUNTER_POS_X = 0.03;
 
+    public static final double DEFAULT_CPS_POS_X = 0.08;
+    public static final double DEFAULT_CPS_POS_Y = 0.04;
+    public static final double DEFAULT_PING_POS_X = 0.92;
+    public static final double DEFAULT_PING_POS_Y = 0.04;
+    public static final double DEFAULT_COORDINATES_POS_X = 0.14;
+    public static final double DEFAULT_COORDINATES_POS_Y = 0.86;
+
+    public static final double DEFAULT_MINIMAL_FPS_POS_X = 0.05;
+    public static final double DEFAULT_MINIMAL_FPS_POS_Y = 0.02;
+
     private ShOverlayLayout() {
     }
 

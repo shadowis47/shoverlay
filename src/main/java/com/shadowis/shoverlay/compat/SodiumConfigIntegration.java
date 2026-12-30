@@ -6,9 +6,11 @@ import com.shadowis.shoverlay.ShOverlayConfig;
 import com.shadowis.shoverlay.ShOverlayConfigScreen;
 import com.shadowis.shoverlay.ShOverlayGraphics;
 import com.shadowis.shoverlay.ShOverlayGraphicsPreset;
+import com.shadowis.shoverlay.ShOverlayGridSnap;
 import com.shadowis.shoverlay.ShOverlayItemCounter;
 import com.shadowis.shoverlay.ShOverlayLanguage;
 import com.shadowis.shoverlay.ShOverlayLanguageSwitcher;
+import com.shadowis.shoverlay.ShOverlayProfile;
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPoint;
 import net.caffeinemc.mods.sodium.api.config.structure.ConfigBuilder;
 import net.caffeinemc.mods.sodium.api.config.structure.OptionPageBuilder;
@@ -26,12 +28,33 @@ import net.minecraft.resources.Identifier;
  * так что значения везде общие (config/shoverlay.json).
  */
 public class SodiumConfigIntegration implements ConfigEntryPoint {
+    /** Допустимые шаги сетки для Sodium: только 4, 8 и 16 px (без промежуточного 12). */
+    public enum GridStepOption {
+        PX4(4), PX8(8), PX16(16);
+
+        final int pixels;
+
+        GridStepOption(int pixels) {
+            this.pixels = pixels;
+        }
+
+        static GridStepOption fromPixels(int pixels) {
+            int normalized = ShOverlayGridSnap.normalizeStep(pixels);
+            return switch (normalized) {
+                case 4 -> PX4;
+                case 16 -> PX16;
+                default -> PX8;
+            };
+        }
+    }
+
     @Override
     public void registerConfigLate(ConfigBuilder builder) {
         // На случай, если Sodium зарегистрирует настройки раньше нашей клиентской точки входа
         ShOverlayConfig.get();
 
         OptionPageBuilder fpsPage = buildFpsPage(builder);
+        OptionPageBuilder hudPage = buildHudPage(builder);
         OptionPageBuilder countersPage = buildCountersPage(builder);
         OptionPageBuilder tooltipsPage = buildTooltipsPage(builder);
         OptionPageBuilder graphicsPage = buildGraphicsPage(builder);
@@ -40,6 +63,7 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                 // Иконка мода лежит в assets/shoverlay/icon.png (тот же файл, что в fabric.mod.json)
                 .setNonTintedIcon(Identifier.fromNamespaceAndPath(ShOverlay.MOD_ID, "icon.png"))
                 .addPage(fpsPage)
+                .addPage(hudPage)
                 .addPage(countersPage)
                 .addPage(tooltipsPage)
                 .addPage(graphicsPage);
@@ -150,6 +174,157 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                 .setName(Component.translatable("shoverlay.option.open_settings"))
                                 .setTooltip(Component.translatable("shoverlay.option.open_settings.tooltip"))
                                 .setScreenConsumer(SodiumConfigIntegration::openConfigScreen));
+    }
+
+    private static OptionPageBuilder buildHudPage(ConfigBuilder builder) {
+        OptionPageBuilder page = builder.createOptionPage()
+                .setName(Component.translatable("shoverlay.page.hud"))
+                .addOption(
+                        builder.createEnumOption(optionId("layout_profile"), ShOverlayProfile.class)
+                                .setName(Component.translatable("shoverlay.option.layout_profile"))
+                                .setTooltip(Component.translatable("shoverlay.option.layout_profile.tooltip"))
+                                .setElementNameProvider(profile -> Component.translatable(profile.translationKey))
+                                .setDefaultValue(ShOverlayProfile.PVP)
+                                .setBinding(
+                                        profile -> ShOverlayConfig.get().switchProfile(profile),
+                                        () -> ShOverlayConfig.get().activeProfileEnum())
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("grid_snap"))
+                                .setName(Component.translatable("shoverlay.option.grid_snap"))
+                                .setTooltip(Component.translatable("shoverlay.option.grid_snap.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().gridSnap = value,
+                                        () -> ShOverlayConfig.get().gridSnap)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createEnumOption(optionId("grid_step"), GridStepOption.class)
+                                .setName(Component.translatable("shoverlay.option.grid_step"))
+                                .setTooltip(Component.translatable("shoverlay.option.grid_step.tooltip"))
+                                .setElementNameProvider(step -> Component.literal(step.pixels + " px"))
+                                .setDefaultValue(GridStepOption.fromPixels(ShOverlayConfig.DEFAULT_GRID_STEP))
+                                .setBinding(
+                                        step -> {
+                                            ShOverlayConfig config = ShOverlayConfig.get();
+                                            config.gridStep = step.pixels;
+                                            config.clamp();
+                                        },
+                                        () -> GridStepOption.fromPixels(ShOverlayConfig.get().gridStep))
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("cps_enabled"))
+                                .setName(Component.translatable("shoverlay.option.cps_enabled"))
+                                .setTooltip(Component.translatable("shoverlay.option.cps_enabled.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().cps().enabled = value,
+                                        () -> ShOverlayConfig.get().cps().enabled)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("cps_right"))
+                                .setName(Component.translatable("shoverlay.option.cps_right"))
+                                .setTooltip(Component.translatable("shoverlay.option.cps_right.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().cps().showRightButton = value,
+                                        () -> ShOverlayConfig.get().cps().showRightButton)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("ping_enabled"))
+                                .setName(Component.translatable("shoverlay.option.ping_enabled"))
+                                .setTooltip(Component.translatable("shoverlay.option.ping_enabled.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().ping().enabled = value,
+                                        () -> ShOverlayConfig.get().ping().enabled)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("ping_hide_singleplayer"))
+                                .setName(Component.translatable("shoverlay.option.ping_hide_singleplayer"))
+                                .setTooltip(Component.translatable("shoverlay.option.ping_hide_singleplayer.tooltip"))
+                                .setDefaultValue(false)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().ping().hideInSingleplayer = value,
+                                        () -> ShOverlayConfig.get().ping().hideInSingleplayer)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("coords_enabled"))
+                                .setName(Component.translatable("shoverlay.option.coords_enabled"))
+                                .setTooltip(Component.translatable("shoverlay.option.coords_enabled.tooltip"))
+                                .setDefaultValue(false)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().coordinates().enabled = value,
+                                        () -> ShOverlayConfig.get().coordinates().enabled)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("coords_show_facing"))
+                                .setName(Component.translatable("shoverlay.option.coords_show_facing"))
+                                .setTooltip(Component.translatable("shoverlay.option.coords_show_facing.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().coordinates().showFacing = value,
+                                        () -> ShOverlayConfig.get().coordinates().showFacing)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("coords_eight_directions"))
+                                .setName(Component.translatable("shoverlay.option.coords_eight_directions"))
+                                .setTooltip(Component.translatable("shoverlay.option.coords_eight_directions.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().coordinates().eightDirections = value,
+                                        () -> ShOverlayConfig.get().coordinates().eightDirections)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("coords_two_lines"))
+                                .setName(Component.translatable("shoverlay.option.coords_two_lines"))
+                                .setTooltip(Component.translatable("shoverlay.option.coords_two_lines.tooltip"))
+                                .setDefaultValue(false)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().coordinates().twoLines = value,
+                                        () -> ShOverlayConfig.get().coordinates().twoLines)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createEnumOption(optionId("hud_color"), ShOverlayColor.class)
+                                .setName(Component.translatable("shoverlay.option.hud_color"))
+                                .setTooltip(Component.translatable("shoverlay.option.hud_color.tooltip"))
+                                .setElementNameProvider(ShOverlayColor::displayName)
+                                .setDefaultValue(ShOverlayColor.WHITE)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().hudStyle().color = value,
+                                        () -> ShOverlayConfig.get().hudStyle().color)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createIntegerOption(optionId("hud_scale"))
+                                .setName(Component.translatable("shoverlay.option.hud_scale"))
+                                .setTooltip(Component.translatable("shoverlay.option.hud_scale.tooltip"))
+                                .setDefaultValue(100)
+                                .setRange(ShOverlayConfig.MIN_SCALE_PERCENT, ShOverlayConfig.MAX_SCALE_PERCENT,
+                                        ShOverlayConfig.SCALE_STEP)
+                                .setValueFormatter(value -> Component.literal(value + "%"))
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().hudStyle().scalePercent = value,
+                                        () -> ShOverlayConfig.get().hudStyle().scalePercent)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("hud_shadow"))
+                                .setName(Component.translatable("shoverlay.option.hud_shadow"))
+                                .setTooltip(Component.translatable("shoverlay.option.hud_shadow.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().hudStyle().shadow = value,
+                                        () -> ShOverlayConfig.get().hudStyle().shadow)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("hud_background"))
+                                .setName(Component.translatable("shoverlay.option.hud_background"))
+                                .setTooltip(Component.translatable("shoverlay.option.hud_background.tooltip"))
+                                .setDefaultValue(false)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().hudStyle().background = value,
+                                        () -> ShOverlayConfig.get().hudStyle().background)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig));
+        return page;
     }
 
     private static OptionPageBuilder buildCountersPage(ConfigBuilder builder) {
