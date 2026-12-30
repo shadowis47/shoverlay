@@ -12,15 +12,17 @@
 **ShOverlay** is a lightweight client-side HUD mod for **Minecraft 1.21.11** on **Fabric**.
 It shows FPS, CPS, ping, coordinates, item counters and durability tooltips, supports HUD layout profiles and is configurable in-game.
 
-> Current version: **0.0.2-pre2.2** (pre-release). Stable **0.0.1** and newer builds are on [Releases](https://github.com/shadowis47/shoverlay/releases).
+> Current version: **0.0.2-pre2.3** (pre-release). Stable **0.0.1** and newer builds are on [Releases](https://github.com/shadowis47/shoverlay/releases).
 
 ## Features
 
-- **FPS counter** — color, size (50–200%, step 25), text shadow, translucent background and "FPS:" label.
-- **CPS** — clicks per second in a sliding 1000 ms window: `CPS: 12 | 8` (LMB and RMB) or LMB only (`CPS: 12`), toggleable in settings.
-- **Ping** — current server ping in milliseconds (`Ping: 24 ms`); in singleplayer it shows `Ping: 0 ms` or hides via a separate toggle.
-- **Coordinates** — `XYZ: 120, 64, -340` plus facing direction (`N/NE/E/SE/S/SW/W/NW` or 4-way), with optional facing and one- or two-line format.
+- **FPS counter** — color, size (50–200%, step 25), text shadow, translucent background and "FPS" label.
+- **Compact labels and two-color text** — by default (`compactLabels: true`) a compact format without a colon is used: `FPS 120`, `CPS 12 | 8`, `Ping 24 ms`, `XYZ 120, 64, -340`, `Facing N`. Labels are drawn in muted gray, while numbers and values use the selected bright color. Turning the option off in the Appearance section (or in Sodium) restores the colon format: `FPS: 120`, `CPS: 12 | 8`, etc.
+- **CPS** — clicks per second in a sliding 1000 ms window: `CPS 12 | 8` (LMB and RMB) or LMB only (`CPS 12`), toggleable in settings.
+- **Ping** — current server ping in milliseconds (`Ping 24 ms`); in singleplayer it shows `Ping 0 ms` or hides via a separate toggle.
+- **Coordinates** — `XYZ 120, 64, -340` plus facing direction (`N/NE/E/SE/S/SW/W/NW` or 4-way), with optional facing and one- or two-line format.
 - **Shared CPS, Ping and Coordinates style** — color, size 50–200% (step 25), text shadow and translucent background; rendering is safe for ZakoOpt and ImmediatelyFast (`GuiGraphics.nextStratum()` between background and text).
+- **Uniform background padding** — backgrounds of FPS, item counters, CPS, ping and coordinates are built with shared rules (`ShOverlayLayout.paddedBounds`): equal padding on all sides, scaling together with the widget.
 - **HUD profiles** — one-click switch between **PvP** (FPS, CPS, ping and all item counters; coordinates off), **Building** (FPS and coordinates with facing; combat counters off) and **Minimal** (only a compact corner FPS counter). Each profile stores its own visibility, positions and styles; the current profile can be reset to its default layout.
 - **Dedicated HUD editor** — the "Edit HUD" button opens a clean screen with no overlapping settings: only the game world, live widgets (FPS, counters, CPS, ping, coordinates), magnetic grid and alignment guides are visible. A compact bottom bar offers "Grid: ON/OFF", "Reset positions" and "Back".
 - **Magnetic grid and alignment guides** — dragging any widget in the HUD editor snaps to a grid (step 4/8/16 px) and shows thin alignment guides for screen center and other widget edges; holding **Shift** disables snapping.
@@ -86,7 +88,7 @@ All integrations are optional: ShOverlay works normally without them. In `fabric
 - **H** (default) opens the ShOverlay settings screen. Rebind it in Controls → ShOverlay.
 - The left sidebar has **Widgets**, **Appearance**, **Graphics** and **About** sections; the right side shows scrollable setting rows (label on the left, toggle, value choice or slider on the right). The bottom bar has **Edit HUD**, **Profile: PvP / Building / Minimal** and **Done** buttons.
 - The **Widgets** section configures the FPS counter and label, CPS, ping, coordinates, item counters, durability tooltip, ZakoOpt FPS auto-hide, magnetic grid, grid step and position/profile reset actions.
-- The **Appearance** section configures color, size (50–200%, step 25), text shadow and background for FPS, the new widgets (CPS, ping, coordinates) and item counters.
+- The **Appearance** section configures compact labels (`compactLabels`), color, size (50–200%, step 25), text shadow and background for FPS, the new widgets (CPS, ping, coordinates) and item counters.
 - The **Edit HUD** button opens a dedicated clean screen with only the game world, live widgets, grid and alignment guides; its bottom bar contains "Grid: ON/OFF", "Reset positions" and "Back". Drag widgets with the mouse; hold **Shift** while dragging to disable snapping.
 - The **Graphics** section applies the five presets "Minimum", "Low", "Medium", "High" and "Maximum" and provides the **RU / EN** language switch. Clouds are disabled in every preset.
 - The **About** section shows the version, compatibility status for Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu and Placeholder API, and a reset-all button. When ZakoOpt is installed and its monitoring overlay (`F6`) is active, the ShOverlay FPS counter is temporarily hidden; disable this with the "Auto-hide FPS when ZakoOpt overlay is on" toggle in the Widgets section or on the Sodium page. Other HUD widgets keep working.

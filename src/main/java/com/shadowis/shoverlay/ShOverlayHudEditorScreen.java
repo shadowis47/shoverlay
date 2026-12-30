@@ -175,46 +175,55 @@ public class ShOverlayHudEditorScreen extends Screen {
         return 0;
     }
 
-    private String previewText() {
-        return this.config.formatText(liveFps());
+    private List<ShOverlayText.Line> fpsPreviewLines() {
+        return this.config.fpsLines(liveFps());
     }
 
     private String counterText(ShOverlayItemCounter counter) {
         return Integer.toString(this.liveCounts[counter.ordinal()]);
     }
 
-    private List<String> cpsPreviewLines() {
+    private List<ShOverlayText.Line> cpsPreviewLines() {
         int left = isLiveWorld() ? ShOverlayCpsTracker.leftCps() : PREVIEW_CPS_LEFT;
         int right = isLiveWorld() ? ShOverlayCpsTracker.rightCps() : PREVIEW_CPS_RIGHT;
-        return List.of(this.config.formatCps(left, right));
+        return this.config.cpsLines(left, right);
     }
 
-    private List<String> pingPreviewLines() {
-        return List.of(this.config.formatPing(livePing()));
+    private List<ShOverlayText.Line> pingPreviewLines() {
+        return this.config.pingLines(livePing());
     }
 
-    private List<String> coordinatesPreviewLines() {
+    private List<ShOverlayText.Line> coordinatesPreviewLines() {
         if (isLiveWorld()) {
             var player = this.minecraft.player;
-            return this.config.coordinateLines(
+            return this.config.coordinateTextLines(
                     (int) Math.floor(player.getX()),
                     (int) Math.floor(player.getY()),
                     (int) Math.floor(player.getZ()),
                     player.getYRot());
         }
-        return this.config.coordinateLines(120, 64, -340, 180.0);
+        return this.config.coordinateTextLines(120, 64, -340, 180.0);
+    }
+
+    private int[] metricsWithBackground(int x, int y, int width, int height, float scale, boolean background) {
+        int padX = 0;
+        int padY = 0;
+        if (background) {
+            ShOverlayLayout.PaddedRect bg = ShOverlay.backgroundBounds(x, y, width, height, scale);
+            padX = x - bg.x();
+            padY = y - bg.y();
+        }
+        return new int[]{x, y, width, height, HOVER_PADDING_X + padX, HOVER_PADDING_Y + padY};
     }
 
     private int[] fpsMetrics() {
-        String text = previewText();
+        List<ShOverlayText.Line> lines = fpsPreviewLines();
         float scale = this.config.scale();
-        int textWidth = ShOverlay.scaledWidth(this.font, text, scale);
-        int textHeight = ShOverlay.scaledHeight(this.font, scale);
+        int textWidth = ShOverlay.widgetScaledWidth(this.font, lines, scale);
+        int textHeight = ShOverlay.widgetScaledHeight(this.font, lines.size(), scale);
         int x = this.config.textX(this.width, textWidth);
         int y = this.config.textY(this.height, textHeight);
-        int bgPadX = this.config.background ? ShOverlay.paddingX(scale) : 0;
-        int bgPadY = this.config.background ? ShOverlay.paddingY(scale) : 0;
-        return new int[]{x, y, textWidth, textHeight, HOVER_PADDING_X + bgPadX, HOVER_PADDING_Y + bgPadY};
+        return metricsWithBackground(x, y, textWidth, textHeight, scale, this.config.background);
     }
 
     private int[] counterMetrics(ShOverlayItemCounter counter) {
@@ -225,21 +234,17 @@ public class ShOverlayHudEditorScreen extends Screen {
         int height = ShOverlay.itemScaledHeight(this.font, scale);
         int x = this.config.counterX(counter, this.width, width);
         int y = this.config.counterY(counter, this.height, height);
-        int bgPadX = style.background ? ShOverlay.paddingX(scale) : 0;
-        int bgPadY = style.background ? ShOverlay.paddingY(scale) : 0;
-        return new int[]{x, y, width, height, HOVER_PADDING_X + bgPadX, HOVER_PADDING_Y + bgPadY};
+        return metricsWithBackground(x, y, width, height, scale, style.background);
     }
 
-    private int[] styledMetrics(List<String> lines, ShOverlayConfig.WidgetStyle style,
+    private int[] styledMetrics(List<ShOverlayText.Line> lines, ShOverlayConfig.WidgetStyle style,
                                 double posX, double posY) {
         float scale = style.scale();
         int width = ShOverlay.widgetScaledWidth(this.font, lines, scale);
         int height = ShOverlay.widgetScaledHeight(this.font, lines.size(), scale);
         int x = ShOverlayConfig.positionX(posX, this.width, width);
         int y = ShOverlayConfig.positionY(posY, this.height, height);
-        int bgPadX = style.background ? ShOverlay.paddingX(scale) : 0;
-        int bgPadY = style.background ? ShOverlay.paddingY(scale) : 0;
-        return new int[]{x, y, width, height, HOVER_PADDING_X + bgPadX, HOVER_PADDING_Y + bgPadY};
+        return metricsWithBackground(x, y, width, height, scale, style.background);
     }
 
     private int[] cpsMetrics() {
@@ -282,7 +287,7 @@ public class ShOverlayHudEditorScreen extends Screen {
         if (!this.config.enabled) {
             fpsColor = (fpsColor & 0x00FFFFFF) | DIM_ALPHA;
         }
-        ShOverlay.drawCounter(guiGraphics, this.font, previewText(), this.config, fm[0], fm[1], fpsColor);
+        ShOverlay.drawCounter(guiGraphics, this.font, fpsPreviewLines(), this.config, fm[0], fm[1], fpsColor);
 
         ShOverlayConfig.ItemCounters style = this.config.counters();
         for (ShOverlayItemCounter counter : ShOverlayItemCounter.values()) {
@@ -309,7 +314,7 @@ public class ShOverlayHudEditorScreen extends Screen {
     }
 
     private void renderStyledPreview(GuiGraphics guiGraphics, int mouseX, int mouseY, DragKind kind, int[] m,
-                                     List<String> lines, ShOverlayConfig.WidgetStyle style, boolean enabled) {
+                                     List<ShOverlayText.Line> lines, ShOverlayConfig.WidgetStyle style, boolean enabled) {
         boolean activeDrag = this.dragKind == kind;
         if (activeDrag || isOverPreview(mouseX, mouseY, m)) {
             drawPreviewOutline(guiGraphics, m, activeDrag);

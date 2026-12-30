@@ -5,6 +5,30 @@
 
 ## [Unreleased]
 
+## [0.0.2-pre2.3] - 2026-12-30
+
+Компактные подписи, двухцветный текст и ровный padding подложек.
+
+### Добавлено
+
+- **Опция «Компактные подписи»** (`compactLabels`, по умолчанию `true`) в профилях HUD, разделе «Внешний вид» экрана настроек и на странице Sodium «ShOverlay: HUD».
+- **Компактный формат подписей** без двоеточия: `FPS 120`, `CPS 12 | 8`, `Ping 24 ms`, `XYZ 120, 64, -340`, `Facing N`. При выключенной опции сохраняется классический формат с `: `.
+- **Двухцветная отрисовка**: метки `FPS`, `CPS`, `Ping`, `XYZ`, `Facing` и разделитель ` | ` рисуются приглушённым серым, а числа и значения — выбранным ярким цветом виджета (с сохранением альфы для тусклого превью).
+- **Чистый класс `ShOverlayText`** — сегменты строк (`LABEL`/`VALUE`), форматирование FPS, CPS, пинга, координат и направления, покрыт JUnit 5-тестами.
+- **Единый padding подложек** (`ShOverlayLayout.paddingX/paddingY/paddedBounds`): одинаковый отступ со всех сторон у FPS, счётчиков предметов, CPS, пинга и координат; масштабируется вместе с виджетом и используется в редакторе HUD для hover/рамки.
+
+### Изменено
+
+- `ShOverlayConfig` и `LayoutProfile` хранят `compactLabels` (копируется в профили и сбрасывается настройками по умолчанию); добавлены методы `fpsLines`, `cpsLines`, `pingLines`, `coordinateTextLines`.
+- `ShOverlay` и `ShOverlayHudEditorScreen` рисуют строки по сегментам и используют `fillWidgetBackground` / `ShOverlay.backgroundBounds`; `GuiGraphics.nextStratum()` между фоном и текстом сохранён.
+- Локализации `ru_ru.json` и `en_us.json` синхронно дополнены ключами `shoverlay.option.compact_labels` и `shoverlay.option.compact_labels.tooltip`.
+- Обновлены `README.md`, `README.en.md`, `docs/CONFIGURATION.md`, `docs/DEVELOPMENT.md` и `docs/FAQ.md`.
+- Версия мода поднята до `0.0.2-pre2.3`.
+
+### Тесты
+
+- Добавлено 11 JUnit 5-тестов форматирования подписей, цветов, профилей, padding и переводов (всего 78 тестов).
+
 ## [0.0.2-pre2.2] - 2026-12-30
 
 Минималистичный двухколоночный экран настроек.

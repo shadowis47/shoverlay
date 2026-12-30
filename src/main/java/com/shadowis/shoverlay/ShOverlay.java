@@ -103,11 +103,21 @@ public class ShOverlay implements ClientModInitializer {
     }
 
     public static int paddingX(float scale) {
-        return Math.max(2, Math.round(3.0f * scale));
+        return ShOverlayLayout.paddingX(scale);
     }
 
     public static int paddingY(float scale) {
-        return Math.max(1, Math.round(2.0f * scale));
+        return ShOverlayLayout.paddingY(scale);
+    }
+
+    /** Единая геометрия подложки с padding для всех HUD-виджетов. */
+    public static ShOverlayLayout.PaddedRect backgroundBounds(int x, int y, int width, int height, float scale) {
+        return ShOverlayLayout.paddedBounds(x, y, width, height, scale);
+    }
+
+    private static void fillWidgetBackground(GuiGraphics guiGraphics, int x, int y, int width, int height, float scale) {
+        ShOverlayLayout.PaddedRect bounds = backgroundBounds(x, y, width, height, scale);
+        guiGraphics.fill(bounds.x(), bounds.y(), bounds.right(), bounds.bottom(), 0x80000000);
     }
 
     /** Ширина индикатора «иконка + число» без масштаба. */
@@ -192,8 +202,7 @@ public class ShOverlay implements ClientModInitializer {
         if (!config.cps().enabled) {
             return;
         }
-        String text = config.formatCps(ShOverlayCpsTracker.leftCps(), ShOverlayCpsTracker.rightCps());
-        List<String> lines = List.of(text);
+        List<ShOverlayText.Line> lines = config.cpsLines(ShOverlayCpsTracker.leftCps(), ShOverlayCpsTracker.rightCps());
         ShOverlayConfig.WidgetStyle style = config.hudStyle();
         float scale = style.scale();
         int width = widgetScaledWidth(font, lines, scale);
@@ -219,8 +228,7 @@ public class ShOverlay implements ClientModInitializer {
                 ping = info.getLatency();
             }
         }
-        String text = config.formatPing(ping);
-        List<String> lines = List.of(text);
+        List<ShOverlayText.Line> lines = config.pingLines(ping);
         ShOverlayConfig.WidgetStyle style = config.hudStyle();
         float scale = style.scale();
         int width = widgetScaledWidth(font, lines, scale);
@@ -238,7 +246,7 @@ public class ShOverlay implements ClientModInitializer {
         int blockX = (int) Math.floor(player.getX());
         int blockY = (int) Math.floor(player.getY());
         int blockZ = (int) Math.floor(player.getZ());
-        List<String> lines = config.coordinateLines(blockX, blockY, blockZ, player.getYRot());
+        List<ShOverlayText.Line> lines = config.coordinateTextLines(blockX, blockY, blockZ, player.getYRot());
         ShOverlayConfig.WidgetStyle style = config.hudStyle();
         float scale = style.scale();
         int width = widgetScaledWidth(font, lines, scale);
@@ -248,11 +256,20 @@ public class ShOverlay implements ClientModInitializer {
         drawStyledLines(guiGraphics, font, lines, style, x, y, style.color.argb);
     }
 
+    /** Ширина одной стилизованной строки без масштаба. */
+    public static int styledLineWidth(Font font, ShOverlayText.Line line) {
+        int width = 0;
+        for (ShOverlayText.Segment segment : line.segments()) {
+            width += font.width(segment.text());
+        }
+        return width;
+    }
+
     /** Ширина многострочного текста с учётом масштаба. */
-    public static int widgetScaledWidth(Font font, List<String> lines, float scale) {
+    public static int widgetScaledWidth(Font font, List<ShOverlayText.Line> lines, float scale) {
         int max = 1;
-        for (String line : lines) {
-            max = Math.max(max, font.width(line));
+        for (ShOverlayText.Line line : lines) {
+            max = Math.max(max, styledLineWidth(font, line));
         }
         return Math.max(1, Math.round(max * scale));
     }
@@ -263,27 +280,41 @@ public class ShOverlay implements ClientModInitializer {
         return Math.max(1, Math.round(font.lineHeight * lines * scale));
     }
 
+    /** Рисует строку по сегментам: метки приглушённым серым, значения — переданным цветом. */
+    private static void drawStyledLine(GuiGraphics guiGraphics, Font font, ShOverlayText.Line line,
+                                       int x, int y, int valueColor, boolean shadow) {
+        int labelColor = ShOverlayText.labelColor(valueColor);
+        int cursor = x;
+        for (ShOverlayText.Segment segment : line.segments()) {
+            String text = segment.text();
+            if (text.isEmpty()) {
+                continue;
+            }
+            int color = segment.style() == ShOverlayText.Style.LABEL ? labelColor : valueColor;
+            guiGraphics.drawString(font, text, cursor, y, color, shadow);
+            cursor += font.width(text);
+        }
+    }
+
     /**
      * Единая отрисовка текстовых HUD-виджетов CPS, Пинга и Координат:
-     * полупрозрачный фон в отдельной страте (для ZakoOpt и ImmediatelyFast),
-     * затем текст с тенью и масштабом.
+     * полупрозрачный фон с единым padding в отдельной страте (для ZakoOpt и ImmediatelyFast),
+     * затем двухцветный текст с тенью и масштабом.
      */
-    public static void drawStyledLines(GuiGraphics guiGraphics, Font font, List<String> lines,
+    public static void drawStyledLines(GuiGraphics guiGraphics, Font font, List<ShOverlayText.Line> lines,
                                        ShOverlayConfig.WidgetStyle style, int x, int y, int color) {
         float scale = style.scale();
         int width = widgetScaledWidth(font, lines, scale);
         int height = widgetScaledHeight(font, lines.size(), scale);
 
         if (style.background) {
-            int padX = paddingX(scale);
-            int padY = paddingY(scale);
-            guiGraphics.fill(x - padX, y - padY, x + width + padX, y + height + padY, 0x80000000);
+            fillWidgetBackground(guiGraphics, x, y, width, height, scale);
             guiGraphics.nextStratum();
         }
 
         if (Math.abs(scale - 1.0f) < 0.001f) {
             for (int i = 0; i < lines.size(); i++) {
-                guiGraphics.drawString(font, lines.get(i), x, y + i * font.lineHeight, color, style.shadow);
+                drawStyledLine(guiGraphics, font, lines.get(i), x, y + i * font.lineHeight, color, style.shadow);
             }
         } else {
             var pose = guiGraphics.pose();
@@ -291,7 +322,7 @@ public class ShOverlay implements ClientModInitializer {
             pose.translate((float) x, (float) y);
             pose.scale(scale, scale);
             for (int i = 0; i < lines.size(); i++) {
-                guiGraphics.drawString(font, lines.get(i), 0, i * font.lineHeight, color, style.shadow);
+                drawStyledLine(guiGraphics, font, lines.get(i), 0, i * font.lineHeight, color, style.shadow);
             }
             pose.popMatrix();
         }
@@ -309,46 +340,57 @@ public class ShOverlay implements ClientModInitializer {
             return;
         }
 
-        String text = config.formatText(client.getFps());
+        List<ShOverlayText.Line> lines = config.fpsLines(client.getFps());
         float scale = config.scale();
 
-        int textWidth = scaledWidth(font, text, scale);
-        int textHeight = scaledHeight(font, scale);
+        int textWidth = widgetScaledWidth(font, lines, scale);
+        int textHeight = widgetScaledHeight(font, lines.size(), scale);
         int x = config.textX(guiGraphics.guiWidth(), textWidth);
         int y = config.textY(guiGraphics.guiHeight(), textHeight);
 
-        drawCounter(guiGraphics, font, text, config, x, y, config.color.argb);
+        drawCounter(guiGraphics, font, lines, config, x, y, config.color.argb);
     }
 
     /**
      * Рисует счётчик FPS с учётом цвета, тени, размера и подложки (как в FPS Mod 1.1.0).
+     * Метки рисуются приглушённым серым, значения — переданным цветом.
      * Используется и в HUD, и в превью на экране настроек.
      */
-    public static void drawCounter(GuiGraphics guiGraphics, Font font, String text, ShOverlayConfig config,
-                                   int x, int y, int color) {
+    public static void drawCounter(GuiGraphics guiGraphics, Font font, List<ShOverlayText.Line> lines,
+                                   ShOverlayConfig config, int x, int y, int color) {
         float scale = config.scale();
+        int width = widgetScaledWidth(font, lines, scale);
+        int height = widgetScaledHeight(font, lines.size(), scale);
 
         if (config.background) {
-            int width = scaledWidth(font, text, scale);
-            int height = scaledHeight(font, scale);
-            int padX = paddingX(scale);
-            int padY = paddingY(scale);
-            guiGraphics.fill(x - padX, y - padY, x + width + padX, y + height + padY, 0x80000000);
+            fillWidgetBackground(guiGraphics, x, y, width, height, scale);
             // Отдельная страта для подложки: текст рисуется поверх неё и не смешивается
             // с фоном при батчинге ImmediatelyFast и кэшировании HUD в ZakoOpt.
             guiGraphics.nextStratum();
         }
 
         if (Math.abs(scale - 1.0f) < 0.001f) {
-            guiGraphics.drawString(font, text, x, y, color, config.shadow);
+            for (int i = 0; i < lines.size(); i++) {
+                drawStyledLine(guiGraphics, font, lines.get(i), x, y + i * font.lineHeight, color, config.shadow);
+            }
         } else {
             var pose = guiGraphics.pose();
             pose.pushMatrix();
             pose.translate((float) x, (float) y);
             pose.scale(scale, scale);
-            guiGraphics.drawString(font, text, 0, 0, color, config.shadow);
+            for (int i = 0; i < lines.size(); i++) {
+                drawStyledLine(guiGraphics, font, lines.get(i), 0, i * font.lineHeight, color, config.shadow);
+            }
             pose.popMatrix();
         }
+    }
+
+    /** Совместимость: обычный текст FPS рисуется как значение выбранным цветом. */
+    public static void drawCounter(GuiGraphics guiGraphics, Font font, String text, ShOverlayConfig config,
+                                   int x, int y, int color) {
+        ShOverlayText.Line line = new ShOverlayText.Line(List.of(
+                new ShOverlayText.Segment(text == null ? "" : text, ShOverlayText.Style.VALUE)));
+        drawCounter(guiGraphics, font, List.of(line), config, x, y, color);
     }
 
     /**
@@ -363,9 +405,7 @@ public class ShOverlay implements ClientModInitializer {
         int scaledHeight = itemScaledHeight(font, scale);
 
         if (style.background) {
-            int padX = paddingX(scale);
-            int padY = paddingY(scale);
-            guiGraphics.fill(x - padX, y - padY, x + scaledWidth + padX, y + scaledHeight + padY, 0x80000000);
+            fillWidgetBackground(guiGraphics, x, y, scaledWidth, scaledHeight, scale);
             // Подложка в отдельной страте, чтобы иконка и число не давали артефактов
             // при батчинге ImmediatelyFast и кэшировании HUD в ZakoOpt.
             guiGraphics.nextStratum();

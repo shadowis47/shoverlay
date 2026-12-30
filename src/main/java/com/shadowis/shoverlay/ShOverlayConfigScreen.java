@@ -178,6 +178,8 @@ public class ShOverlayConfigScreen extends Screen {
         ShOverlayConfig.WidgetStyle style = this.config.hudStyle();
         ShOverlayConfig.ItemCounters counters = this.config.counters();
 
+        list.add(toggle(tr("shoverlay.option.compact_labels"),
+                () -> this.config.compactLabels, value -> this.config.compactLabels = value));
         list.add(colorChoice("shoverlay.option.color",
                 () -> this.config.color, value -> this.config.color = value));
         list.add(percentSlider("shoverlay.option.scale",

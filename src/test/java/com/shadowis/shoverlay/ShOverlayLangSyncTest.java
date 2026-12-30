@@ -48,11 +48,29 @@ class ShOverlayLangSyncTest {
                 "shoverlay.config.editHud",
                 "shoverlay.config.profileButton",
                 "shoverlay.about.versionLabel",
-                "shoverlay.about.status.missing"
+                "shoverlay.about.status.missing",
+                "shoverlay.option.compact_labels",
+                "shoverlay.option.compact_labels.tooltip"
         };
         for (String key : required) {
             assertTrue(ru.contains(key), "ru_ru.json is missing " + key);
             assertTrue(en.contains(key), "en_us.json is missing " + key);
+        }
+    }
+
+    @Test
+    void compactLabelsTranslationsArePresentAndNonEmptyInBothLocales() throws IOException {
+        String[][] keys = {
+                {"shoverlay.option.compact_labels", "Компактные подписи", "Compact labels"},
+                {"shoverlay.option.compact_labels.tooltip", "приглушённым серым", "muted gray"}
+        };
+        for (String[] entry : keys) {
+            String ru = Files.readString(LANG_DIR.resolve("ru_ru.json"), StandardCharsets.UTF_8);
+            String en = Files.readString(LANG_DIR.resolve("en_us.json"), StandardCharsets.UTF_8);
+            assertTrue(ru.contains("\"" + entry[0] + "\""), "ru_ru.json is missing " + entry[0]);
+            assertTrue(en.contains("\"" + entry[0] + "\""), "en_us.json is missing " + entry[0]);
+            assertTrue(ru.contains(entry[1]), "ru_ru.json should contain " + entry[1]);
+            assertTrue(en.contains(entry[2]), "en_us.json should contain " + entry[2]);
         }
     }
 }

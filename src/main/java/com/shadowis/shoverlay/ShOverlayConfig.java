@@ -70,6 +70,13 @@ public final class ShOverlayConfig {
     /** Показывать ли подпись «FPS:» перед числом. */
     public boolean showLabel = true;
 
+    /**
+     * Компактные подписи без двоеточия: «FPS 120», «CPS 12 | 8», «Ping 24 ms»,
+     * «XYZ 120, 64, -340», «Facing N». Если выключено — классический формат с «: ».
+     * Метки всегда рисуются приглушённым серым, значения — выбранным цветом.
+     */
+    public boolean compactLabels = true;
+
     /** Показывать прочность предмета в его описании (подсказке). */
     public boolean durabilityTooltip = true;
 
@@ -289,6 +296,7 @@ public final class ShOverlayConfig {
         public boolean shadow = true;
         public boolean background = false;
         public boolean showLabel = true;
+        public boolean compactLabels = true;
         public ShOverlayColor color = ShOverlayColor.WHITE;
         public int scalePercent = 100;
         public ItemCounters itemCounters = new ItemCounters();
@@ -339,6 +347,7 @@ public final class ShOverlayConfig {
             shadow = config.shadow;
             background = config.background;
             showLabel = config.showLabel;
+            compactLabels = config.compactLabels;
             color = config.color;
             scalePercent = config.scalePercent;
             itemCounters = config.counters().copy();
@@ -356,6 +365,7 @@ public final class ShOverlayConfig {
             config.shadow = shadow;
             config.background = background;
             config.showLabel = showLabel;
+            config.compactLabels = compactLabels;
             config.color = color;
             config.scalePercent = scalePercent;
             config.itemCounters = itemCounters == null ? new ItemCounters() : itemCounters.copy();
@@ -741,6 +751,7 @@ public final class ShOverlayConfig {
         shadow = defaults.shadow;
         background = defaults.background;
         showLabel = defaults.showLabel;
+        compactLabels = defaults.compactLabels;
         durabilityTooltip = defaults.durabilityTooltip;
         autoHideFpsOnZakoOpt = defaults.autoHideFpsOnZakoOpt;
         color = defaults.color;
@@ -902,44 +913,66 @@ public final class ShOverlayConfig {
         return ShOverlayLayout.scaleOptions();
     }
 
+    /** Строки счётчика FPS с разделением метки и значения для двухцветной отрисовки. */
+    public List<ShOverlayText.Line> fpsLines(int fps) {
+        return ShOverlayText.fps(fps, showLabel, compactLabels);
+    }
+
     /** Текст счётчика для указанного значения FPS. */
     public String formatText(int fps) {
-        return (showLabel ? "FPS: " : "") + fps;
+        return ShOverlayText.plainText(fpsLines(fps));
+    }
+
+    /** Строки счётчика CPS: только ЛКМ или ЛКМ + ПКМ. */
+    public List<ShOverlayText.Line> cpsLines(int leftCps, int rightCps) {
+        return ShOverlayText.cps(leftCps, rightCps, cps().showRightButton, compactLabels);
     }
 
     /** Текст счётчика CPS: только ЛКМ или ЛКМ + ПКМ. */
     public String formatCps(int leftCps, int rightCps) {
-        String text = "CPS: " + leftCps;
-        return cps().showRightButton ? text + " | " + rightCps : text;
+        return ShOverlayText.plainText(cpsLines(leftCps, rightCps));
+    }
+
+    /** Строки счётчика пинга. */
+    public List<ShOverlayText.Line> pingLines(int pingMillis) {
+        return ShOverlayText.ping(pingMillis, compactLabels);
     }
 
     /** Текст счётчика пинга. */
     public String formatPing(int pingMillis) {
-        return "Ping: " + Math.max(0, pingMillis) + " ms";
+        return ShOverlayText.plainText(pingLines(pingMillis));
     }
 
-    /** Строка координат XYZ. */
+    /** Строка координат XYZ в классическом формате (с двоеточием). */
     public static String formatXyz(int x, int y, int z) {
-        return "XYZ: " + x + ", " + y + ", " + z;
+        return formatXyz(x, y, z, false);
     }
 
-    /** Строка направления взгляда по yaw. */
+    /** Строка координат XYZ с учётом компактных подписей. */
+    public static String formatXyz(int x, int y, int z, boolean compactLabels) {
+        return ShOverlayText.xyzLine(x, y, z, compactLabels).plainText();
+    }
+
+    /** Строка направления взгляда по yaw в классическом формате (с двоеточием). */
     public static String formatFacing(double yaw, boolean eightDirections) {
-        return "Facing: " + ShOverlayDirection.direction(yaw, eightDirections);
+        return formatFacing(yaw, eightDirections, false);
+    }
+
+    /** Строка направления взгляда по yaw с учётом компактных подписей. */
+    public static String formatFacing(double yaw, boolean eightDirections, boolean compactLabels) {
+        return ShOverlayText.facingLine(yaw, eightDirections, compactLabels).plainText();
+    }
+
+    /** Строки виджета координат с разделением меток и значений для двухцветной отрисовки. */
+    public List<ShOverlayText.Line> coordinateTextLines(int x, int y, int z, double yaw) {
+        Coordinates coords = coordinates();
+        return ShOverlayText.coordinates(x, y, z, yaw,
+                coords.showFacing, coords.eightDirections, coords.twoLines, compactLabels);
     }
 
     /** Строки виджета координат с учётом показа направления и формата в одну/две строки. */
     public List<String> coordinateLines(int x, int y, int z, double yaw) {
-        String xyz = formatXyz(x, y, z);
-        Coordinates coords = coordinates();
-        if (!coords.showFacing) {
-            return List.of(xyz);
-        }
-        String facing = formatFacing(yaw, coords.eightDirections);
-        if (coords.twoLines) {
-            return List.of(xyz, facing);
-        }
-        return List.of(xyz + " | " + facing);
+        return coordinateTextLines(x, y, z, yaw).stream().map(ShOverlayText.Line::plainText).toList();
     }
 
     /** X-координата левого края текста FPS. */

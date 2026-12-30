@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ShOverlayLayoutTest {
     @Test
@@ -77,5 +78,45 @@ class ShOverlayLayoutTest {
         assertEquals(0, ShOverlayLayout.positionY(Double.NEGATIVE_INFINITY, 240, 20));
         assertEquals(0, ShOverlayLayout.positionY(0.5, 0, 20));
         assertEquals(0, ShOverlayLayout.positionY(0.5, -10, 20));
+    }
+
+    @Test
+    void paddingUsesUniformMinimumsAndScalesWithWidgetSize() {
+        assertEquals(2, ShOverlayLayout.paddingX(0.5f));
+        assertEquals(1, ShOverlayLayout.paddingY(0.5f));
+        assertEquals(3, ShOverlayLayout.paddingX(1.0f));
+        assertEquals(2, ShOverlayLayout.paddingY(1.0f));
+        assertEquals(6, ShOverlayLayout.paddingX(2.0f));
+        assertEquals(4, ShOverlayLayout.paddingY(2.0f));
+        assertEquals(2, ShOverlayLayout.paddingX(0.0f));
+        assertEquals(1, ShOverlayLayout.paddingY(-1.0f));
+        assertEquals(2, ShOverlayLayout.paddingX(Float.NaN));
+        assertEquals(1, ShOverlayLayout.paddingY(Float.POSITIVE_INFINITY));
+    }
+
+    @Test
+    void paddedBoundsKeepContentInsideWithSymmetricPaddingForAllWidgets() {
+        for (float scale : new float[]{0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f}) {
+            int x = 40;
+            int y = 30;
+            int width = 80;
+            int height = 20;
+            ShOverlayLayout.PaddedRect bounds = ShOverlayLayout.paddedBounds(x, y, width, height, scale);
+            int padX = ShOverlayLayout.paddingX(scale);
+            int padY = ShOverlayLayout.paddingY(scale);
+            assertEquals(x - padX, bounds.x());
+            assertEquals(y - padY, bounds.y());
+            assertEquals(width + padX * 2, bounds.width());
+            assertEquals(height + padY * 2, bounds.height());
+            assertEquals(x - bounds.x(), bounds.right() - (x + width));
+            assertEquals(y - bounds.y(), bounds.bottom() - (y + height));
+            assertTrue(bounds.x() <= x && bounds.y() <= y);
+            assertTrue(bounds.right() >= x + width && bounds.bottom() >= y + height);
+        }
+        ShOverlayLayout.PaddedRect empty = ShOverlayLayout.paddedBounds(0, 0, -10, -5, 1.0f);
+        assertEquals(-3, empty.x());
+        assertEquals(-2, empty.y());
+        assertEquals(6, empty.width());
+        assertEquals(4, empty.height());
     }
 }
