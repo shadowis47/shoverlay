@@ -5,6 +5,29 @@
 
 ## [Unreleased]
 
+## [0.0.2-pre2.4] - 2026-12-30
+
+Опциональная совместимость с Ok Zoomer и скрытие HUD при зуме.
+
+### Добавлено
+
+- **Совместимость с Ok Zoomer** (`ok_zoomer`): мод указан строго в `suggests` (`>=10.0.0-beta.11`), добавлен в `OptimizationStackCompat` и в раздел «О моде».
+- **`OkZoomerCompat`** — определение установленного мода через `FabricLoader.isModLoaded("ok_zoomer")`, безопасная кэшированная рефлексия по `page.langeweile.ok_zoomer.zoom.Zoom#isZooming()` (с резервным чтением поля `zooming`) в полной обёртке `try-catch`: при отсутствии мода или смене внутреннего API интеграция отключается без исключений.
+- **Опция «Скрывать HUD при зуме (Ok Zoomer)»** (`hideHudOnOkZoomer`, по умолчанию `true`) в разделе «Виджеты» экрана настроек и на странице Sodium «ShOverlay: HUD». Пока активен зум Ok Zoomer, весь оверлей ShOverlay (FPS, счётчики, CPS, пинг, координаты) скрывается и возвращается сразу после окончания зума.
+- **JUnit 5-тесты `OkZoomerCompatTest`** — чистая логика скрытия, безопасность рефлексии без мода, значение по умолчанию и проверка минимальной версии.
+
+### Изменено
+
+- `ShOverlay.renderHud` проверяет `OkZoomerCompat.isHudHidden(config.hideHudOnOkZoomer)` до отрисовки виджетов.
+- `ShOverlayConfig.resetToDefaults` сбрасывает `hideHudOnOkZoomer` в `true`.
+- Локализации `ru_ru.json` и `en_us.json` синхронно дополнены ключами `shoverlay.option.hide_hud_on_ok_zoomer` и `shoverlay.option.hide_hud_on_ok_zoomer.tooltip`, описание в разделе «О моде» упоминает Ok Zoomer.
+- Обновлены `README.md`, `README.en.md`, `docs/CONFIGURATION.md`, `docs/DEVELOPMENT.md`, `docs/FAQ.md`, `IDEAS.md` и `forAI/RULES.md`.
+- Версия мода поднята до `0.0.2-pre2.4`.
+
+### Тесты
+
+- Добавлено 5 JUnit 5-тестов совместимости с Ok Zoomer и переводов (всего 83 теста).
+
 ## [0.0.2-pre2.3] - 2026-12-30
 
 Компактные подписи, двухцветный текст и ровный padding подложек.

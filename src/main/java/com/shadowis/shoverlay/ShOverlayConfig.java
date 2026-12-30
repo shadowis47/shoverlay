@@ -83,6 +83,9 @@ public final class ShOverlayConfig {
     /** Временно скрывать FPS ShOverlay, пока включён оверлей мониторинга ZakoOpt (F6). */
     public boolean autoHideFpsOnZakoOpt = true;
 
+    /** Скрывать весь HUD ShOverlay, пока активен зум Ok Zoomer. */
+    public boolean hideHudOnOkZoomer = true;
+
     /** Цвет текста FPS. */
     public ShOverlayColor color = ShOverlayColor.WHITE;
 
@@ -739,6 +742,7 @@ public final class ShOverlayConfig {
         ShOverlayConfig defaults = new ShOverlayConfig();
         defaults.durabilityTooltip = true;
         defaults.autoHideFpsOnZakoOpt = true;
+        defaults.hideHudOnOkZoomer = true;
         defaults.gridSnap = true;
         defaults.gridStep = DEFAULT_GRID_STEP;
         defaults.initDefaultProfiles();
@@ -754,6 +758,7 @@ public final class ShOverlayConfig {
         compactLabels = defaults.compactLabels;
         durabilityTooltip = defaults.durabilityTooltip;
         autoHideFpsOnZakoOpt = defaults.autoHideFpsOnZakoOpt;
+        hideHudOnOkZoomer = defaults.hideHudOnOkZoomer;
         color = defaults.color;
         scalePercent = defaults.scalePercent;
         itemCounters = defaults.counters().copy();

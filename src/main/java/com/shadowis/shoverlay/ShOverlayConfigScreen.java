@@ -157,6 +157,8 @@ public class ShOverlayConfigScreen extends Screen {
                 () -> this.config.durabilityTooltip, value -> this.config.durabilityTooltip = value));
         list.add(toggle(tr("shoverlay.option.auto_hide_fps_on_zakoopt"),
                 () -> this.config.autoHideFpsOnZakoOpt, value -> this.config.autoHideFpsOnZakoOpt = value));
+        list.add(toggle(tr("shoverlay.option.hide_hud_on_ok_zoomer"),
+                () -> this.config.hideHudOnOkZoomer, value -> this.config.hideHudOnOkZoomer = value));
         list.add(toggle(tr("shoverlay.option.grid_snap"),
                 () -> this.config.gridSnap, value -> this.config.gridSnap = value));
         list.add(choice(tr("shoverlay.option.grid_step"),

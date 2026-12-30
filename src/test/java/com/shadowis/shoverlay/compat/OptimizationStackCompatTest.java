@@ -21,7 +21,8 @@ class OptimizationStackCompatTest {
                 "zakoopt",
                 "immediatelyfast",
                 "modmenu",
-                "placeholder-api"), ids);
+                "placeholder-api",
+                "ok_zoomer"), ids);
     }
 
     @Test
@@ -34,6 +35,7 @@ class OptimizationStackCompatTest {
         assertEquals("1.14.5", minimumVersion("immediatelyfast"));
         assertEquals("17.1.0", minimumVersion("modmenu"));
         assertEquals("2.8.2", minimumVersion("placeholder-api"));
+        assertEquals("10.0.0-beta.11", minimumVersion("ok_zoomer"));
     }
 
     private static String minimumVersion(String modId) {

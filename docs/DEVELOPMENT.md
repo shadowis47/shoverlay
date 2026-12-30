@@ -22,6 +22,7 @@
 | ZakoOpt | 2.0.4+, опционально через `FabricLoader` и безопасную рефлексию (в `suggests`) |
 | ImmediatelyFast | 1.14.5+, опционально через `FabricLoader` (в `suggests`) |
 | Placeholder API | 2.8.2+, опционально через `FabricLoader` (в `suggests`) |
+| Ok Zoomer | 10.0.0-beta.11+, опционально через `FabricLoader` и безопасную рефлексию (в `suggests`) |
 | Сборка | Gradle Wrapper 9.9.4 + Fabric Loom 1.20.2, JDK 25 |
 | Байткод мода | Java 21 (`options.release = 21`, major 65) |
 | Маппинги | official Mojang (`loom.officialMojangMappings()`) |
@@ -32,7 +33,7 @@
 
 ```
 src/main/java/com/shadowis/shoverlay/   код мода
-  compat/                               интеграции Mod Menu, Sodium, ZakoOpt и ImmediatelyFast
+  compat/                               интеграции Mod Menu, Sodium, ZakoOpt, ImmediatelyFast, Ok Zoomer и стек оптимизаций
   mixin/                                клиентский mixin MouseHandler (подсчёт CPS)
 src/main/resources/                     fabric.mod.json, shoverlay.mixins.json, иконка, локализации
 src/test/java/com/shadowis/shoverlay/   JUnit 5-тесты чистой логики
@@ -93,8 +94,9 @@ gradlew.bat test
 - Магнитная сетка в отдельном редакторе HUD (`ShOverlayHudEditorScreen`): перетаскивание любого виджета (FPS, счётчики, CPS, пинг, координаты) -> пиксельный прямоугольник -> `ShOverlayGridSnap.snap(...)` -> обратно в доли; `Shift` отключает привязку и направляющие; сетка (`gridSnap`, `gridStep` 4/8/16) переключается в разделе «Виджеты» настроек, на нижней панели редактора HUD и на странице Sodium.
 - Экран настроек (`ShOverlayConfigScreen`) — минималистичный двухколоночный: слева разделы «Виджеты», «Внешний вид», «Графика» и «О моде»; справа прокручиваемые строки высотой 24 px (переключатели, выбор значения, ползунки) с обрезкой через scissor; внизу — «Редактировать HUD», переключатель профиля и «Готово». Отдельный `ShOverlayHudEditorScreen` содержит только превью виджетов, сетку, направляющие и нижнюю панель из трёх кнопок.
 - Чистая логика авто-скрытия FPS и проверки минимальных версий (`ZakoOptCompat.shouldHideFps`, `shouldRenderFps`, `satisfiesMinimumVersion`) покрыта `ZakoOptCompatTest`.
+- Ok Zoomer (`ok_zoomer`) — строго опционален: в `fabric.mod.json` только `suggests` (`>=10.0.0-beta.11`), наличие через `FabricLoader.isModLoaded("ok_zoomer")`, без прямых ссылок на классы. `compat/OkZoomerCompat` кэширует рефлексию по `page.langeweile.ok_zoomer.zoom.Zoom#isZooming()` (резервно — статическое поле `zooming`) с полной обёрткой `try-catch`; при сбое/отсутствии API скрытие HUD отключается без падений. Чистая функция `shouldHideHud` и безопасность рефлексии покрыты `OkZoomerCompatTest`. В `ShOverlay.renderHud` при `hideHudOnOkZoomer` и активном зуме весь оверлей ShOverlay не рисуется.
 - Переключатель языка RU / EN: чистая логика `ru_ru` ↔ `en_us` вынесена в `ShOverlayLanguage` и покрыта `ShOverlayLanguageTest`; применение — только в `ShOverlayLanguageSwitcher` штатным механизмом Minecraft 1.21.11 (`languageManager.setSelected(...)`, `options.languageCode`, `options.save()`, `minecraft.reloadResourcePacks()`), как в ванильном `LanguageSelectScreen`. Никаких самописных сбросов кэшей FerriteCore/ImmediatelyFast и прямых ссылок на их классы нет. Переключатель есть в разделе «Графика» и на странице Sodium «ShOverlay: Графика».
-- Полный стек интеграций (`OptimizationStackCompat`) — только `FabricLoader` по id модов: `sodium`, `lithium`, `ferritecore`, `entityculling`, `zakoopt`, `immediatelyfast`, `modmenu`, `placeholder-api`. Все они указаны строго в `suggests`; статус выводится в разделе «О моде», список и минимальные версии покрыты `OptimizationStackCompatTest`.
+- Полный стек интеграций (`OptimizationStackCompat`) — только `FabricLoader` по id модов: `sodium`, `lithium`, `ferritecore`, `entityculling`, `zakoopt`, `immediatelyfast`, `modmenu`, `placeholder-api`, `ok_zoomer`. Все они указаны строго в `suggests`; статус выводится в разделе «О моде», список и минимальные версии покрыты `OptimizationStackCompatTest`.
 - Пресеты графики (`ShOverlayGraphics`, 5 ступеней `MINIMAL`/`LOW`/`MEDIUM`/`HIGH`/`MAX`) меняют только стандартные настройки `Minecraft.getInstance().options` (через публичные `OptionInstance`), сохраняют их (`options.save()`) и перестраивают чанки (`levelRenderer.allChanged()`). Внутренние классы Sodium и закрытые поля Minecraft не используются; облака выключены, V-Sync выключен и лимит 260 FPS во всех пресетах. Табличные значения и JUnit 5-тесты — в `ShOverlayGraphicsPreset` и `ShOverlayGraphicsPresetTest`.
 - Не добавлять новых зависимостей и не менять версии Minecraft/Fabric/Loom/Mod Menu/Sodium без согласования.
 - Форматирование: UTF-8 без BOM, отступ 4 пробела; `build.bat` — CRLF (см. `.gitattributes`).

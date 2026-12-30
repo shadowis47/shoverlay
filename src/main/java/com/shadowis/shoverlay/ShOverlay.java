@@ -1,5 +1,6 @@
 package com.shadowis.shoverlay;
 
+import com.shadowis.shoverlay.compat.OkZoomerCompat;
 import com.shadowis.shoverlay.compat.OptimizationStackCompat;
 import com.shadowis.shoverlay.compat.SodiumCompat;
 import com.shadowis.shoverlay.compat.ZakoOptCompat;
@@ -89,6 +90,7 @@ public class ShOverlay implements ClientModInitializer {
         // Опциональная совместимость: логируем версии соседних модов и готовим рефлексию ZakoOpt
         SodiumCompat.logStatus(LOGGER);
         ZakoOptCompat.logStatus(LOGGER);
+        OkZoomerCompat.logStatus(LOGGER);
         OptimizationStackCompat.logStatus(LOGGER);
     }
 
@@ -171,6 +173,11 @@ public class ShOverlay implements ClientModInitializer {
 
         ShOverlayConfig config = ShOverlayConfig.get();
         Font font = client.font;
+
+        // При активном зуме Ok Zoomer скрываем весь оверлей ShOverlay (опционально).
+        if (OkZoomerCompat.isHudHidden(config.hideHudOnOkZoomer)) {
+            return;
+        }
 
         renderFps(guiGraphics, config, client, font);
 

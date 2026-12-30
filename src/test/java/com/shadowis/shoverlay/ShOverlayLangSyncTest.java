@@ -50,7 +50,9 @@ class ShOverlayLangSyncTest {
                 "shoverlay.about.versionLabel",
                 "shoverlay.about.status.missing",
                 "shoverlay.option.compact_labels",
-                "shoverlay.option.compact_labels.tooltip"
+                "shoverlay.option.compact_labels.tooltip",
+                "shoverlay.option.hide_hud_on_ok_zoomer",
+                "shoverlay.option.hide_hud_on_ok_zoomer.tooltip"
         };
         for (String key : required) {
             assertTrue(ru.contains(key), "ru_ru.json is missing " + key);
@@ -63,6 +65,26 @@ class ShOverlayLangSyncTest {
         String[][] keys = {
                 {"shoverlay.option.compact_labels", "Компактные подписи", "Compact labels"},
                 {"shoverlay.option.compact_labels.tooltip", "приглушённым серым", "muted gray"}
+        };
+        for (String[] entry : keys) {
+            String ru = Files.readString(LANG_DIR.resolve("ru_ru.json"), StandardCharsets.UTF_8);
+            String en = Files.readString(LANG_DIR.resolve("en_us.json"), StandardCharsets.UTF_8);
+            assertTrue(ru.contains("\"" + entry[0] + "\""), "ru_ru.json is missing " + entry[0]);
+            assertTrue(en.contains("\"" + entry[0] + "\""), "en_us.json is missing " + entry[0]);
+            assertTrue(ru.contains(entry[1]), "ru_ru.json should contain " + entry[1]);
+            assertTrue(en.contains(entry[2]), "en_us.json should contain " + entry[2]);
+        }
+    }
+
+    @Test
+    void okZoomerTranslationsArePresentAndNonEmptyInBothLocales() throws IOException {
+        String[][] keys = {
+                {"shoverlay.option.hide_hud_on_ok_zoomer",
+                        "Скрывать HUD при зуме (Ok Zoomer)",
+                        "Hide HUD while zooming (Ok Zoomer)"},
+                {"shoverlay.option.hide_hud_on_ok_zoomer.tooltip",
+                        "безопасной рефлексией",
+                        "safe cached reflection"}
         };
         for (String[] entry : keys) {
             String ru = Files.readString(LANG_DIR.resolve("ru_ru.json"), StandardCharsets.UTF_8);

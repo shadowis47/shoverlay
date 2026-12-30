@@ -23,7 +23,8 @@ public final class OptimizationStackCompat {
             new Integration("ZakoOpt", "zakoopt", "2.0.4"),
             new Integration("ImmediatelyFast", "immediatelyfast", "1.14.5"),
             new Integration("Mod Menu", "modmenu", "17.1.0"),
-            new Integration("Placeholder API", "placeholder-api", "2.8.2")
+            new Integration("Placeholder API", "placeholder-api", "2.8.2"),
+            new Integration("Ok Zoomer", "ok_zoomer", "10.0.0-beta.11")
     );
 
     private OptimizationStackCompat() {

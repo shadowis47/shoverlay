@@ -179,6 +179,15 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                         () -> ShOverlayConfig.get().autoHideFpsOnZakoOpt)
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig))
                 .addOption(
+                        builder.createBooleanOption(optionId("hide_hud_on_ok_zoomer"))
+                                .setName(Component.translatable("shoverlay.option.hide_hud_on_ok_zoomer"))
+                                .setTooltip(Component.translatable("shoverlay.option.hide_hud_on_ok_zoomer.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().hideHudOnOkZoomer = value,
+                                        () -> ShOverlayConfig.get().hideHudOnOkZoomer)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
                         builder.createExternalButtonOption(optionId("open_settings"))
                                 .setName(Component.translatable("shoverlay.option.open_settings"))
                                 .setTooltip(Component.translatable("shoverlay.option.open_settings.tooltip"))

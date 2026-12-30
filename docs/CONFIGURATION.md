@@ -23,6 +23,7 @@
   "compactLabels": true,
   "durabilityTooltip": true,
   "autoHideFpsOnZakoOpt": true,
+  "hideHudOnOkZoomer": true,
   "color": "WHITE",
   "scalePercent": 100,
   "itemCounters": {
@@ -95,6 +96,7 @@
 | `compactLabels` | boolean | `true` | Компактные подписи без двоеточия: `FPS 120`, `CPS 12 | 8`, `Ping 24 ms`, `XYZ 120, 64, -340`, `Facing N`. Если `false` — классический формат `FPS: 120`. Метки рисуются приглушённым серым (`#A0A0A0`), значения — выбранным цветом. |
 | `durabilityTooltip` | boolean | `true` | Добавлять строку прочности в описание предмета. |
 | `autoHideFpsOnZakoOpt` | boolean | `true` | Временно скрывать FPS-счётчик ShOverlay, пока включён оверлей мониторинга ZakoOpt (`F6`). Счётчики предметов продолжают работать. |
+| `hideHudOnOkZoomer` | boolean | `true` | Скрывать весь оверлей ShOverlay (FPS, счётчики, CPS, пинг, координаты), пока активен зум Ok Zoomer. Состояние зума читается кэшированной рефлексией `page.langeweile.ok_zoomer.zoom.Zoom#isZooming()`; без Ok Zoomer опция ничего не делает. |
 | `color` | string | `"WHITE"` | Цвет текста FPS: `WHITE`, `YELLOW`, `GREEN`, `CYAN`, `ORANGE`, `RED`, `PINK`. |
 | `scalePercent` | int | `100` | Размер текста FPS в процентах: 50–200 с шагом 25. |
 | `itemCounters` | object | — | Настройки счётчиков предметов (см. ниже). |
@@ -235,5 +237,6 @@
 - **ImmediatelyFast 1.14.5+** — совместимость с батчингом текста и иконок HUD.
 - **Mod Menu 17.1.0+** — кнопка открытия экрана настроек из списка модов.
 - **Placeholder API 2.8.2+** — полная совместимость в клиентских сборках.
+- **Ok Zoomer 10.0.0-beta.11+** — опциональное скрытие всего HUD ShOverlay на время зума (`hideHudOnOkZoomer`); наличие проверяется через `FabricLoader.isModLoaded("ok_zoomer")`, состояние зума — безопасной кэшированной рефлексией с полной обёрткой `try-catch`.
 
-В `fabric.mod.json` все перечисленные интеграции (кроме обязательных Fabric Loader, Minecraft, Java и Fabric API) указаны только в `suggests`. Статус совместимости всех восьми интеграций отображается в разделе «О моде».
+В `fabric.mod.json` все перечисленные интеграции (кроме обязательных Fabric Loader, Minecraft, Java и Fabric API) указаны только в `suggests`. Статус совместимости всех девяти интеграций отображается в разделе «О моде».
