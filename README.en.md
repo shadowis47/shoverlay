@@ -4,13 +4,15 @@
 [![Fabric](https://img.shields.io/badge/Fabric-Loader%200.17.3%2B-DBB69C)](https://fabricmc.net/)
 [![Java](https://img.shields.io/badge/Java-21%2B-orange)](https://adoptium.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Latest release](https://img.shields.io/github/v/release/shadowis47/shoverlay?include_prereleases&label=release)](https://github.com/shadowis47/shoverlay/releases)
+[![Latest release](https://img.shields.io/github/v/release/shadowis47/shoverlay?label=release)](https://github.com/shadowis47/shoverlay/releases/latest)
 [![Build](https://github.com/shadowis47/shoverlay/actions/workflows/build.yml/badge.svg)](https://github.com/shadowis47/shoverlay/actions/workflows/build.yml)
 
 [Русская версия](README.md)
 
 **ShOverlay** is a lightweight client-side HUD mod for **Minecraft 1.21.11** on **Fabric**.
 It shows an FPS counter, item counters and durability tooltips, and is configurable in-game.
+
+> Current version: **0.0.1**. Download from [Releases](https://github.com/shadowis47/shoverlay/releases/latest).
 
 ## Features
 
