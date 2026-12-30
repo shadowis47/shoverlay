@@ -20,12 +20,15 @@ public final class OptimizationStackCompat {
             new Integration("Lithium", "lithium", "0.21.4"),
             new Integration("FerriteCore", "ferritecore", "8.2.0"),
             new Integration("EntityCulling", "entityculling", "1.12.3"),
-            new Integration("ZakoOpt", "zakoopt", "2.0.4"),
+            new Integration("ZakoOpt", "zakoopt", "2.1.12"),
             new Integration("ImmediatelyFast", "immediatelyfast", "1.14.5"),
             new Integration("Mod Menu", "modmenu", "17.1.0"),
             new Integration("Placeholder API", "placeholder-api", "2.8.2"),
-            new Integration("Ok Zoomer", "ok_zoomer", "10.0.0-beta.11"),
-            new Integration("Resourcify", "resourcify", "*")
+            new Integration("Ok Zoomer", "ok_zoomer", "16.0.0"),
+            new Integration("Resourcify", "resourcify", "*"),
+            new Integration("Just Enough Items", "jei", "27.55.0.122"),
+            new Integration("MezzConfig", "mezzconfig", "*"),
+            new Integration("Fabric Language Kotlin", "fabric-language-kotlin", "*")
     );
 
     private OptimizationStackCompat() {

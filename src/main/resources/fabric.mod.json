@@ -41,13 +41,16 @@
   "suggests": {
     "sodium": ">=0.8.15",
     "modmenu": ">=17.1.0",
-    "zakoopt": ">=2.0.4",
+    "zakoopt": ">=2.1.12",
     "immediatelyfast": ">=1.14.5",
     "entityculling": ">=1.12.3",
     "ferritecore": ">=8.2.0",
     "lithium": ">=0.21.4",
     "placeholder-api": ">=2.8.2",
-    "ok_zoomer": ">=10.0.0-beta.11",
-    "resourcify": "*"
+    "ok_zoomer": ">=16.0.0",
+    "resourcify": "*",
+    "jei": "*",
+    "mezzconfig": "*",
+    "fabric-language-kotlin": "*"
   }
 }

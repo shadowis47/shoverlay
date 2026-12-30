@@ -23,7 +23,10 @@ class OptimizationStackCompatTest {
                 "modmenu",
                 "placeholder-api",
                 "ok_zoomer",
-                "resourcify"), ids);
+                "resourcify",
+                "jei",
+                "mezzconfig",
+                "fabric-language-kotlin"), ids);
     }
 
     @Test
@@ -32,13 +35,19 @@ class OptimizationStackCompatTest {
         assertEquals("0.21.4", minimumVersion("lithium"));
         assertEquals("8.2.0", minimumVersion("ferritecore"));
         assertEquals("1.12.3", minimumVersion("entityculling"));
-        assertEquals("2.0.4", minimumVersion("zakoopt"));
+        assertEquals("2.1.12", minimumVersion("zakoopt"));
         assertEquals("1.14.5", minimumVersion("immediatelyfast"));
         assertEquals("17.1.0", minimumVersion("modmenu"));
         assertEquals("2.8.2", minimumVersion("placeholder-api"));
-        assertEquals("10.0.0-beta.11", minimumVersion("ok_zoomer"));
+        assertEquals("16.0.0", minimumVersion("ok_zoomer"));
         assertEquals("*", minimumVersion("resourcify"));
         assertEquals("Resourcify", displayName("resourcify"));
+        assertEquals("27.55.0.122", minimumVersion("jei"));
+        assertEquals("Just Enough Items", displayName("jei"));
+        assertEquals("*", minimumVersion("mezzconfig"));
+        assertEquals("MezzConfig", displayName("mezzconfig"));
+        assertEquals("*", minimumVersion("fabric-language-kotlin"));
+        assertEquals("Fabric Language Kotlin", displayName("fabric-language-kotlin"));
     }
 
     private static String minimumVersion(String modId) {

@@ -25,7 +25,7 @@ public final class ZakoOptCompat {
     public static final String MOD_ID = "zakoopt";
     public static final String IMMEDIATELYFAST_MOD_ID = "immediatelyfast";
 
-    public static final String MINIMUM_ZAKOOPT_VERSION = "2.0.4";
+    public static final String MINIMUM_ZAKOOPT_VERSION = "2.1.12";
     public static final String MINIMUM_IMMEDIATELYFAST_VERSION = "1.14.5";
 
     /** Внутренний класс ZakoOpt с панелью мониторинга (F6); имя хранится строкой, без жёсткой ссылки. */
@@ -233,8 +233,8 @@ public final class ZakoOptCompat {
 
         version().ifPresent(version -> {
             String support = satisfiesMinimumVersion(version, MINIMUM_ZAKOOPT_VERSION)
-                    ? "supported (2.0.4+)"
-                    : "older than 2.0.4, integration stays optional";
+                    ? "supported (" + MINIMUM_ZAKOOPT_VERSION + "+)"
+                    : "older than " + MINIMUM_ZAKOOPT_VERSION + ", integration stays optional";
             String overlay = isMonitorOverlayApiAvailable()
                     ? "F6 monitoring overlay auto-hide ready"
                     : "monitoring overlay API not found, auto-hide disabled";

@@ -10,7 +10,7 @@
 | Mod ID | `shoverlay` |
 | Java-пакет | `com.shadowis.shoverlay` |
 | Группа Maven | `com.shadowis` |
-| Имя jar | `shoverlay-<mod_version>+1.21.11-fabric.jar` + `shoverlay-<mod_version>+1.21.11-fabric-sources.jar` (стандарт Modrinth; для 0.0.2 — `shoverlay-0.0.2+1.21.11-fabric.jar`) |
+| Имя jar | `shoverlay-<mod_version>+1.21.11-fabric.jar` + `shoverlay-<mod_version>+1.21.11-fabric-sources.jar` (стандарт Modrinth; для 0.0.3 — `shoverlay-0.0.3+1.21.11-fabric.jar`) |
 | Minecraft | 1.21.11 |
 | Fabric Loader | 0.17.3+ |
 | Fabric API | 0.135.1+1.21.11 |
@@ -19,11 +19,14 @@
 | Lithium | 0.21.4+, опционально через `FabricLoader` (в `suggests`) |
 | FerriteCore | 8.2.0+, опционально через `FabricLoader` (в `suggests`) |
 | EntityCulling | 1.12.3+, опционально через `FabricLoader` (в `suggests`) |
-| ZakoOpt | 2.0.4+, опционально через `FabricLoader` и безопасную рефлексию (в `suggests`) |
+| ZakoOpt | 2.1.12+, опционально через `FabricLoader` и безопасную рефлексию (в `suggests`) |
 | ImmediatelyFast | 1.14.5+, опционально через `FabricLoader` (в `suggests`) |
 | Placeholder API | 2.8.2+, опционально через `FabricLoader` (в `suggests`) |
-| Ok Zoomer | 10.0.0-beta.11+, опционально через `FabricLoader` и безопасную рефлексию (в `suggests`) |
+| Ok Zoomer | 16.0.0+ (10.x также поддерживается), опционально через `FabricLoader` и безопасную рефлексию (в `suggests`) |
 | Resourcify | любая версия (`resourcify: "*"`), опционально через `FabricLoader` (в `suggests`) |
+| Just Enough Items (JEI) | 27.55.0.122+, опционально через `FabricLoader` (`jei: "*"` в `suggests`) |
+| MezzConfig | любая версия (`mezzconfig: "*"`), опционально через `FabricLoader` (в `suggests`) |
+| Fabric Language Kotlin | любая версия (`fabric-language-kotlin: "*"`), опционально через `FabricLoader` (в `suggests`) |
 | Сборка | Gradle Wrapper 9.9.4 + Fabric Loom 1.20.2, JDK 25 |
 | Байткод мода | Java 21 (`options.release = 21`, major 65) |
 | Маппинги | official Mojang (`loom.officialMojangMappings()`) |
@@ -34,7 +37,7 @@
 
 ```
 src/main/java/com/shadowis/shoverlay/   код мода
-  compat/                               интеграции Mod Menu, Sodium, ZakoOpt, ImmediatelyFast, Ok Zoomer, Resourcify и стек оптимизаций
+  compat/                               интеграции Mod Menu, Sodium, ZakoOpt, ImmediatelyFast, Ok Zoomer, Resourcify, JEI, MezzConfig, Fabric Language Kotlin и стек оптимизаций
   mixin/                                клиентский mixin MouseHandler (подсчёт CPS)
 src/main/resources/                     fabric.mod.json, shoverlay.mixins.json, иконка, локализации
 src/test/java/com/shadowis/shoverlay/   JUnit 5-тесты чистой логики
@@ -71,7 +74,7 @@ gradlew.bat test
 ## Версионирование
 
 - Номер версии живёт в одном месте — `mod_version` в `gradle.properties`.
-- Пре-релизы: `0.0.1-pre1`, `0.0.1-pre2`, …; стабильный релиз: `0.0.1`; ветка `0.0.2` — `0.0.2-pre01`, `0.0.2-pre02`, … и затем стабильный `0.0.2`; далее `0.1.0` (новая функция), `1.0.0` (ломающее изменение).
+- Пре-релизы: `0.0.1-pre1`, `0.0.1-pre2`, …; стабильный релиз: `0.0.1`; ветки `0.0.2` и `0.0.3` — соответствующие пре-релизы (`0.0.2-pre01`, …) и стабильные `0.0.2`, `0.0.3`; далее `0.1.0` (новая функция), `1.0.0` (ломающее изменение).
 - Один номер версии нельзя выпускать дважды с разным содержимым: изменился код после сборки — поднимите версию.
 - Каждой версии соответствует тег `v<версия>` (например, `v0.0.1`) и запись в [`CHANGELOG.md`](../CHANGELOG.md).
 
@@ -87,7 +90,7 @@ gradlew.bat test
 - Sodium — только официальный Config API (`sodium:config_api_user`); внутренние классы `net.caffeinemc.mods.sodium.client.*` не использовать. Без Sodium мод работает как обычно.
 - HUD-элементы рисуются через Fabric API, без внутренностей рендера Sodium.
 - Чистая математика (`ShOverlayLayout`, `ShOverlayHudEditorLayout`, `ShOverlayConfigLayout`, `ShOverlayDurabilityMath`, `ShOverlayCpsWindow`, `ShOverlayDirection`, `ShOverlayGridSnap`, `ShOverlayProfile`) и таблица пресетов графики (`ShOverlayGraphicsPreset`) не зависят от Minecraft/Fabric и покрыты тестами. `ShOverlayCpsWindow` хранит метки кликов в скользящем окне 1000 мс; `ShOverlayDirection` переводит yaw Minecraft в 4/8 сторон света; `ShOverlayGridSnap` считает привязку к сетке, выравнивание по центру экрана/краям других виджетов и список направляющих; `ShOverlayProfile` — id и ключи трёх профилей; `ShOverlayHudEditorLayout` и `ShOverlayConfigLayout` — геометрию нижних панелей, кнопок, сетки, боковой панели, строк и прокрутки; `ShOverlayText` — форматирование и сегменты подписей/значений HUD.
-- ZakoOpt и ImmediatelyFast — строго опциональны: в `fabric.mod.json` только `suggests`, наличие через `FabricLoader.isModLoaded`, никаких прямых ссылок на классы ZakoOpt/ImmediatelyFast. Активность оверлея мониторинга ZakoOpt (`F6`) проверяется в `compat/ZakoOptCompat` рефлексией по `zako.opt.bench.MonitorScreen` с кэшированием `Class`/`Field`/`Method` при старте и полной обёрткой `try-catch`; при сбое авто-скрытие отключается без падений. Код ZakoOpt не копируется (LGPL-3.0).
+- ZakoOpt 2.1.12+ и ImmediatelyFast — строго опциональны: в `fabric.mod.json` только `suggests`, наличие через `FabricLoader.isModLoaded`, никаких прямых ссылок на классы ZakoOpt/ImmediatelyFast. Активность оверлея мониторинга ZakoOpt (`F6`) проверяется в `compat/ZakoOptCompat` рефлексией по `zako.opt.bench.MonitorScreen#shown()` (резервно — поле `shown`) с кэшированием `Class`/`Field`/`Method` при старте и полной обёрткой `try-catch`; при сбое авто-скрытие отключается без падений. Код ZakoOpt не копируется (LGPL-3.0).
 - Фон FPS, счётчиков предметов, CPS, Пинга и Координат отделяется от текста/иконок через `GuiGraphics.nextStratum()` для корректной работы с кэшированием HUD ZakoOpt и батчингом ImmediatelyFast; динамические значения (FPS, предметы, CPS, пинг, координаты/направление) вычисляются каждый кадр. Геометрия подложек общая: `ShOverlayLayout.paddingX/paddingY/paddedBounds` (одинаковый отступ со всех сторон, масштабируется вместе с виджетом) и `ShOverlay.backgroundBounds`.
 - Текст HUD форматируется чистой логикой `ShOverlayText` (JUnit 5-тесты `ShOverlayHudTextTest`): строки состоят из сегментов `LABEL`/`VALUE`, метки `FPS`, `CPS`, `Ping`, `XYZ`, `Facing` и разделитель ` | ` рисуются приглушённым серым `#A0A0A0` с альфой выбранного цвета, значения — выбранным цветом виджета. Флаг `compactLabels` (по умолчанию `true`, хранится в каждом профиле) выбирает формат без двоеточия (`FPS 120`, `CPS 12 | 8`, `Ping 24 ms`, `XYZ 120, 64, -340`, `Facing N`); при `false` используется классический формат с `: `. Отрисовка сегментов — `ShOverlay.drawStyledLine` / `drawStyledLines` / `drawCounter`.
 - CPS: чистый `ShOverlayCpsWindow` + рантайм `ShOverlayCpsTracker`; клики передаёт клиентский mixin `mixin/MouseHandlerMixin` (`MouseHandler#onButton`, действие `1` — нажатие) только при `screen == null` и `getOverlay() == null`; при выходе из мира (`player == null || level == null`) окна сбрасываются. Mixin подключается через `shoverlay.mixins.json` и `mixins` в `fabric.mod.json` (`environment: client`), новых обязательных зависимостей не требует.
@@ -95,9 +98,12 @@ gradlew.bat test
 - Магнитная сетка в отдельном редакторе HUD (`ShOverlayHudEditorScreen`): перетаскивание любого виджета (FPS, счётчики, CPS, пинг, координаты) -> пиксельный прямоугольник -> `ShOverlayGridSnap.snap(...)` -> обратно в доли; `Shift` отключает привязку и направляющие; сетка (`gridSnap`, `gridStep` 4/8/16) переключается в разделе «Виджеты» настроек, на нижней панели редактора HUD и на странице Sodium.
 - Экран настроек (`ShOverlayConfigScreen`) — минималистичный двухколоночный: слева разделы «Виджеты», «Внешний вид», «Графика» и «О моде»; справа прокручиваемые строки высотой 24 px (переключатели, выбор значения, ползунки) с обрезкой через scissor; внизу — «Редактировать HUD», переключатель профиля и «Готово». Отдельный `ShOverlayHudEditorScreen` содержит только превью виджетов, сетку, направляющие и нижнюю панель из трёх кнопок.
 - Чистая логика авто-скрытия FPS и проверки минимальных версий (`ZakoOptCompat.shouldHideFps`, `shouldRenderFps`, `satisfiesMinimumVersion`) покрыта `ZakoOptCompatTest`.
-- Ok Zoomer (`ok_zoomer`) — строго опционален: в `fabric.mod.json` только `suggests` (`>=10.0.0-beta.11`), наличие через `FabricLoader.isModLoaded("ok_zoomer")`, без прямых ссылок на классы. `compat/OkZoomerCompat` кэширует рефлексию по `page.langeweile.ok_zoomer.zoom.Zoom#isZooming()` (резервно — статическое поле `zooming`) с полной обёрткой `try-catch`; при сбое/отсутствии API скрытие HUD отключается без падений. Чистая функция `shouldHideHud` и безопасность рефлексии покрыты `OkZoomerCompatTest`. В `ShOverlay.renderHud` при `hideHudOnOkZoomer` и активном зуме весь оверлей ShOverlay не рисуется.
+- Ok Zoomer (`ok_zoomer`) — строго опционален: в `fabric.mod.json` только `suggests` (`>=16.0.0`), наличие через `FabricLoader.isModLoaded("ok_zoomer")`, без прямых ссылок на классы. `compat/OkZoomerCompat` кэширует рефлексию по `page.langeweile.ok_zoomer.zoom.Zoom#isZooming()` (резервно — статическое поле `zooming`) с полной обёрткой `try-catch` и безопасным fallback-поиском класса `Zoom.class` в файлах мода при смене пакета в ветке 16.x; поддерживаются Ok Zoomer 10.x и 16.x. При сбое/отсутствии API скрытие HUD отключается без падений. Чистая функция `shouldHideHud`, минимальная версия и fallback-поиск покрыты `OkZoomerCompatTest`. В `ShOverlay.renderHud` при `hideHudOnOkZoomer` и активном зуме весь оверлей ShOverlay не рисуется.
 - Переключатель языка RU / EN: чистая логика `ru_ru` ↔ `en_us` вынесена в `ShOverlayLanguage` и покрыта `ShOverlayLanguageTest`; применение — только в `ShOverlayLanguageSwitcher` штатным механизмом Minecraft 1.21.11 (`languageManager.setSelected(...)`, `options.languageCode`, `options.save()`, `minecraft.reloadResourcePacks()`), как в ванильном `LanguageSelectScreen`. Никаких самописных сбросов кэшей FerriteCore/ImmediatelyFast/Resourcify и прямых ссылок на их классы нет: Resourcify перехватывает штатную перезагрузку ресурсов Minecraft, поэтому переключатель корректно работает вместе с ним. Переключатель есть в разделе «Графика» и на странице Sodium «ShOverlay: Графика».
-- Полный стек интеграций (`OptimizationStackCompat`) — только `FabricLoader` по id модов: `sodium`, `lithium`, `ferritecore`, `entityculling`, `zakoopt`, `immediatelyfast`, `modmenu`, `placeholder-api`, `ok_zoomer`, `resourcify` (версия `*` — любая). Все они указаны строго в `suggests`; статус «Подключён (версия)» / «Не установлен» выводится в разделе «О моде», список и минимальные версии покрыты `OptimizationStackCompatTest`.
+- Полный стек интеграций (`OptimizationStackCompat`) — только `FabricLoader` по id модов: `sodium`, `lithium`, `ferritecore`, `entityculling`, `zakoopt`, `immediatelyfast`, `modmenu`, `placeholder-api`, `ok_zoomer`, `resourcify`, `jei`, `mezzconfig`, `fabric-language-kotlin` (версия `*` — любая). Все они указаны строго в `suggests`; статус «Подключён (версия)» / «Не установлен» выводится в разделе «О моде», список и минимальные версии покрыты `OptimizationStackCompatTest`.
+- Just Enough Items (`jei`) — строго опционален: `"jei": "*"` в `suggests`, определяется только через `FabricLoader` по id, без жёстких ссылок на классы JEI. `ShOverlay.renderHud` не рисует HUD при открытом экране (`client.screen != null`), поэтому ShOverlay не конфликтует с рецептами и оверлеями JEI.
+- MezzConfig (`mezzconfig`) и Fabric Language Kotlin (`fabric-language-kotlin`) — строго опциональны: `"*"` в `suggests`, определяются только через `FabricLoader` по id, версии логируются при запуске, статус выводится в разделе «О моде».
+- ZakoOpt 2.1.12+ — рефлексия по `zako.opt.bench.MonitorScreen#shown()` (резервное поле `shown`) подтверждена на 2.1.12; авто-скрытие FPS работает при активном оверлее мониторинга F6. Рендер HUD ShOverlay использует `GuiGraphics.nextStratum()` между фоном и текстом для совместимости с кэшированием HUD ZakoOpt 2.1.x.
 - Пресеты графики (`ShOverlayGraphics`, 5 ступеней `MINIMAL`/`LOW`/`MEDIUM`/`HIGH`/`MAX`) меняют только стандартные настройки `Minecraft.getInstance().options` (через публичные `OptionInstance`), сохраняют их (`options.save()`) и перестраивают чанки (`levelRenderer.allChanged()`). Внутренние классы Sodium и закрытые поля Minecraft не используются; облака выключены, V-Sync выключен и лимит 260 FPS во всех пресетах. Табличные значения и JUnit 5-тесты — в `ShOverlayGraphicsPreset` и `ShOverlayGraphicsPresetTest`.
 - Не добавлять новых зависимостей и не менять версии Minecraft/Fabric/Loom/Mod Menu/Sodium без согласования.
 - Форматирование: UTF-8 без BOM, отступ 4 пробела; `build.bat` — CRLF (см. `.gitattributes`).
@@ -119,13 +125,13 @@ gradlew.bat test
 3. Собрать и проверить jar локально (см. выше).
 4. Закоммитить изменения и поставить аннотированный тег:
    ```bat
-   git tag -a v0.0.2 -m "ShOverlay 0.0.2"
+   git tag -a v0.0.3 -m "ShOverlay 0.0.3"
    git push origin master
-   git push origin v0.0.2
+   git push origin v0.0.3
    ```
-5. GitHub Actions `release.yml` сам соберёт проект, проверит совпадение версии с тегом и создаст Release с `shoverlay-<версия>+1.21.11-fabric.jar` и `shoverlay-<версия>+1.21.11-fabric-sources.jar`. Теги с `-pre` помечаются как pre-release; стабильный тег (например, `v0.0.2`) публикуется как обычный релиз. Для стабильного релиза закрепите его как Latest:
+5. GitHub Actions `release.yml` сам соберёт проект, проверит совпадение версии с тегом и создаст Release с `shoverlay-<версия>+1.21.11-fabric.jar` и `shoverlay-<версия>+1.21.11-fabric-sources.jar`. Теги с `-pre` помечаются как pre-release; стабильный тег (например, `v0.0.3`) публикуется как обычный релиз. Для стабильного релиза закрепите его как Latest:
    ```bat
-   gh release edit v0.0.2 --prerelease=false --latest --title "ShOverlay 0.0.2"
+   gh release edit v0.0.3 --prerelease=false --latest --title "ShOverlay 0.0.3"
    ```
 
 Правило имён архивов закреплено в `build.gradle` (через `AbstractArchiveTask.archiveVersion`) и `forAI/RULES.md`: `shoverlay-<mod_version>+<minecraft_version>-fabric.jar` и `shoverlay-<mod_version>+<minecraft_version>-fabric-sources.jar`.

@@ -57,7 +57,7 @@
   "shoverlay.profile.building": "Стройка",
   "shoverlay.profile.minimal": "Минимализм",
   "shoverlay.profile.active": "%s ✓",
-  "shoverlay.about.description": "FPS, CPS, пинг, координаты (XYZ + направление взгляда), счётчики предметов, прочность в описании, профили раскладки HUD (PvP / Строительство / Минимализм), магнитная сетка с направляющими, пять пресетов графики и переключатель языка RU / EN. Клавиша H открывает настройки. Совместим с Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu, Placeholder API, Ok Zoomer и Resourcify.",
+  "shoverlay.about.description": "FPS, CPS, пинг, координаты (XYZ + направление взгляда), счётчики предметов, прочность в описании, профили раскладки HUD (PvP / Строительство / Минимализм), магнитная сетка с направляющими, пять пресетов графики и переключатель языка RU / EN. Клавиша H открывает настройки. Совместим с Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu, Placeholder API, Ok Zoomer, Resourcify, Just Enough Items, MezzConfig и Fabric Language Kotlin.",
   "shoverlay.about.versionLabel": "Версия",
   "shoverlay.about.authorLabel": "Автор",
   "shoverlay.about.integrations": "Статус совместимости",

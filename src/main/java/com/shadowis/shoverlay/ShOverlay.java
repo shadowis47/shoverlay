@@ -33,8 +33,10 @@ import java.util.List;
  * в его описании (подсказке), пять пресетов графики Minecraft («Минимум»,
  * «Низкие», «Средние», «Высокие», «Максимум»), клавиша H (по умолчанию, переназначается
  * в «Управлении») открывает экран настроек, совместимость с Sodium
- * (опционально, настройки также на экране Sodium 0.8.12+), ZakoOpt
- * (кэширование HUD и авто-скрытие FPS при оверлее F6) и ImmediatelyFast.
+ * (опционально, настройки также на экране Sodium 0.8.12+), ZakoOpt 2.1.12+
+ * (кэширование HUD и авто-скрытие FPS при оверлее F6), ImmediatelyFast,
+ * Ok Zoomer 16.0.0+ (скрытие HUD при зуме, с fallback для 10.x), JEI,
+ * MezzConfig и Fabric Language Kotlin.
  */
 public class ShOverlay implements ClientModInitializer {
     public static final String MOD_ID = "shoverlay";
@@ -168,6 +170,12 @@ public class ShOverlay implements ClientModInitializer {
     private static void renderHud(GuiGraphics guiGraphics) {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) {
+            return;
+        }
+
+        // Не рисуем HUD поверх открытых экранов (включая рецепты JEI и другие оверлеи),
+        // без каких-либо прямых ссылок на классы JEI.
+        if (client.screen != null) {
             return;
         }
 

@@ -21,6 +21,9 @@
 
 ## Сделано
 
+- [x] **Стабильный релиз 0.0.3** — интеграции с Just Enough Items, MezzConfig и Fabric Language Kotlin (`suggests`), обновлённая совместимость с Ok Zoomer 16.0.0+ (fallback-поиск класса для 10.x/16.x) и ZakoOpt 2.1.12+, HUD не перекрывает JEI на открытых экранах, архивы по стандарту Modrinth `shoverlay-0.0.3+1.21.11-fabric[-sources].jar` (0.0.3).
+- [x] **Совместимость с JEI, MezzConfig и Fabric Language Kotlin** — проверка через `FabricLoader` по id `jei`, `mezzconfig`, `fabric-language-kotlin`, статус и версия в разделе «О моде» и в логе запуска, `suggests: "*"` для всех трёх (0.0.3).
+- [x] **Обновление интеграций Ok Zoomer 16.x и ZakoOpt 2.1.12+** — безопасный fallback-поиск `Zoom.class` в файлах Ok Zoomer с кэшированием, подтверждённая рефлексия `zako.opt.bench.MonitorScreen#shown()` и минимальные версии в `suggests` (0.0.3).
 - [x] **Стабильный релиз 0.0.2** — закрыта серия `0.0.2-pre*`, архивы именуются по стандарту Modrinth: `shoverlay-0.0.2+1.21.11-fabric.jar` и `shoverlay-0.0.2+1.21.11-fabric-sources.jar` (0.0.2).
 - [x] **Совместимость с Resourcify** — `"resourcify": "*"` строго в `suggests`, версия логируется при запуске, статус «Подключён (версия)» / «Не установлен» в разделе «О моде», переключатель языка RU / EN через штатный `reloadResourcePacks()` корректно работает вместе с Resourcify (0.0.2).
 - [x] **Скрытие HUD при зуме Ok Zoomer** — опция «Скрывать HUD при зуме (Ok Zoomer)» (`hideHudOnOkZoomer`, по умолчанию `true`), безопасная кэшированная рефлексия `OkZoomerCompat` по `Zoom#isZooming()`, статус и `suggests` для `ok_zoomer`, тесты (0.0.2-pre2.4).

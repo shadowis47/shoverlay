@@ -28,6 +28,9 @@ class ZakoOptCompatTest {
         assertTrue(ZakoOptCompat.satisfiesMinimumVersion("2.0.4", "2.0.4"));
         assertTrue(ZakoOptCompat.satisfiesMinimumVersion("2.0.10", "2.0.4"));
         assertTrue(ZakoOptCompat.satisfiesMinimumVersion("2.1.0+mc1.21.11", "2.0.4"));
+        assertTrue(ZakoOptCompat.satisfiesMinimumVersion("2.1.12+1.21.11", ZakoOptCompat.MINIMUM_ZAKOOPT_VERSION));
+        assertTrue(ZakoOptCompat.satisfiesMinimumVersion("2.1.13", ZakoOptCompat.MINIMUM_ZAKOOPT_VERSION));
+        assertFalse(ZakoOptCompat.satisfiesMinimumVersion("2.1.11", ZakoOptCompat.MINIMUM_ZAKOOPT_VERSION));
         assertTrue(ZakoOptCompat.satisfiesMinimumVersion("1.14.5+1.21.11", "1.14.5"));
         assertTrue(ZakoOptCompat.satisfiesMinimumVersion("17.1.0-beta.2", "17.0.1"));
         assertFalse(ZakoOptCompat.satisfiesMinimumVersion("2.0.3", "2.0.4"));

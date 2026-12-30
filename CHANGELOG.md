@@ -1,9 +1,37 @@
 # История изменений
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/).
-Нумерация: пре-релизы `0.0.1-preN`, первый стабильный релиз — `0.0.1`, далее `0.0.2` / `0.1.0` / `1.0.0`.
+Нумерация: пре-релизы `0.0.1-preN`, первый стабильный релиз — `0.0.1`, далее `0.0.2` / `0.0.3` / `0.1.0` / `1.0.0`.
 
 ## [Unreleased]
+
+## [0.0.3] — 2026-12-30
+
+Стабильный релиз с новыми опциональными интеграциями (Just Enough Items, MezzConfig, Fabric Language Kotlin) и обновлённой совместимостью с Ok Zoomer 16.x и ZakoOpt 2.1.x.
+
+### Добавлено
+
+- **Just Enough Items (JEI)** (`jei`, версия `27.55.0.122+`) — статус и версия в разделе «О моде» и в логе запуска, только `FabricLoader` по id без жёстких ссылок на классы JEI; при открытых экранах (включая рецепты и оверлеи JEI) HUD ShOverlay не рисуется, поэтому не конфликтует с JEI. В `suggests` указан `"jei": "*"`.
+- **MezzConfig** (`mezzconfig`, любая версия) — статус и версия в разделе «О моде» и в логе запуска через `FabricLoader`; в `suggests` — `"mezzconfig": "*"`.
+- **Fabric Language Kotlin** (`fabric-language-kotlin`, любая версия) — статус и версия в разделе «О моде» и в логе запуска через `FabricLoader`; в `suggests` — `"fabric-language-kotlin": "*"`.
+- **Fallback-поиск класса Ok Zoomer** — `OkZoomerCompat` дополнительно ищет `Zoom.class` в файлах мода `ok_zoomer` при смене пакета в ветке 16.x; результат кэшируется, все ошибки перехватываются. Работает и на Ok Zoomer 10.x, и на 16.x.
+
+### Изменено
+
+- **Ok Zoomer** — проверенная минимальная версия обновлена до `16.0.0` (поддерживаются 10.x и 16.x), `suggests`: `"ok_zoomer": ">=16.0.0"`.
+- **ZakoOpt** — проверенная минимальная версия обновлена до `2.1.12`, подтверждена совместимость с кэшированием HUD и авто-скрытием FPS при оверлее мониторинга F6 (`zako.opt.bench.MonitorScreen#shown()`/поле `shown`), `suggests`: `"zakoopt": ">=2.1.12"`.
+- **Экран «О моде»** — автоматически показывает все 13 интеграций стека совместимости; локализации `ru_ru.json` и `en_us.json` синхронно обновлены.
+- Документация (`README.md`, `README.en.md`, `docs/*`, `IDEAS.md`, `forAI/RULES.md`) обновлена под релиз `0.0.3`.
+- Версия мода поднята до `0.0.3`.
+
+### Совместимость
+
+- Полный стек опциональных интеграций (`suggests`): Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt 2.1.12+, ImmediatelyFast, Mod Menu, Placeholder API, Ok Zoomer 16.0.0+ (10.x также поддерживается), Resourcify, Just Enough Items, MezzConfig и Fabric Language Kotlin.
+- В `depends` только `fabricloader >=0.17.3`, `minecraft ~1.21.11`, `java >=21` и `fabric-api >=0.135.1+1.21.11`.
+
+### Тесты
+
+- JUnit 5-тесты обновлены: `OptimizationStackCompatTest` проверяет `jei` (`27.55.0.122`, `Just Enough Items`), `mezzconfig` (`MezzConfig`) и `fabric-language-kotlin` (`Fabric Language Kotlin`), `OkZoomerCompatTest` — минимальную версию 16.0.0 и fallback-поиск класса, `ZakoOptCompatTest` — минимальную версию 2.1.12 (всего 84 теста).
 
 ## [0.0.2] — 2026-12-30
 
@@ -336,7 +364,8 @@
 ### Added
 - Визуальная оболочка ShOverlay: имя, иконка и экран-заглушка.
 
-[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.2...HEAD
+[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.3...HEAD
+[0.0.3]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.3
 [0.0.2]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.2
 [0.0.2-pre2.4]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.2-pre2.4
 [0.0.2-pre2.3]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.2-pre2.3

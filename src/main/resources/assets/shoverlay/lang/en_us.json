@@ -57,7 +57,7 @@
   "shoverlay.profile.building": "Building",
   "shoverlay.profile.minimal": "Minimal",
   "shoverlay.profile.active": "%s ✓",
-  "shoverlay.about.description": "FPS, CPS, ping, coordinates (XYZ + facing), item counters, durability in tooltips, HUD layout profiles (PvP / Building / Minimal), grid snapping with alignment guides, five graphics presets and a RU / EN language switch. Press H to open the settings menu. Compatible with Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu, Placeholder API, Ok Zoomer and Resourcify.",
+  "shoverlay.about.description": "FPS, CPS, ping, coordinates (XYZ + facing), item counters, durability in tooltips, HUD layout profiles (PvP / Building / Minimal), grid snapping with alignment guides, five graphics presets and a RU / EN language switch. Press H to open the settings menu. Compatible with Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu, Placeholder API, Ok Zoomer, Resourcify, Just Enough Items, MezzConfig and Fabric Language Kotlin.",
   "shoverlay.about.versionLabel": "Version",
   "shoverlay.about.authorLabel": "Author",
   "shoverlay.about.integrations": "Compatibility status",
