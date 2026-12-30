@@ -5,6 +5,22 @@
 
 ## [Unreleased]
 
+## [0.0.1-pre13] - 2026-12-30
+
+### Added
+- Полная опциональная совместимость с **ZakoOpt 2.0.4+**: класс `compat/ZakoOptCompat.java` определяет наличие `zakoopt` и `immediatelyfast` через `FabricLoader.isModLoaded(...)`, логирует обнаруженные версии при запуске и не содержит жёстких ссылок на классы этих модов.
+- Автоматическое временное скрытие FPS-счётчика ShOverlay при включённом оверлее мониторинга ZakoOpt (`F6`): активность определяется безопасной рефлексией с кэшированием `Class`/`Field`/`Method` при старте и полной защитой `try-catch`. Счётчики предметов продолжают работать.
+- Переключатель «Авто-скрытие FPS при оверлее ZakoOpt» (`autoHideFpsOnZakoOpt`, по умолчанию `true`) на вкладке «FPS» экрана настроек и на странице Sodium.
+- Вкладка «О моде» показывает статус обнаруженных интеграций: Sodium, Mod Menu, ZakoOpt, ImmediatelyFast.
+- В `fabric.mod.json` опциональные моды (`modmenu`, `sodium`, `zakoopt`, `immediatelyfast`) перенесены в `suggests`; в `depends` остались только `fabricloader`, `minecraft`, `java` и `fabric-api >=0.135.1+1.21.11`.
+- Раздел «Совместимость и интеграции» / «Compatibility & Integrations» в `README.md` и `README.en.md` со списком поддерживаемых модов (Sodium, Mod Menu, ZakoOpt, ImmediatelyFast, Placeholder API).
+- JUnit 5-тесты `ZakoOptCompatTest` для чистой логики авто-скрытия FPS, проверки минимальных версий и безопасной рефлексии без ZakoOpt.
+
+### Changed
+- Отрисовка фона FPS-счётчика и счётчиков предметов отделена от текста/иконок через `GuiGraphics.nextStratum()`, чтобы батчинг ImmediatelyFast и кэширование HUD в ZakoOpt не давали артефактов и «заморозки» динамических значений.
+- Версия мода поднята до `0.0.1-pre13`.
+- Обновлена документация (`README.md`, `README.en.md`, `docs/*`, `CHANGELOG.md`, `IDEAS.md`) и правила разработки `forAI/RULES.md`.
+
 ## [0.0.1-pre12] - 2026-12-30
 
 ### Added
@@ -98,7 +114,8 @@
 ### Added
 - Визуальная оболочка ShOverlay: имя, иконка и экран-заглушка.
 
-[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.1-pre12...HEAD
+[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.1-pre13...HEAD
+[0.0.1-pre13]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre13
 [0.0.1-pre12]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre12
 [0.0.1-pre11]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre11
 [0.0.1-pre10]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre10

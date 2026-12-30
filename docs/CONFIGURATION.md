@@ -20,6 +20,7 @@
   "background": false,
   "showLabel": true,
   "durabilityTooltip": true,
+  "autoHideFpsOnZakoOpt": true,
   "color": "WHITE",
   "scalePercent": 100,
   "itemCounters": {
@@ -54,6 +55,7 @@
 | `background` | boolean | `false` | Полупрозрачная тёмная подложка под FPS-счётчиком. |
 | `showLabel` | boolean | `true` | Показывать подпись `FPS: ` перед числом. |
 | `durabilityTooltip` | boolean | `true` | Добавлять строку прочности в описание предмета. |
+| `autoHideFpsOnZakoOpt` | boolean | `true` | Временно скрывать FPS-счётчик ShOverlay, пока включён оверлей мониторинга ZakoOpt (`F6`). Счётчики предметов продолжают работать. |
 | `color` | string | `"WHITE"` | Цвет текста FPS: `WHITE`, `YELLOW`, `GREEN`, `CYAN`, `ORANGE`, `RED`, `PINK`. |
 | `scalePercent` | int | `100` | Размер текста FPS в процентах: 50–200 с шагом 25. |
 | `itemCounters` | object | — | Настройки счётчиков предметов (см. ниже). |
@@ -112,3 +114,13 @@
 - **В игре:** клавиша **H** (по умолчанию) или кнопка настроек ShOverlay в Mod Menu.
 - **Через Sodium:** четыре страницы «ShOverlay», «ShOverlay: Счётчики», «ShOverlay: Подсказки» и «ShOverlay: Графика» (если установлен Sodium 0.8.12+).
 - **Кнопка «Сбросить»** на экране настроек возвращает все поля `shoverlay.json` к значениям по умолчанию и не меняет пресеты графики Minecraft.
+
+## Совместимость и интеграции
+
+- **Sodium 0.8.12+** (проверено на 0.8.15) — четыре страницы настроек через официальный Config API.
+- **Mod Menu 17.0.1+** (проверено на 17.1.0-beta.2) — кнопка открытия экрана настроек из списка модов.
+- **ZakoOpt 2.0.4+** — совместимость с кэшированием HUD и авто-скрытие FPS при оверлее мониторинга (`F6`, поле `autoHideFpsOnZakoOpt`).
+- **ImmediatelyFast 1.14.5+** — совместимость с батчингом текста и иконок HUD.
+- **Placeholder API 2.8.2+** — полная совместимость в клиентских сборках.
+
+В `fabric.mod.json` все перечисленные интеграции (кроме обязательных Fabric Loader, Minecraft, Java и Fabric API) указаны только в `suggests`. Статус обнаруженных интеграций отображается на вкладке «О моде».

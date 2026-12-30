@@ -151,9 +151,19 @@ public class ShOverlayConfigScreen extends Screen {
         int left = mainLeft();
         int right = rightColumnX();
         int colW = columnWidth();
+        int fullWidth = mainRight() - left;
         int row2 = this.height - 28 - CONTROL_HEIGHT;
         int row1 = row2 - CONTROL_HEIGHT - ROW_GAP;
         int row0 = row1 - CONTROL_HEIGHT - ROW_GAP;
+        int autoHideRow = row0 - CONTROL_HEIGHT - ROW_GAP;
+
+        // Верхняя строка: авто-скрытие FPS при оверлее ZakoOpt (F6)
+        this.addRenderableWidget(Button.builder(
+                toggleLabel("shoverlay.config.autoHideFpsOnZakoOpt", this.config.autoHideFpsOnZakoOpt), button -> {
+                    this.config.autoHideFpsOnZakoOpt = !this.config.autoHideFpsOnZakoOpt;
+                    button.setMessage(toggleLabel("shoverlay.config.autoHideFpsOnZakoOpt", this.config.autoHideFpsOnZakoOpt));
+                    this.config.save();
+                }).bounds(left, autoHideRow, fullWidth, CONTROL_HEIGHT).build());
 
         // Строка 0: показывать FPS | цвет
         this.addRenderableWidget(Button.builder(toggleLabel("shoverlay.config.enabled", this.config.enabled), button -> {
@@ -446,19 +456,47 @@ public class ShOverlayConfigScreen extends Screen {
         int centerX = (mainLeft() + mainRight()) / 2;
         int centerY = this.height / 2;
 
-        guiGraphics.drawCenteredString(this.font, Component.literal("ShOverlay"), centerX, centerY - 40, TITLE_COLOR);
+        guiGraphics.drawCenteredString(this.font, Component.literal("ShOverlay"), centerX, centerY - 68, TITLE_COLOR);
         guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.config.credit"),
-                centerX, centerY - 24, MUTED_COLOR);
+                centerX, centerY - 52, MUTED_COLOR);
         guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.config.version", modVersion()),
-                centerX, centerY - 8, TEXT_COLOR);
+                centerX, centerY - 38, TEXT_COLOR);
 
         int maxWidth = Math.max(80, mainRight() - mainLeft() - 16);
         List<FormattedCharSequence> lines = this.font.split(
                 Component.translatable("shoverlay.about.description"), maxWidth);
-        int y = centerY + 14;
+        int y = centerY - 22;
         for (FormattedCharSequence line : lines) {
             guiGraphics.drawCenteredString(this.font, line, centerX, y, MUTED_COLOR);
             y += this.font.lineHeight + 2;
+        }
+
+        y += 4;
+        guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.about.integrations"),
+                centerX, y, TITLE_COLOR);
+        y += this.font.lineHeight + 4;
+        renderIntegrationStatus(guiGraphics, centerX, y, "Sodium", "sodium");
+        y += this.font.lineHeight + 1;
+        renderIntegrationStatus(guiGraphics, centerX, y, "Mod Menu", "modmenu");
+        y += this.font.lineHeight + 1;
+        renderIntegrationStatus(guiGraphics, centerX, y, "ZakoOpt", "zakoopt");
+        y += this.font.lineHeight + 1;
+        renderIntegrationStatus(guiGraphics, centerX, y, "ImmediatelyFast", "immediatelyfast");
+    }
+
+    private void renderIntegrationStatus(GuiGraphics guiGraphics, int centerX, int y, String name, String modId) {
+        String version = FabricLoader.getInstance()
+                .getModContainer(modId)
+                .map(container -> container.getMetadata().getVersion().getFriendlyString())
+                .orElse(null);
+        if (version != null) {
+            guiGraphics.drawCenteredString(this.font,
+                    Component.translatable("shoverlay.about.integration.installed", name, version),
+                    centerX, y, TEXT_COLOR);
+        } else {
+            guiGraphics.drawCenteredString(this.font,
+                    Component.translatable("shoverlay.about.integration.missing", name),
+                    centerX, y, MUTED_COLOR);
         }
     }
 

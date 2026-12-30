@@ -1,6 +1,7 @@
 package com.shadowis.shoverlay;
 
 import com.shadowis.shoverlay.compat.SodiumCompat;
+import com.shadowis.shoverlay.compat.ZakoOptCompat;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -27,7 +28,8 @@ import org.slf4j.LoggerFactory;
  * в его описании (подсказке), пресеты графики Minecraft («Максимальный FPS»,
  * «Среднее», «Ультраграфика»), клавиша H (по умолчанию, переназначается
  * в «Управлении») открывает экран настроек, совместимость с Sodium
- * (опционально, настройки также на экране Sodium 0.8.12+).
+ * (опционально, настройки также на экране Sodium 0.8.12+), ZakoOpt
+ * (кэширование HUD и авто-скрытие FPS при оверлее F6) и ImmediatelyFast.
  */
 public class ShOverlay implements ClientModInitializer {
     public static final String MOD_ID = "shoverlay";
@@ -76,8 +78,9 @@ public class ShOverlay implements ClientModInitializer {
                 .orElse("unknown");
         LOGGER.info("ShOverlay loaded ({}): FPS, item counters, durability tooltip and graphics presets are available.", version);
 
-        // Опциональная совместимость: просто сообщаем в лог, если рядом загружен Sodium
+        // Опциональная совместимость: логируем версии соседних модов и готовим рефлексию ZakoOpt
         SodiumCompat.logStatus(LOGGER);
+        ZakoOptCompat.logStatus(LOGGER);
     }
 
     /** Ширина текста с учётом масштаба. */
@@ -177,6 +180,13 @@ public class ShOverlay implements ClientModInitializer {
             return;
         }
 
+        // Если включён оверлей мониторинга ZakoOpt (F6), временно не рисуем FPS ShOverlay,
+        // чтобы два счётчика не накладывались. Счётчики предметов продолжают работать.
+        boolean zakoOptOverlayActive = config.autoHideFpsOnZakoOpt && ZakoOptCompat.isMonitorOverlayActive();
+        if (ZakoOptCompat.shouldHideFps(config.autoHideFpsOnZakoOpt, zakoOptOverlayActive)) {
+            return;
+        }
+
         String text = config.formatText(client.getFps());
         float scale = config.scale();
 
@@ -202,6 +212,9 @@ public class ShOverlay implements ClientModInitializer {
             int padX = paddingX(scale);
             int padY = paddingY(scale);
             guiGraphics.fill(x - padX, y - padY, x + width + padX, y + height + padY, 0x80000000);
+            // Отдельная страта для подложки: текст рисуется поверх неё и не смешивается
+            // с фоном при батчинге ImmediatelyFast и кэшировании HUD в ZakoOpt.
+            guiGraphics.nextStratum();
         }
 
         if (Math.abs(scale - 1.0f) < 0.001f) {
@@ -231,6 +244,9 @@ public class ShOverlay implements ClientModInitializer {
             int padX = paddingX(scale);
             int padY = paddingY(scale);
             guiGraphics.fill(x - padX, y - padY, x + scaledWidth + padX, y + scaledHeight + padY, 0x80000000);
+            // Подложка в отдельной страте, чтобы иконка и число не давали артефактов
+            // при батчинге ImmediatelyFast и кэшировании HUD в ZakoOpt.
+            guiGraphics.nextStratum();
         }
 
         int iconX = (contentWidth - ICON_SIZE) / 2;

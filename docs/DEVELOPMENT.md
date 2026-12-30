@@ -14,8 +14,10 @@
 | Minecraft | 1.21.11 |
 | Fabric Loader | 0.17.3+ |
 | Fabric API | 0.135.1+1.21.11 |
-| Mod Menu | 17.0.1, только `modCompileOnly` (опционально) |
-| Sodium | 0.8.12+mc1.21.11, только `modCompileOnly` (опционально) |
+| Mod Menu | 17.0.1, только `modCompileOnly` (опционально, в `suggests`) |
+| Sodium | 0.8.12+mc1.21.11, только `modCompileOnly` (опционально, в `suggests`) |
+| ZakoOpt | 2.0.4+, опционально через `FabricLoader` и безопасную рефлексию (в `suggests`) |
+| ImmediatelyFast | 1.14.5+, опционально через `FabricLoader` (в `suggests`) |
 | Сборка | Gradle Wrapper 9.9.4 + Fabric Loom 1.20.2, JDK 25 |
 | Байткод мода | Java 21 (`options.release = 21`, major 65) |
 | Маппинги | official Mojang (`loom.officialMojangMappings()`) |
@@ -26,7 +28,7 @@
 
 ```
 src/main/java/com/shadowis/shoverlay/   код мода
-  compat/                               интеграции Mod Menu и Sodium
+  compat/                               интеграции Mod Menu, Sodium, ZakoOpt и ImmediatelyFast
 src/main/resources/                     fabric.mod.json, иконка, локализации
 src/test/java/com/shadowis/shoverlay/   JUnit 5-тесты чистой логики
 docs/                                   документация для разработчиков и пользователей
@@ -64,7 +66,7 @@ gradlew.bat test
 - Номер версии живёт в одном месте — `mod_version` в `gradle.properties`.
 - Пре-релизы: `0.0.1-pre1`, `0.0.1-pre2`, …; стабильный релиз: `0.0.1`; далее `0.0.2` (багфикс), `0.1.0` (новая функция), `1.0.0` (ломающее изменение).
 - Один номер версии нельзя выпускать дважды с разным содержимым: изменился код после сборки — поднимите версию.
-- Каждой версии соответствует тег `v<версия>` (например, `v0.0.1-pre12`) и запись в [`CHANGELOG.md`](../CHANGELOG.md).
+- Каждой версии соответствует тег `v<версия>` (например, `v0.0.1-pre13`) и запись в [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Правила кода
 
@@ -78,6 +80,9 @@ gradlew.bat test
 - Sodium — только официальный Config API (`sodium:config_api_user`); внутренние классы `net.caffeinemc.mods.sodium.client.*` не использовать. Без Sodium мод работает как обычно.
 - HUD-элементы рисуются через Fabric API, без внутренностей рендера Sodium.
 - Чистая математика (`ShOverlayLayout`, `ShOverlayDurabilityMath`) и таблица пресетов графики (`ShOverlayGraphicsPreset`) не зависят от Minecraft/Fabric и покрыты тестами.
+- ZakoOpt и ImmediatelyFast — строго опциональны: в `fabric.mod.json` только `suggests`, наличие через `FabricLoader.isModLoaded`, никаких прямых ссылок на классы ZakoOpt/ImmediatelyFast. Активность оверлея мониторинга ZakoOpt (`F6`) проверяется в `compat/ZakoOptCompat` рефлексией по `zako.opt.bench.MonitorScreen` с кэшированием `Class`/`Field`/`Method` при старте и полной обёрткой `try-catch`; при сбое авто-скрытие отключается без падений. Код ZakoOpt не копируется (LGPL-3.0).
+- Фон FPS и счётчиков предметов отделяется от текста/иконок через `GuiGraphics.nextStratum()` для корректной работы с кэшированием HUD ZakoOpt и батчингом ImmediatelyFast.
+- Чистая логика авто-скрытия FPS и проверки минимальных версий (`ZakoOptCompat.shouldHideFps`, `shouldRenderFps`, `satisfiesMinimumVersion`) покрыта `ZakoOptCompatTest`.
 - Пресеты графики (`ShOverlayGraphics`) меняют только стандартные настройки `Minecraft.getInstance().options` (через публичные `OptionInstance`), сохраняют их (`options.save()`) и перестраивают чанки (`levelRenderer.allChanged()`). Внутренние классы Sodium и закрытые поля Minecraft не используются; облака выключены во всех пресетах.
 - Не добавлять новых зависимостей и не менять версии Minecraft/Fabric/Loom/Mod Menu/Sodium без согласования.
 - Форматирование: UTF-8 без BOM, отступ 4 пробела; `build.bat` — CRLF (см. `.gitattributes`).
@@ -99,9 +104,9 @@ gradlew.bat test
 3. Собрать и проверить jar локально (см. выше).
 4. Закоммитить изменения и поставить аннотированный тег:
    ```bat
-   git tag -a v0.0.1-pre12 -m "ShOverlay 0.0.1-pre12"
+   git tag -a v0.0.1-pre13 -m "ShOverlay 0.0.1-pre13"
    git push origin master
-   git push origin v0.0.1-pre12
+   git push origin v0.0.1-pre13
    ```
 5. GitHub Actions `release.yml` сам соберёт проект, проверит совпадение версии с тегом и создаст Release с jar и `-sources.jar`. Теги с `-pre` помечаются как pre-release.
 

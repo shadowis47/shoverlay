@@ -17,8 +17,9 @@ import java.util.List;
 /**
  * Настройки ShOverlay, хранятся в config/shoverlay.json.
  * Счётчик FPS (enabled, posX, posY, shadow, background, showLabel, color, scalePercent),
- * счётчики предметов (itemCounters: общий стиль и позиции стрел, тотемов, золотых и зачарованных яблок)
- * и строка прочности в описании предмета (durabilityTooltip).
+ * счётчики предметов (itemCounters: общий стиль и позиции стрел, тотемов, золотых и зачарованных яблок),
+ * строка прочности в описании предмета (durabilityTooltip) и авто-скрытие FPS
+ * при включённом оверлее мониторинга ZakoOpt (autoHideFpsOnZakoOpt).
  * Клавиша открытия экрана настроек хранится в стандартных настройках управления Minecraft (key.shoverlay.open_settings).
  * Если остался старый config/fpsmod.json от FPS Mod, при первом запуске
  * значения FPS переносятся из него в новый файл.
@@ -63,6 +64,9 @@ public final class ShOverlayConfig {
 
     /** Показывать прочность предмета в его описании (подсказке). */
     public boolean durabilityTooltip = true;
+
+    /** Временно скрывать FPS ShOverlay, пока включён оверлей мониторинга ZakoOpt (F6). */
+    public boolean autoHideFpsOnZakoOpt = true;
 
     /** Цвет текста. */
     public ShOverlayColor color = ShOverlayColor.WHITE;
@@ -307,6 +311,7 @@ public final class ShOverlayConfig {
         background = false;
         showLabel = true;
         durabilityTooltip = true;
+        autoHideFpsOnZakoOpt = true;
         color = ShOverlayColor.WHITE;
         scalePercent = 100;
         itemCounters = new ItemCounters();

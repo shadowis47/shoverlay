@@ -135,6 +135,15 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                         () -> ShOverlayConfig.get().showLabel)
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig))
                 .addOption(
+                        builder.createBooleanOption(optionId("auto_hide_fps_on_zakoopt"))
+                                .setName(Component.translatable("shoverlay.option.auto_hide_fps_on_zakoopt"))
+                                .setTooltip(Component.translatable("shoverlay.option.auto_hide_fps_on_zakoopt.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().autoHideFpsOnZakoOpt = value,
+                                        () -> ShOverlayConfig.get().autoHideFpsOnZakoOpt)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
                         builder.createExternalButtonOption(optionId("open_settings"))
                                 .setName(Component.translatable("shoverlay.option.open_settings"))
                                 .setTooltip(Component.translatable("shoverlay.option.open_settings.tooltip"))
