@@ -2,6 +2,8 @@ package com.shadowis.shoverlay;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -113,6 +115,37 @@ public final class ShOverlayConfig {
 
     /** Сохранённые раскладки трёх профилей (null в старом конфиге 0.0.1 — повод для миграции). */
     public Profiles profiles;
+
+    /** Настройки главного меню (TitleScreen). */
+    public MainMenu mainMenu = new MainMenu();
+
+    /** Служебный флаг миграции: в старом shoverlay.json не было блока mainMenu. */
+    private transient boolean mainMenuMissingInFile;
+
+    /** Настройки оформления главного меню. */
+    public static final class MainMenu {
+        public boolean enabled = true;
+        public boolean leftAlignButtons = true;
+        public boolean hideLogo = true;
+        public ShOverlayMainMenuBackground blockBackground = ShOverlayMainMenuBackground.RANDOM;
+
+        public MainMenu copy() {
+            MainMenu copy = new MainMenu();
+            copy.copyFrom(this);
+            return copy;
+        }
+
+        public MainMenu copyFrom(MainMenu other) {
+            if (other == null) {
+                return this;
+            }
+            enabled = other.enabled;
+            leftAlignButtons = other.leftAlignButtons;
+            hideLogo = other.hideLogo;
+            blockBackground = other.blockBackground;
+            return this;
+        }
+    }
 
     /** Настройки счётчиков предметов (отдельные от стиля FPS). */
     public static final class ItemCounters {
@@ -351,6 +384,14 @@ public final class ShOverlayConfig {
         return instance;
     }
 
+    /** Настройки главного меню (всегда не null). */
+    public MainMenu mainMenu() {
+        if (mainMenu == null) {
+            mainMenu = new MainMenu();
+        }
+        return mainMenu;
+    }
+
     /** Настройки счётчиков предметов (всегда не null). */
     public ItemCounters counters() {
         if (itemCounters == null) {
@@ -572,9 +613,12 @@ public final class ShOverlayConfig {
         boolean fileExists = Files.exists(file);
         boolean canOverwrite = true;
         if (fileExists) {
-            ShOverlayConfig cfg = read(file, ShOverlayConfig.class);
+            ShOverlayConfig cfg = readConfig(file);
             if (cfg != null) {
                 boolean migrated = cfg.migrateLegacyProfiles();
+                if (cfg.ensureMainMenuMigrated()) {
+                    migrated = true;
+                }
                 cfg.clamp();
                 if (migrated && canOverwrite) {
                     cfg.save();
@@ -661,7 +705,43 @@ public final class ShOverlayConfig {
             activeProfile = ShOverlayProfile.PVP.id;
             changed = true;
         }
+        if (mainMenu == null) {
+            mainMenu = new MainMenu();
+            changed = true;
+        } else if (mainMenu.blockBackground == null) {
+            mainMenu.blockBackground = ShOverlayMainMenuBackground.RANDOM;
+            changed = true;
+        }
         return changed;
+    }
+
+    /** Добавляет блок mainMenu в старый конфиг (0.0.4 и раньше), где его ещё не было. */
+    boolean ensureMainMenuMigrated() {
+        if (!mainMenuMissingInFile) {
+            return false;
+        }
+        if (mainMenu == null) {
+            mainMenu = new MainMenu();
+        }
+        mainMenuMissingInFile = false;
+        return true;
+    }
+
+    static ShOverlayConfig readConfig(Path path) {
+        try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+            JsonElement element = JsonParser.parseReader(reader);
+            if (element == null || !element.isJsonObject()) {
+                return null;
+            }
+            ShOverlayConfig cfg = GSON.fromJson(element, ShOverlayConfig.class);
+            if (cfg != null) {
+                cfg.mainMenuMissingInFile = !element.getAsJsonObject().has("mainMenu");
+            }
+            return cfg;
+        } catch (Exception e) {
+            ShOverlay.LOGGER.warn("Failed to read {}, using defaults", path, e);
+            return null;
+        }
     }
 
     private void initDefaultProfiles() {
@@ -725,6 +805,7 @@ public final class ShOverlayConfig {
         gridStep = defaults.gridStep;
         activeProfile = defaults.activeProfile;
         profiles = defaults.profiles;
+        mainMenu = defaults.mainMenu().copy();
         clamp();
     }
 
@@ -745,6 +826,11 @@ public final class ShOverlayConfig {
 
         ShOverlayProfile active = ShOverlayProfile.fromId(activeProfile);
         activeProfile = (active == null ? ShOverlayProfile.PVP : active).id;
+
+        MainMenu menu = mainMenu();
+        if (menu.blockBackground == null) {
+            menu.blockBackground = ShOverlayMainMenuBackground.RANDOM;
+        }
 
         if (profiles != null) {
             if (profiles.pvp == null) {

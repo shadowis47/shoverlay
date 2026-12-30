@@ -175,6 +175,23 @@ public class ShOverlayConfigScreen extends Screen {
     private void buildAppearanceRows(List<Row> list) {
         ShOverlayConfig.WidgetStyle style = this.config.hudStyle();
         ShOverlayConfig.ItemCounters counters = this.config.counters();
+        ShOverlayConfig.MainMenu mainMenu = this.config.mainMenu();
+
+        list.add(toggle(tr("shoverlay.option.main_menu_enabled"),
+                () -> mainMenu.enabled, value -> mainMenu.enabled = value));
+        list.add(toggle(tr("shoverlay.option.main_menu_left_align_buttons"),
+                () -> mainMenu.leftAlignButtons, value -> mainMenu.leftAlignButtons = value));
+        list.add(toggle(tr("shoverlay.option.main_menu_hide_logo"),
+                () -> mainMenu.hideLogo, value -> mainMenu.hideLogo = value));
+        list.add(choice(tr("shoverlay.option.main_menu_block_background"),
+                () -> Component.translatable((mainMenu.blockBackground == null
+                        ? ShOverlayMainMenuBackground.RANDOM : mainMenu.blockBackground).translationKey()),
+                () -> {
+                    ShOverlayMainMenuBackground[] values = ShOverlayMainMenuBackground.values();
+                    ShOverlayMainMenuBackground current = mainMenu.blockBackground;
+                    int next = (current == null ? 0 : current.ordinal() + 1) % values.length;
+                    mainMenu.blockBackground = values[next];
+                }));
 
         list.add(toggle(tr("shoverlay.option.compact_labels"),
                 () -> this.config.compactLabels, value -> this.config.compactLabels = value));

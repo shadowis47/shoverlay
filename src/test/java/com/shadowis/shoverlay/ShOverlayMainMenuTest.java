@@ -1,0 +1,379 @@
+package com.shadowis.shoverlay;
+
+import com.google.gson.Gson;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ShOverlayMainMenuTest {
+    private static final Gson GSON = new Gson();
+
+    private static final class TestWidget implements ShOverlayMainMenu.Widget {
+        int x;
+        int y;
+        final int width;
+        final int height;
+
+        TestWidget(int x, int y, int width, int height) {
+            this.x = x;
+            this.y = y;
+            this.width = width;
+            this.height = height;
+        }
+
+        @Override
+        public int getX() {
+            return x;
+        }
+
+        @Override
+        public int getY() {
+            return y;
+        }
+
+        @Override
+        public int getWidth() {
+            return width;
+        }
+
+        @Override
+        public int getHeight() {
+            return height;
+        }
+
+        @Override
+        public void setX(int x) {
+            this.x = x;
+        }
+
+        @Override
+        public void setY(int y) {
+            this.y = y;
+        }
+    }
+
+    @Test
+    void mainMenuDefaultsMatchRequirements() {
+        ShOverlayConfig.MainMenu menu = new ShOverlayConfig().mainMenu();
+        assertNotNull(menu);
+        assertTrue(menu.enabled);
+        assertTrue(menu.leftAlignButtons);
+        assertTrue(menu.hideLogo);
+        assertEquals(ShOverlayMainMenuBackground.RANDOM, menu.blockBackground);
+    }
+
+    @Test
+    void legacyConfigWithoutMainMenuGetsSafeDefaults() {
+        String legacy = "{\"enabled\":false,\"posX\":0.25,\"profiles\":null}";
+        ShOverlayConfig config = GSON.fromJson(legacy, ShOverlayConfig.class);
+        assertNotNull(config);
+        assertFalse(config.enabled);
+        assertEquals(0.25, config.posX, 0.0001);
+        assertNotNull(config.mainMenu());
+        assertTrue(config.mainMenu().enabled);
+        assertTrue(config.mainMenu().leftAlignButtons);
+        assertTrue(config.mainMenu().hideLogo);
+        assertEquals(ShOverlayMainMenuBackground.RANDOM, config.mainMenu().blockBackground);
+    }
+
+    @Test
+    void oldConfigFileMigrationDetectsMissingBlockAndAddsDefaults(@TempDir Path dir) throws IOException {
+        Path file = dir.resolve("shoverlay.json");
+        Files.writeString(file, "{\"enabled\":false,\"posX\":0.25,\"activeProfile\":\"pvp\"}", StandardCharsets.UTF_8);
+
+        ShOverlayConfig config = ShOverlayConfig.readConfig(file);
+        assertNotNull(config);
+        assertTrue(config.ensureMainMenuMigrated());
+        assertFalse(config.ensureMainMenuMigrated());
+        assertNotNull(config.mainMenu());
+        assertTrue(config.mainMenu().enabled);
+        assertTrue(config.mainMenu().leftAlignButtons);
+        assertTrue(config.mainMenu().hideLogo);
+        assertEquals(ShOverlayMainMenuBackground.RANDOM, config.mainMenu().blockBackground);
+        assertFalse(config.enabled);
+        assertEquals(0.25, config.posX, 0.0001);
+
+        Path current = dir.resolve("current.json");
+        Files.writeString(current, GSON.toJson(new ShOverlayConfig()), StandardCharsets.UTF_8);
+        ShOverlayConfig currentConfig = ShOverlayConfig.readConfig(current);
+        assertNotNull(currentConfig);
+        assertFalse(currentConfig.ensureMainMenuMigrated());
+    }
+
+    @Test
+    void nullOrPartialMainMenuIsRepairedByClamp() {
+        ShOverlayConfig nullMenu = GSON.fromJson("{\"mainMenu\":null}", ShOverlayConfig.class);
+        assertNotNull(nullMenu);
+        nullMenu.clamp();
+        assertTrue(nullMenu.mainMenu().enabled);
+        assertEquals(ShOverlayMainMenuBackground.RANDOM, nullMenu.mainMenu().blockBackground);
+
+        ShOverlayConfig partial = GSON.fromJson(
+                "{\"mainMenu\":{\"enabled\":false,\"blockBackground\":null}}", ShOverlayConfig.class);
+        assertNotNull(partial);
+        partial.clamp();
+        assertFalse(partial.mainMenu().enabled);
+        assertTrue(partial.mainMenu().leftAlignButtons);
+        assertTrue(partial.mainMenu().hideLogo);
+        assertEquals(ShOverlayMainMenuBackground.RANDOM, partial.mainMenu().blockBackground);
+    }
+
+    @Test
+    void mainMenuSerializesAndDeserializesRoundTrip() {
+        ShOverlayConfig config = new ShOverlayConfig();
+        config.mainMenu().enabled = false;
+        config.mainMenu().leftAlignButtons = false;
+        config.mainMenu().hideLogo = false;
+        config.mainMenu().blockBackground = ShOverlayMainMenuBackground.END_STONE;
+
+        String json = GSON.toJson(config);
+        assertTrue(json.contains("\"mainMenu\""));
+        assertTrue(json.contains("\"blockBackground\":\"END_STONE\""));
+
+        ShOverlayConfig restored = GSON.fromJson(json, ShOverlayConfig.class);
+        assertNotNull(restored);
+        assertNotNull(restored.mainMenu());
+        assertFalse(restored.mainMenu().enabled);
+        assertFalse(restored.mainMenu().leftAlignButtons);
+        assertFalse(restored.mainMenu().hideLogo);
+        assertEquals(ShOverlayMainMenuBackground.END_STONE, restored.mainMenu().blockBackground);
+
+        for (ShOverlayMainMenuBackground mode : ShOverlayMainMenuBackground.values()) {
+            ShOverlayConfig one = new ShOverlayConfig();
+            one.mainMenu().blockBackground = mode;
+            ShOverlayConfig roundTrip = GSON.fromJson(GSON.toJson(one), ShOverlayConfig.class);
+            assertNotNull(roundTrip);
+            assertEquals(mode, roundTrip.mainMenu().blockBackground);
+        }
+    }
+
+    @Test
+    void mainMenuCopyRestoresDefaultsAndCopiesAllFields() {
+        ShOverlayConfig.MainMenu defaults = new ShOverlayConfig.MainMenu();
+        assertTrue(defaults.enabled);
+        assertTrue(defaults.leftAlignButtons);
+        assertTrue(defaults.hideLogo);
+        assertEquals(ShOverlayMainMenuBackground.RANDOM, defaults.blockBackground);
+
+        ShOverlayConfig.MainMenu custom = new ShOverlayConfig.MainMenu();
+        custom.enabled = false;
+        custom.leftAlignButtons = false;
+        custom.hideLogo = false;
+        custom.blockBackground = ShOverlayMainMenuBackground.NETHERRACK;
+
+        ShOverlayConfig.MainMenu copy = defaults.copy().copyFrom(custom);
+        assertFalse(copy.enabled);
+        assertFalse(copy.leftAlignButtons);
+        assertFalse(copy.hideLogo);
+        assertEquals(ShOverlayMainMenuBackground.NETHERRACK, copy.blockBackground);
+    }
+
+    @Test
+    void allBlockBackgroundModesAreSupportedWithExpectedTextures() {
+        assertEquals(EnumSet.allOf(ShOverlayMainMenuBackground.class),
+                EnumSet.of(ShOverlayMainMenuBackground.RANDOM,
+                        ShOverlayMainMenuBackground.DIRT,
+                        ShOverlayMainMenuBackground.COBBLESTONE,
+                        ShOverlayMainMenuBackground.END_STONE,
+                        ShOverlayMainMenuBackground.NETHERRACK,
+                        ShOverlayMainMenuBackground.VANILLA));
+
+        assertEquals("minecraft:textures/block/dirt.png",
+                ShOverlayMainMenuBackground.DIRT.texturePath());
+        assertEquals("minecraft:textures/block/cobblestone.png",
+                ShOverlayMainMenuBackground.COBBLESTONE.texturePath());
+        assertEquals("minecraft:textures/block/end_stone.png",
+                ShOverlayMainMenuBackground.END_STONE.texturePath());
+        assertEquals("minecraft:textures/block/netherrack.png",
+                ShOverlayMainMenuBackground.NETHERRACK.texturePath());
+        assertFalse(ShOverlayMainMenuBackground.RANDOM.hasBlockTexture());
+        assertFalse(ShOverlayMainMenuBackground.VANILLA.hasBlockTexture());
+        assertTrue(ShOverlayMainMenuBackground.DIRT.hasBlockTexture());
+
+        Set<String> keys = java.util.Arrays.stream(ShOverlayMainMenuBackground.values())
+                .map(ShOverlayMainMenuBackground::translationKey)
+                .collect(java.util.stream.Collectors.toSet());
+        assertEquals(ShOverlayMainMenuBackground.values().length, keys.size());
+        for (ShOverlayMainMenuBackground mode : ShOverlayMainMenuBackground.values()) {
+            assertTrue(mode.translationKey().startsWith("shoverlay.main_menu.block."));
+            assertEquals(mode != ShOverlayMainMenuBackground.VANILLA, ShOverlayMainMenu.replacesPanorama(mode));
+            if (mode != ShOverlayMainMenuBackground.RANDOM && mode != ShOverlayMainMenuBackground.VANILLA) {
+                assertEquals(mode, ShOverlayMainMenu.resolveBackground(mode, null, 0));
+            }
+        }
+        assertFalse(ShOverlayMainMenu.replacesPanorama(ShOverlayMainMenuBackground.VANILLA));
+        assertTrue(ShOverlayMainMenu.replacesPanorama(ShOverlayMainMenuBackground.RANDOM));
+        assertEquals(ShOverlayMainMenuBackground.VANILLA,
+                ShOverlayMainMenu.resolveBackground(ShOverlayMainMenuBackground.VANILLA, null, 0));
+    }
+
+    @Test
+    void randomModePicksBlockPredictablyAndNeverVanilla() {
+        assertEquals(4, ShOverlayMainMenu.randomBlockCount());
+        for (int i = -10; i < 20; i++) {
+            ShOverlayMainMenuBackground block = ShOverlayMainMenu.randomBlock(i);
+            assertTrue(block.hasBlockTexture());
+            assertTrue(block != ShOverlayMainMenuBackground.VANILLA);
+            assertTrue(block != ShOverlayMainMenuBackground.RANDOM);
+        }
+        assertEquals(ShOverlayMainMenu.randomBlock(0), ShOverlayMainMenu.randomBlock(4));
+        assertEquals(ShOverlayMainMenu.randomBlock(0),
+                ShOverlayMainMenu.resolveBackground(ShOverlayMainMenuBackground.RANDOM, null, 0));
+        assertEquals(ShOverlayMainMenuBackground.END_STONE,
+                ShOverlayMainMenu.resolveBackground(ShOverlayMainMenuBackground.RANDOM,
+                        ShOverlayMainMenuBackground.END_STONE, 0));
+        assertEquals(32, ShOverlayMainMenu.TILE_SIZE);
+        assertEquals(0x80000000, ShOverlayMainMenu.BG_OVERLAY_COLOR);
+    }
+
+    @Test
+    void vanillaLayoutIsLeftAlignedVerticallyCenteredAndIdempotent() {
+        int width = 854;
+        int height = 480;
+        int centerX = width / 2;
+        int y0 = height / 4 + 48;
+        TestWidget single = new TestWidget(centerX - 100, y0, 200, 20);
+        TestWidget multi = new TestWidget(centerX - 100, y0 + 24, 200, 20);
+        TestWidget online = new TestWidget(centerX - 100, y0 + 48, 200, 20);
+        TestWidget language = new TestWidget(centerX - 124, y0 + 84, 20, 20);
+        TestWidget options = new TestWidget(centerX - 100, y0 + 84, 98, 20);
+        TestWidget quit = new TestWidget(centerX + 2, y0 + 84, 98, 20);
+        TestWidget accessibility = new TestWidget(centerX + 104, y0 + 84, 20, 20);
+        List<TestWidget> widgets = List.of(single, multi, online, language, options, quit, accessibility);
+
+        ShOverlayMainMenu.layoutLeftAligned(new ArrayList<>(widgets), height);
+
+        assertTrue(single.x >= 24 && single.x <= 32);
+        assertEquals(ShOverlayMainMenu.LEFT_MARGIN, single.x);
+        assertEquals(single.x, multi.x);
+        assertEquals(single.x, online.x);
+        assertEquals(single.x, options.x);
+        assertEquals(130, quit.x);
+        assertEquals(4, language.x);
+        assertEquals(232, accessibility.x);
+
+        int blockHeight = 3 * ShOverlayMainMenu.ROW_SPACING + ShOverlayMainMenu.BUTTON_HEIGHT;
+        int expectedTop = (height - blockHeight) / 2;
+        assertEquals(expectedTop, single.y);
+        assertEquals(expectedTop + 24, multi.y);
+        assertEquals(expectedTop + 48, online.y);
+        assertEquals(expectedTop + 72, language.y);
+        assertEquals(language.y, options.y);
+        assertEquals(language.y, quit.y);
+        assertEquals(language.y, accessibility.y);
+
+        assertNoOverlap(List.of(language, options, quit, accessibility));
+
+        // Повторное применение на следующих кадрах не должно сдвигать кнопки.
+        ShOverlayMainMenu.layoutLeftAligned(new ArrayList<>(widgets), height);
+        assertEquals(ShOverlayMainMenu.LEFT_MARGIN, single.x);
+        assertEquals(130, quit.x);
+        assertEquals(4, language.x);
+        assertEquals(232, accessibility.x);
+        assertEquals(expectedTop, single.y);
+    }
+
+    @Test
+    void modMenuClassicButtonFitsWithoutOverlap() {
+        int width = 854;
+        int height = 480;
+        int centerX = width / 2;
+        int y0 = height / 4 + 48;
+        TestWidget single = new TestWidget(centerX - 100, y0 - 12, 200, 20);
+        TestWidget multi = new TestWidget(centerX - 100, y0 + 12, 200, 20);
+        TestWidget online = new TestWidget(centerX - 100, y0 + 36, 200, 20);
+        TestWidget mods = new TestWidget(centerX - 100, y0 + 60, 200, 20);
+        TestWidget language = new TestWidget(centerX - 124, y0 + 96, 20, 20);
+        TestWidget options = new TestWidget(centerX - 100, y0 + 96, 98, 20);
+        TestWidget quit = new TestWidget(centerX + 2, y0 + 96, 98, 20);
+        TestWidget accessibility = new TestWidget(centerX + 104, y0 + 96, 20, 20);
+        List<TestWidget> widgets = List.of(single, multi, online, mods, language, options, quit, accessibility);
+
+        ShOverlayMainMenu.layoutLeftAligned(new ArrayList<>(widgets), height);
+
+        int blockHeight = 4 * ShOverlayMainMenu.ROW_SPACING + ShOverlayMainMenu.BUTTON_HEIGHT;
+        int expectedTop = (height - blockHeight) / 2;
+        assertEquals(expectedTop, single.y);
+        assertEquals(expectedTop + 24, multi.y);
+        assertEquals(expectedTop + 48, online.y);
+        assertEquals(expectedTop + 72, mods.y);
+        assertEquals(expectedTop + 96, options.y);
+        assertEquals(ShOverlayMainMenu.LEFT_MARGIN, single.x);
+        assertEquals(ShOverlayMainMenu.LEFT_MARGIN, mods.x);
+        assertNoOverlap(List.of(single, multi, online, mods, language, options, quit, accessibility));
+    }
+
+    @Test
+    void modMenuShrinkPairsButtonsWithoutOverlap() {
+        int width = 854;
+        int height = 480;
+        int centerX = width / 2;
+        int y0 = height / 4 + 48;
+        TestWidget single = new TestWidget(centerX - 100, y0, 200, 20);
+        TestWidget multi = new TestWidget(centerX - 100, y0 + 24, 200, 20);
+        TestWidget online = new TestWidget(centerX - 100, y0 + 48, 98, 20);
+        TestWidget mods = new TestWidget(centerX + 2, y0 + 48, 98, 20);
+        TestWidget language = new TestWidget(centerX - 124, y0 + 84, 20, 20);
+        TestWidget options = new TestWidget(centerX - 100, y0 + 84, 98, 20);
+        TestWidget quit = new TestWidget(centerX + 2, y0 + 84, 98, 20);
+        TestWidget accessibility = new TestWidget(centerX + 104, y0 + 84, 20, 20);
+        List<TestWidget> widgets = List.of(single, multi, online, mods, language, options, quit, accessibility);
+
+        ShOverlayMainMenu.layoutLeftAligned(new ArrayList<>(widgets), height);
+
+        assertEquals(ShOverlayMainMenu.LEFT_MARGIN, online.x);
+        assertEquals(ShOverlayMainMenu.LEFT_MARGIN + 98 + 4, mods.x);
+        assertEquals(online.y, mods.y);
+        assertNoOverlap(List.of(single, multi, online, mods, language, options, quit, accessibility));
+    }
+
+    @Test
+    void modMenuIconSitsRightOfOnlineButtonWithoutOverlap() {
+        int width = 854;
+        int height = 480;
+        int centerX = width / 2;
+        int y0 = height / 4 + 48;
+        TestWidget single = new TestWidget(centerX - 100, y0, 200, 20);
+        TestWidget multi = new TestWidget(centerX - 100, y0 + 24, 200, 20);
+        TestWidget online = new TestWidget(centerX - 100, y0 + 48, 200, 20);
+        TestWidget modsIcon = new TestWidget(centerX + 104, y0 + 48, 20, 20);
+        TestWidget language = new TestWidget(centerX - 124, y0 + 84, 20, 20);
+        TestWidget options = new TestWidget(centerX - 100, y0 + 84, 98, 20);
+        TestWidget quit = new TestWidget(centerX + 2, y0 + 84, 98, 20);
+        TestWidget accessibility = new TestWidget(centerX + 104, y0 + 84, 20, 20);
+        List<TestWidget> widgets = List.of(single, multi, online, modsIcon, language, options, quit, accessibility);
+
+        ShOverlayMainMenu.layoutLeftAligned(new ArrayList<>(widgets), height);
+
+        assertEquals(ShOverlayMainMenu.LEFT_MARGIN, online.x);
+        assertEquals(online.x + online.width + 8, modsIcon.x);
+        assertEquals(online.y, modsIcon.y);
+        assertNoOverlap(List.of(single, multi, online, modsIcon, language, options, quit, accessibility));
+    }
+
+    private static void assertNoOverlap(List<? extends TestWidget> widgets) {
+        for (int i = 0; i < widgets.size(); i++) {
+            TestWidget a = widgets.get(i);
+            for (int j = i + 1; j < widgets.size(); j++) {
+                TestWidget b = widgets.get(j);
+                boolean horizontalOverlap = a.x < b.x + b.width && b.x < a.x + a.width;
+                boolean verticalOverlap = a.y < b.y + b.height && b.y < a.y + a.height;
+                assertFalse(horizontalOverlap && verticalOverlap,
+                        "Widgets overlap: " + a + " and " + b);
+            }
+        }
+    }
+}

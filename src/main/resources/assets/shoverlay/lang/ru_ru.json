@@ -172,5 +172,20 @@
   "shoverlay.graphics.preset.max.desc": "Дальность 24, симуляция 16, графика FABULOUS, AO вкл., частицы все, тени вкл., сглаживание биомов 7 (15×15), V-Sync выкл., лимит FPS 260, mipmap 4, облака выкл.",
   "shoverlay.page.graphics": "ShOverlay: Графика",
   "shoverlay.option.graphics_preset": "Пресет графики",
-  "shoverlay.option.graphics_preset.tooltip": "Быстрый выбор одного из 5 пресетов графики Minecraft от минимума до максимума. Облака отключаются во всех пресетах."
+  "shoverlay.option.graphics_preset.tooltip": "Быстрый выбор одного из 5 пресетов графики Minecraft от минимума до максимума. Облака отключаются во всех пресетах.",
+  "shoverlay.page.main_menu": "ShOverlay: Главное меню",
+  "shoverlay.option.main_menu_enabled": "Настройка главного меню",
+  "shoverlay.option.main_menu_enabled.tooltip": "Оформлять главный экран Minecraft (TitleScreen). Если выключено, главное меню остаётся полностью ванильным.",
+  "shoverlay.option.main_menu_left_align_buttons": "Выравнивать кнопки слева",
+  "shoverlay.option.main_menu_left_align_buttons.tooltip": "Сдвигать кнопки главного меню влево с отступом 24–32 px и центрировать блок по вертикали, включая кнопки Mod Menu, языка и специальных возможностей.",
+  "shoverlay.option.main_menu_hide_logo": "Скрыть логотип и сплэш",
+  "shoverlay.option.main_menu_hide_logo.tooltip": "Полностью скрывать логотип MINECRAFT, подзаголовок Edition и жёлтый текст сплэша.",
+  "shoverlay.option.main_menu_block_background": "Фон главного меню",
+  "shoverlay.option.main_menu_block_background.tooltip": "Фон из тайловой текстуры блока 32×32 с затемнением 50%: случайный блок, конкретный блок или ванильная панорама.",
+  "shoverlay.main_menu.block.random": "Случайный блок",
+  "shoverlay.main_menu.block.dirt": "Земля",
+  "shoverlay.main_menu.block.cobblestone": "Булыжник",
+  "shoverlay.main_menu.block.end_stone": "Камень Края",
+  "shoverlay.main_menu.block.netherrack": "Незеррак",
+  "shoverlay.main_menu.block.vanilla": "Ванильная панорама"
 }

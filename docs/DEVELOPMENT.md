@@ -10,7 +10,7 @@
 | Mod ID | `shoverlay` |
 | Java-пакет | `com.shadowis.shoverlay` |
 | Группа Maven | `com.shadowis` |
-| Имя jar | `shoverlay-<mod_version>+1.21.11-fabric.jar` + `shoverlay-<mod_version>+1.21.11-fabric-sources.jar` (стандарт Modrinth; для 0.0.4 — `shoverlay-0.0.4+1.21.11-fabric.jar`) |
+| Имя jar | `shoverlay-<mod_version>+1.21.11-fabric.jar` + `shoverlay-<mod_version>+1.21.11-fabric-sources.jar` (стандарт Modrinth; для 0.0.5 — `shoverlay-0.0.5+1.21.11-fabric.jar`) |
 | Minecraft | 1.21.11 |
 | Fabric Loader | 0.17.3+ |
 | Fabric API | 0.135.1+1.21.11 |
@@ -38,7 +38,7 @@
 ```
 src/main/java/com/shadowis/shoverlay/   код мода
   compat/                               интеграции Mod Menu, Sodium, ZakoOpt, ImmediatelyFast, Ok Zoomer, Resourcify, JEI, MezzConfig, Fabric Language Kotlin и стек оптимизаций
-  mixin/                                клиентский mixin MouseHandler (подсчёт CPS)
+  mixin/                                клиентские mixin'ы: MouseHandler (CPS), TitleScreen/Screen/LogoRenderer/SplashRenderer (главное меню)
 src/main/resources/                     fabric.mod.json, shoverlay.mixins.json, иконка, локализации
 src/test/java/com/shadowis/shoverlay/   JUnit 5-тесты чистой логики
 docs/                                   документация для разработчиков и пользователей
@@ -74,7 +74,7 @@ gradlew.bat test
 ## Версионирование
 
 - Номер версии живёт в одном месте — `mod_version` в `gradle.properties`.
-- Пре-релизы: `0.0.1-pre1`, `0.0.1-pre2`, …; стабильный релиз: `0.0.1`; ветки `0.0.2`, `0.0.3` и `0.0.4` — соответствующие пре-релизы (`0.0.2-pre01`, …) и стабильные `0.0.2`, `0.0.3`, `0.0.4`; далее `0.1.0` (новая функция), `1.0.0` (ломающее изменение).
+- Пре-релизы: `0.0.1-pre1`, `0.0.1-pre2`, …; стабильный релиз: `0.0.1`; ветки `0.0.2`, `0.0.3`, `0.0.4` и `0.0.5` — соответствующие пре-релизы (`0.0.2-pre01`, …) и стабильные `0.0.2`, `0.0.3`, `0.0.4`, `0.0.5`; далее `0.1.0` (новая функция), `1.0.0` (ломающее изменение).
 - Один номер версии нельзя выпускать дважды с разным содержимым: изменился код после сборки — поднимите версию.
 - Каждой версии соответствует тег `v<версия>` (например, `v0.0.1`) и запись в [`CHANGELOG.md`](../CHANGELOG.md).
 
@@ -89,7 +89,7 @@ gradlew.bat test
 - Клавиша настроек — `H` по умолчанию, регистрируется через Fabric API `KeyBindingHelper` и переназначается в «Управлении».
 - Sodium — только официальный Config API (`sodium:config_api_user`); внутренние классы `net.caffeinemc.mods.sodium.client.*` не использовать. Без Sodium мод работает как обычно.
 - HUD-элементы рисуются через Fabric API, без внутренностей рендера Sodium.
-- Чистая математика (`ShOverlayLayout`, `ShOverlayHudEditorLayout`, `ShOverlayConfigLayout`, `ShOverlayDurabilityMath`, `ShOverlayCpsWindow`, `ShOverlayDirection`, `ShOverlayGridSnap`, `ShOverlayProfile`) и таблица пресетов графики (`ShOverlayGraphicsPreset`) не зависят от Minecraft/Fabric и покрыты тестами. `ShOverlayCpsWindow` хранит метки кликов в скользящем окне 1000 мс; `ShOverlayDirection` переводит yaw Minecraft в 4/8 сторон света; `ShOverlayGridSnap` считает привязку к сетке, выравнивание по центру экрана/краям других виджетов и список направляющих; `ShOverlayProfile` — id и ключи трёх профилей; `ShOverlayHudEditorLayout` и `ShOverlayConfigLayout` — геометрию нижних панелей, кнопок, сетки, боковой панели, строк и прокрутки; `ShOverlayText` — форматирование и сегменты подписей/значений HUD.
+- Чистая математика (`ShOverlayLayout`, `ShOverlayHudEditorLayout`, `ShOverlayConfigLayout`, `ShOverlayDurabilityMath`, `ShOverlayCpsWindow`, `ShOverlayDirection`, `ShOverlayGridSnap`, `ShOverlayProfile`, `ShOverlayMainMenu`, `ShOverlayMainMenuBackground`) и таблица пресетов графики (`ShOverlayGraphicsPreset`) не зависят от Minecraft/Fabric и покрыты тестами. `ShOverlayCpsWindow` хранит метки кликов в скользящем окне 1000 мс; `ShOverlayDirection` переводит yaw Minecraft в 4/8 сторон света; `ShOverlayGridSnap` считает привязку к сетке, выравнивание по центру экрана/краям других виджетов и список направляющих; `ShOverlayProfile` — id и ключи трёх профилей; `ShOverlayMainMenuBackground` — режимы фона главного меню и пути текстур блоков; `ShOverlayMainMenu` — выбор случайного блока и идемпотентную геометрию левого выравнивания кнопок с вертикальным центрированием; `ShOverlayHudEditorLayout` и `ShOverlayConfigLayout` — геометрию нижних панелей, кнопок, сетки, боковой панели, строк и прокрутки; `ShOverlayText` — форматирование и сегменты подписей/значений HUD.
 - ZakoOpt 2.1.12+ и ImmediatelyFast — строго опциональны: в `fabric.mod.json` только `suggests`, наличие через `FabricLoader.isModLoaded`, никаких прямых ссылок на классы ZakoOpt/ImmediatelyFast. Активность оверлея мониторинга ZakoOpt (`F6`) проверяется в `compat/ZakoOptCompat` рефлексией по `zako.opt.bench.MonitorScreen#shown()` (резервно — поле `shown`) с кэшированием `Class`/`Field`/`Method` при старте и полной обёрткой `try-catch`; при сбое авто-скрытие отключается без падений. Код ZakoOpt не копируется (LGPL-3.0).
 - Фон FPS, счётчиков предметов, CPS и Координат отделяется от текста/иконок через `GuiGraphics.nextStratum()` для корректной работы с кэшированием HUD ZakoOpt и батчингом ImmediatelyFast; динамические значения (FPS, предметы, CPS, координаты/направление) вычисляются каждый кадр. Геометрия подложек общая: `ShOverlayLayout.paddingX/paddingY/paddedBounds` (одинаковый отступ со всех сторон, масштабируется вместе с виджетом) и `ShOverlay.backgroundBounds`.
 - Текст HUD форматируется чистой логикой `ShOverlayText` (JUnit 5-тесты `ShOverlayHudTextTest`): строки состоят из сегментов `LABEL`/`VALUE`, метки `FPS`, `CPS`, `XYZ`, `Facing` и разделитель ` | ` рисуются приглушённым серым `#A0A0A0` с альфой выбранного цвета, значения — выбранным цветом виджета. Флаг `compactLabels` (по умолчанию `true`, хранится в каждом профиле) выбирает формат без двоеточия (`FPS 120`, `CPS 12 | 8`, `XYZ 120, 64, -340`, `Facing N`); при `false` используется классический формат с `: `. Отрисовка сегментов — `ShOverlay.drawStyledLine` / `drawStyledLines` / `drawCounter`.
@@ -100,6 +100,7 @@ gradlew.bat test
 - Чистая логика авто-скрытия FPS и проверки минимальных версий (`ZakoOptCompat.shouldHideFps`, `shouldRenderFps`, `satisfiesMinimumVersion`) покрыта `ZakoOptCompatTest`.
 - Ok Zoomer (`ok_zoomer`) — строго опционален: в `fabric.mod.json` только `suggests` (`>=16.0.0`), наличие через `FabricLoader.isModLoaded("ok_zoomer")`, без прямых ссылок на классы. `compat/OkZoomerCompat` кэширует рефлексию по `page.langeweile.ok_zoomer.zoom.Zoom#isZooming()` (резервно — статическое поле `zooming`) с полной обёрткой `try-catch` и безопасным fallback-поиском класса `Zoom.class` в файлах мода при смене пакета в ветке 16.x; поддерживаются Ok Zoomer 10.x и 16.x. При сбое/отсутствии API скрытие HUD отключается без падений. Чистая функция `shouldHideHud`, минимальная версия и fallback-поиск покрыты `OkZoomerCompatTest`. В `ShOverlay.renderHud` при `hideHudOnOkZoomer` и активном зуме весь оверлей ShOverlay не рисуется.
 - Переключатель языка RU / EN: чистая логика `ru_ru` ↔ `en_us` вынесена в `ShOverlayLanguage` и покрыта `ShOverlayLanguageTest`; применение — только в `ShOverlayLanguageSwitcher` штатным механизмом Minecraft 1.21.11 (`languageManager.setSelected(...)`, `options.languageCode`, `options.save()`, `minecraft.reloadResourcePacks()`), как в ванильном `LanguageSelectScreen`. Никаких самописных сбросов кэшей FerriteCore/ImmediatelyFast/Resourcify и прямых ссылок на их классы нет: Resourcify перехватывает штатную перезагрузку ресурсов Minecraft, поэтому переключатель корректно работает вместе с ним. Переключатель есть в разделе «Графика» и на странице Sodium «ShOverlay: Графика».
+- Главное меню (`mainMenu`): чистая логика фона и раскладки — в `ShOverlayMainMenuBackground` и `ShOverlayMainMenu` (JUnit 5-тесты `ShOverlayMainMenuTest`), покрытие — `ShOverlayMainMenuTest` и `ShOverlayLangSyncTest`. `TitleScreenMixin` выбирает случайный блок один раз при `init()`, применяет левое выравнивание кнопок (отступ 28 px, вертикальное центрирование, идемпотентно, с учётом кнопок Mod Menu во всех режимах) в `render` и `mouseClicked`, исключая `PlainTextButton`; `ScreenMixin` подменяет `renderPanorama` только для `TitleScreen` при включённой опции и режиме, отличном от `VANILLA`, рисуя тайловую текстуру через штатный `Screen.renderMenuBackgroundTexture` и затемнение `0x80000000`; `LogoRendererMixin` и `SplashRendererMixin` скрывают логотип с подзаголовком Edition и сплэш при `hideLogo`. При `mainMenu.enabled == false` ни один mixin не вмешивается в ванильное главное меню. Старые конфиги без блока `mainMenu` мигрируют автоматически (`ensureMainMenuMigrated`), опции добавлены в раздел «Внешний вид» и на страницу Sodium «ShOverlay: Главное меню».
 - Полный стек интеграций (`OptimizationStackCompat`) — только `FabricLoader` по id модов: `sodium`, `lithium`, `ferritecore`, `entityculling`, `zakoopt`, `immediatelyfast`, `modmenu`, `placeholder-api`, `ok_zoomer`, `resourcify`, `jei`, `mezzconfig`, `fabric-language-kotlin` (версия `*` — любая). Все они указаны строго в `suggests`; статус «Подключён (версия)» / «Не установлен» выводится в разделе «О моде», список и минимальные версии покрыты `OptimizationStackCompatTest`.
 - Just Enough Items (`jei`) — строго опционален: `"jei": "*"` в `suggests`, определяется только через `FabricLoader` по id, без жёстких ссылок на классы JEI. `ShOverlay.renderHud` не рисует HUD при открытом экране (`client.screen != null`), поэтому ShOverlay не конфликтует с рецептами и оверлеями JEI.
 - MezzConfig (`mezzconfig`) и Fabric Language Kotlin (`fabric-language-kotlin`) — строго опциональны: `"*"` в `suggests`, определяются только через `FabricLoader` по id, версии логируются при запуске, статус выводится в разделе «О моде».
@@ -125,13 +126,13 @@ gradlew.bat test
 3. Собрать и проверить jar локально (см. выше).
 4. Закоммитить изменения и поставить аннотированный тег:
    ```bat
-   git tag -a v0.0.4 -m "ShOverlay 0.0.4"
+   git tag -a v0.0.5 -m "ShOverlay 0.0.5"
    git push origin master
-   git push origin v0.0.4
+   git push origin v0.0.5
    ```
-5. GitHub Actions `release.yml` сам соберёт проект, проверит совпадение версии с тегом и создаст Release с `shoverlay-<версия>+1.21.11-fabric.jar` и `shoverlay-<версия>+1.21.11-fabric-sources.jar`. Теги с `-pre` помечаются как pre-release; стабильный тег (например, `v0.0.4`) публикуется как обычный релиз. Для стабильного релиза закрепите его как Latest:
+5. GitHub Actions `release.yml` сам соберёт проект, проверит совпадение версии с тегом и создаст Release с `shoverlay-<версия>+1.21.11-fabric.jar` и `shoverlay-<версия>+1.21.11-fabric-sources.jar`. Теги с `-pre` помечаются как pre-release; стабильный тег (например, `v0.0.5`) публикуется как обычный релиз. Для стабильного релиза закрепите его как Latest:
    ```bat
-   gh release edit v0.0.4 --prerelease=false --latest --title "ShOverlay 0.0.4"
+   gh release edit v0.0.5 --prerelease=false --latest --title "ShOverlay 0.0.5"
    ```
 
 Правило имён архивов закреплено в `build.gradle` (через `AbstractArchiveTask.archiveVersion`) и `forAI/RULES.md`: `shoverlay-<mod_version>+<minecraft_version>-fabric.jar` и `shoverlay-<mod_version>+<minecraft_version>-fabric-sources.jar`.

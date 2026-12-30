@@ -3,7 +3,11 @@
   "package": "com.shadowis.shoverlay.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "MouseHandlerMixin"
+    "LogoRendererMixin",
+    "MouseHandlerMixin",
+    "ScreenMixin",
+    "SplashRendererMixin",
+    "TitleScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1

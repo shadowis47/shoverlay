@@ -12,7 +12,7 @@
 **ShOverlay** is a lightweight client-side HUD mod for **Minecraft 1.21.11** on **Fabric**.
 It shows FPS, CPS, coordinates, item counters and durability tooltips, supports HUD layout profiles and is configurable in-game.
 
-> Current version: **0.0.4** (stable release). Download and browse builds on [Releases](https://github.com/shadowis47/shoverlay/releases).
+> Current version: **0.0.5** (stable release). Download and browse builds on [Releases](https://github.com/shadowis47/shoverlay/releases).
 
 ## Features
 
@@ -28,10 +28,11 @@ It shows FPS, CPS, coordinates, item counters and durability tooltips, supports 
 - **Item counters** — arrows (all types), totems of undying, golden apples and enchanted golden apples: 16×16 icon + count below it. A counter hides at zero; all counters share one style and have individual positions.
 - **Durability tooltips** — "Durability: left / max (%)" line colored by remaining durability: above 50% green, above 25% yellow, otherwise red.
 - **Five Minecraft graphics presets** — from absolute minimum to maximum: "Minimum" (render distance 2, simulation 5, FAST, no AO, shadows, biome blend or mipmaps), "Low" (render distance 6, simulation 5, FAST, 3×3 biome blend, mipmap 1), "Medium" (render distance 12, simulation 8, FANCY, 5×5 biome blend, mipmap 2), "High" (render distance 16, simulation 10, FANCY, 9×9 biome blend, mipmap 3) and "Maximum" (render distance 24, simulation 16, FABULOUS, 15×15 biome blend, mipmap 4). Clouds are disabled, V-Sync is off and the FPS limit is 260 in every preset; only standard Minecraft settings (`options.txt`) are changed, keeping Sodium compatibility.
+- **Optional main menu customization** — the `mainMenu` config block replaces the `TitleScreen` panorama with a tiled 32×32 block texture (`RANDOM`, `DIRT`, `COBBLESTONE`, `END_STONE`, `NETHERRACK`, `VANILLA`) with a 50% dark overlay, fully hides the MINECRAFT logo, Edition subtitle and yellow splash text, and left-aligns all main menu buttons with a 28 px margin and vertical centering. `RANDOM` picks a block once per screen open; with `enabled: false` the main menu stays completely vanilla. Compatible with Mod Menu (all button layouts), ImmediatelyFast and Resourcify.
 - **RU / EN language switch** — quickly switches the game language between Russian (`ru_ru`) and English (`en_us`) in the Graphics section and on Sodium's "ShOverlay: Graphics" page. It uses Minecraft's standard mechanism (`options.languageCode`, `options.save()`, `languageManager.setSelected(...)`, `reloadResourcePacks()`), safe for FerriteCore, ImmediatelyFast and Resourcify.
 - **In-game settings** — press **H** (rebindable in Controls → ShOverlay) to open a minimalist two-column screen: "Widgets", "Appearance", "Graphics" and "About" sections on the left, scrollable setting rows on the right, and "Edit HUD", the profile switcher and "Done" at the bottom.
 - **Mod Menu** — optional full configuration screen integration.
-- **Sodium** — optional integration with five settings pages via the official Sodium Config API (Sodium 0.8.15+), including a "ShOverlay: HUD" page with profiles and the new widgets.
+- **Sodium** — optional integration with six settings pages via the official Sodium Config API (Sodium 0.8.15+), including a "ShOverlay: HUD" page with profiles and the new widgets and a "ShOverlay: Main Menu" page with `TitleScreen` settings.
 - **Optimization and integration stack** — verified compatibility with Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt 2.1.12+, ImmediatelyFast, Mod Menu, Placeholder API, Ok Zoomer 16.0.0+, Resourcify, Just Enough Items 27.55.0.122+, MezzConfig and Fabric Language Kotlin; the status of all thirteen integrations is shown in the About section.
 - **Hide HUD while zooming (Ok Zoomer)** — the `hideHudOnOkZoomer` option (default `true`) hides the entire ShOverlay HUD (FPS, counters, CPS, coordinates) while Ok Zoomer's zoom is active. The zoom state is read through safe cached reflection with a fallback class lookup for Ok Zoomer 10.x and 16.x; without Ok Zoomer the option does nothing.
 - **Just Enough Items (JEI) compatibility** — the ShOverlay HUD is not rendered while any screen is open (including JEI recipe screens and overlays), so it never overlaps JEI; there are no hard references to JEI classes. MezzConfig and Fabric Language Kotlin are detected via `FabricLoader` only.
@@ -66,13 +67,13 @@ All integrations are optional: ShOverlay works normally without them. In `fabric
 
 | Mod | Version | Integration |
 |-----|---------|-------------|
-| **Sodium** | `0.8.15+` | Five built-in settings pages directly in the graphics settings (official Config API), including the "ShOverlay: HUD" page with profiles, CPS, coordinates and grid snap, plus the RU / EN language switch on the "ShOverlay: Graphics" page. |
+| **Sodium** | `0.8.15+` | Six built-in settings pages directly in the graphics settings (official Config API), including the "ShOverlay: HUD" page with profiles, CPS, coordinates and grid snap, the "ShOverlay: Main Menu" page with main menu settings, plus the RU / EN language switch on the "ShOverlay: Graphics" page. |
 | **Lithium** | `0.21.4+` | Full compatibility with game-logic optimizations; ShOverlay uses no internal Lithium classes. |
 | **FerriteCore** | `8.2.0+` | Memory-cache compatibility. Switching RU / EN uses Minecraft's standard resource reload without manually touching FerriteCore caches. |
 | **EntityCulling** | `1.12.3+` | Full compatibility with entity culling; the ShOverlay HUD never interferes with entity rendering. |
 | **ZakoOpt** | `2.1.12+` | Full HUD cache compatibility and automatic hiding of the ShOverlay FPS counter while ZakoOpt's monitoring overlay (`F6`) is enabled. Item counters keep working. |
-| **ImmediatelyFast** | `1.14.5+` | Compatibility with HUD text and icon draw batching; the language switch refreshes fonts and caches through the standard resource reload. |
-| **Mod Menu** | `17.1.0+` | A button to open ShOverlay settings from the mod list. |
+| **ImmediatelyFast** | `1.14.5+` | Compatibility with HUD text and icon draw batching and with main menu background and button rendering; the language switch refreshes fonts and caches through the standard resource reload. |
+| **Mod Menu** | `17.1.0+` | A button to open ShOverlay settings from the mod list; the main menu Mods button is aligned correctly by ShOverlay in every layout (CLASSIC, SHRINK, ICON, REPLACE_REALMS). |
 | **Placeholder API** | `2.8.2+` | Full compatibility in client builds. |
 | **Ok Zoomer** | `16.0.0+` (10.x also works) | Optional hiding of the entire ShOverlay HUD while zooming (`hideHudOnOkZoomer`) via safe cached reflection on `Zoom#isZooming()` (fallback field `zooming`) with a fallback lookup of the `Zoom` class inside the mod files when the package changes in the 16.x branch. |
 | **Resourcify** | `*` (any) | Full compatibility with resource-pack management without restarting the game. The quick RU / EN language switch uses Minecraft's standard resource reload (`reloadResourcePacks()`), so it works correctly together with Resourcify. Resourcify status is shown in the About section. |
@@ -87,7 +88,7 @@ All integrations are optional: ShOverlay works normally without them. In `fabric
 
 ## Installation
 
-1. Download the latest `shoverlay-<version>+1.21.11-fabric.jar` (for example, `shoverlay-0.0.4+1.21.11-fabric.jar`) from [Releases](https://github.com/shadowis47/shoverlay/releases/latest).
+1. Download the latest `shoverlay-<version>+1.21.11-fabric.jar` (for example, `shoverlay-0.0.5+1.21.11-fabric.jar`) from [Releases](https://github.com/shadowis47/shoverlay/releases/latest).
    Files named `shoverlay-<version>+1.21.11-fabric-sources.jar` are sources for developers; do not put them into `mods`.
 2. Install [Fabric Loader](https://fabricmc.net/use/installer/) and [Fabric API](https://modrinth.com/mod/fabric-api) for Minecraft 1.21.11.
 3. Put the mod jar into your instance's `mods` folder.
@@ -99,13 +100,13 @@ All integrations are optional: ShOverlay works normally without them. In `fabric
 - **H** (default) opens the ShOverlay settings screen. Rebind it in Controls → ShOverlay.
 - The left sidebar has **Widgets**, **Appearance**, **Graphics** and **About** sections; the right side shows scrollable setting rows (label on the left, toggle, value choice or slider on the right). The bottom bar has **Edit HUD**, **Profile: PvP / Building / Minimal** and **Done** buttons.
 - The **Widgets** section configures the FPS counter and label, CPS, coordinates, item counters, durability tooltip, ZakoOpt FPS auto-hide, hiding the whole HUD while Ok Zoomer zooms, magnetic grid, grid step and position/profile reset actions.
-- The **Appearance** section configures compact labels (`compactLabels`), color, size (50–200%, step 25), text shadow and background for FPS, the widgets (CPS, coordinates) and item counters.
+- The **Appearance** section configures compact labels (`compactLabels`), color, size (50–200%, step 25), text shadow and background for FPS, the widgets (CPS, coordinates) and item counters, plus the "Main menu customization" block: enable `TitleScreen` customization, left-align buttons, hide logo and splash, and choose the background (`Random block`, `Dirt`, `Cobblestone`, `End Stone`, `Netherrack`, `Vanilla panorama`).
 - The **Edit HUD** button opens a dedicated clean screen with only the game world, live widgets, grid and alignment guides; its bottom bar contains "Grid: ON/OFF", "Reset positions" and "Back". Drag widgets with the mouse; hold **Shift** while dragging to disable snapping.
 - The **Graphics** section applies the five presets "Minimum", "Low", "Medium", "High" and "Maximum" and provides the **RU / EN** language switch. Clouds are disabled in every preset.
 - The **About** section shows the version, compatibility status for Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu, Placeholder API, Ok Zoomer, Resourcify, Just Enough Items, MezzConfig and Fabric Language Kotlin ("Connected (version)" / "Not installed"), and a reset-all button. When ZakoOpt is installed and its monitoring overlay (`F6`) is active, the ShOverlay FPS counter is temporarily hidden; disable this with the "Auto-hide FPS when ZakoOpt overlay is on" toggle in the Widgets section or on the Sodium page. Other HUD widgets keep working.
 - When **Ok Zoomer** is installed, the entire ShOverlay HUD is hidden while zooming ("Hide HUD while zooming (Ok Zoomer)" in the Widgets section, on the Sodium page and via the `hideHudOnOkZoomer` field). Widgets return as soon as the zoom key is released. Ok Zoomer 16.x and 10.x are supported (fallback `Zoom` class lookup when the package changes).
 - While any screen is open (including **JEI** recipe screens and overlays), the ShOverlay HUD is not rendered, so it never overlaps JEI or other screens.
-- ShOverlay settings are stored in `config/shoverlay.json` next to the `mods` folder; visibility, positions and styles are stored separately for each of the three profiles. When upgrading from `0.0.1`, existing FPS and counter settings automatically become the PvP profile, while Building and Minimal receive their default layouts. Old values from `config/fpsmod.json` are also migrated on first launch. Graphics presets are saved to the standard Minecraft `options.txt`.
+- ShOverlay settings are stored in `config/shoverlay.json` next to the `mods` folder; visibility, positions and styles are stored separately for each of the three profiles, and the `mainMenu` block controls the main menu. When upgrading from `0.0.1`, existing FPS and counter settings automatically become the PvP profile, while Building and Minimal receive their default layouts; configs from versions before `0.0.5` get the `mainMenu` block with its default values. Old values from `config/fpsmod.json` are also migrated on first launch. Graphics presets are saved to the standard Minecraft `options.txt`.
 - All config fields and defaults are documented in [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) (in Russian).
 
 ## Building from source

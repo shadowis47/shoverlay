@@ -10,6 +10,7 @@ import com.shadowis.shoverlay.ShOverlayGridSnap;
 import com.shadowis.shoverlay.ShOverlayItemCounter;
 import com.shadowis.shoverlay.ShOverlayLanguage;
 import com.shadowis.shoverlay.ShOverlayLanguageSwitcher;
+import com.shadowis.shoverlay.ShOverlayMainMenuBackground;
 import com.shadowis.shoverlay.ShOverlayProfile;
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPoint;
 import net.caffeinemc.mods.sodium.api.config.structure.ConfigBuilder;
@@ -58,6 +59,7 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
         OptionPageBuilder countersPage = buildCountersPage(builder);
         OptionPageBuilder tooltipsPage = buildTooltipsPage(builder);
         OptionPageBuilder graphicsPage = buildGraphicsPage(builder);
+        OptionPageBuilder mainMenuPage = buildMainMenuPage(builder);
 
         builder.registerOwnModOptions()
                 // Иконка мода лежит в assets/shoverlay/icon.png (тот же файл, что в fabric.mod.json)
@@ -66,7 +68,8 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                 .addPage(hudPage)
                 .addPage(countersPage)
                 .addPage(tooltipsPage)
-                .addPage(graphicsPage);
+                .addPage(graphicsPage)
+                .addPage(mainMenuPage);
     }
 
     private static OptionPageBuilder buildFpsPage(ConfigBuilder builder) {
@@ -464,6 +467,48 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                                 Minecraft.getInstance(), language.code()),
                                         () -> ShOverlayLanguage.Option.fromCode(
                                                 ShOverlayLanguageSwitcher.currentLanguageCode(Minecraft.getInstance())))
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig));
+    }
+
+    private static OptionPageBuilder buildMainMenuPage(ConfigBuilder builder) {
+        return builder.createOptionPage()
+                .setName(Component.translatable("shoverlay.page.main_menu"))
+                .addOption(
+                        builder.createBooleanOption(optionId("main_menu_enabled"))
+                                .setName(Component.translatable("shoverlay.option.main_menu_enabled"))
+                                .setTooltip(Component.translatable("shoverlay.option.main_menu_enabled.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().mainMenu().enabled = value,
+                                        () -> ShOverlayConfig.get().mainMenu().enabled)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("main_menu_left_align_buttons"))
+                                .setName(Component.translatable("shoverlay.option.main_menu_left_align_buttons"))
+                                .setTooltip(Component.translatable("shoverlay.option.main_menu_left_align_buttons.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().mainMenu().leftAlignButtons = value,
+                                        () -> ShOverlayConfig.get().mainMenu().leftAlignButtons)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("main_menu_hide_logo"))
+                                .setName(Component.translatable("shoverlay.option.main_menu_hide_logo"))
+                                .setTooltip(Component.translatable("shoverlay.option.main_menu_hide_logo.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().mainMenu().hideLogo = value,
+                                        () -> ShOverlayConfig.get().mainMenu().hideLogo)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createEnumOption(optionId("main_menu_block_background"), ShOverlayMainMenuBackground.class)
+                                .setName(Component.translatable("shoverlay.option.main_menu_block_background"))
+                                .setTooltip(Component.translatable("shoverlay.option.main_menu_block_background.tooltip"))
+                                .setElementNameProvider(background -> Component.translatable(background.translationKey()))
+                                .setDefaultValue(ShOverlayMainMenuBackground.RANDOM)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().mainMenu().blockBackground = value,
+                                        () -> ShOverlayConfig.get().mainMenu().blockBackground)
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig));
     }
 

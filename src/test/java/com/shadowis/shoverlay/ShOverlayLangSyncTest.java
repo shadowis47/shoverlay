@@ -78,6 +78,39 @@ class ShOverlayLangSyncTest {
     }
 
     @Test
+    void mainMenuTranslationsArePresentInBothLocales() throws IOException {
+        Set<String> ru = keys("ru_ru.json");
+        Set<String> en = keys("en_us.json");
+        String[] required = {
+                "shoverlay.page.main_menu",
+                "shoverlay.option.main_menu_enabled",
+                "shoverlay.option.main_menu_enabled.tooltip",
+                "shoverlay.option.main_menu_left_align_buttons",
+                "shoverlay.option.main_menu_left_align_buttons.tooltip",
+                "shoverlay.option.main_menu_hide_logo",
+                "shoverlay.option.main_menu_hide_logo.tooltip",
+                "shoverlay.option.main_menu_block_background",
+                "shoverlay.option.main_menu_block_background.tooltip",
+                "shoverlay.main_menu.block.random",
+                "shoverlay.main_menu.block.dirt",
+                "shoverlay.main_menu.block.cobblestone",
+                "shoverlay.main_menu.block.end_stone",
+                "shoverlay.main_menu.block.netherrack",
+                "shoverlay.main_menu.block.vanilla"
+        };
+        for (String key : required) {
+            assertTrue(ru.contains(key), "ru_ru.json is missing " + key);
+            assertTrue(en.contains(key), "en_us.json is missing " + key);
+        }
+        String ruText = Files.readString(LANG_DIR.resolve("ru_ru.json"), StandardCharsets.UTF_8);
+        String enText = Files.readString(LANG_DIR.resolve("en_us.json"), StandardCharsets.UTF_8);
+        assertTrue(ruText.contains("Главное меню"));
+        assertTrue(enText.contains("Main menu"));
+        assertTrue(ruText.contains("Ванильная панорама"));
+        assertTrue(enText.contains("Vanilla panorama"));
+    }
+
+    @Test
     void okZoomerTranslationsArePresentAndNonEmptyInBothLocales() throws IOException {
         String[][] keys = {
                 {"shoverlay.option.hide_hud_on_ok_zoomer",
