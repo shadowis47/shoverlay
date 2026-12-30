@@ -25,7 +25,7 @@ body:
     id: fabric-versions
     attributes:
       label: Версии Fabric Loader и Fabric API
-      placeholder: "Fabric Loader 0.20.1, Fabric API 0.141.7+1.21.11"
+      placeholder: "Fabric Loader 0.17.3+, Fabric API 0.135.1+1.21.11"
     validations:
       required: true
   - type: textarea

@@ -1,7 +1,7 @@
 # ShOverlay
 
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.11-62B47A)](https://www.minecraft.net/)
-[![Fabric](https://img.shields.io/badge/Fabric-Loader%200.20.1%2B-DBB69C)](https://fabricmc.net/)
+[![Fabric](https://img.shields.io/badge/Fabric-Loader%200.17.3%2B-DBB69C)](https://fabricmc.net/)
 [![Java](https://img.shields.io/badge/Java-21%2B-orange)](https://adoptium.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/shadowis47/shoverlay?include_prereleases&label=release)](https://github.com/shadowis47/shoverlay/releases)
@@ -28,8 +28,8 @@
 | Компонент | Версия |
 |-----------|--------|
 | Minecraft | 1.21.11 |
-| Fabric Loader | 0.20.1+ |
-| Fabric API | 0.141.7+1.21.11 |
+| Fabric Loader | 0.17.3+ |
+| Fabric API | 0.135.1+1.21.11 |
 | Java | 21+ |
 | Mod Menu (опционально) | 17.0.1+ |
 | Sodium (опционально) | 0.8.12+mc1.21.11 |
@@ -85,6 +85,6 @@ gradlew.bat test
 
 Проект распространяется под лицензией [MIT](LICENSE).
 
-Автор: **Shadowis**.
+Автор: **shadowis47**.
 
 ShOverlay не является официальным модом Minecraft и не связан с Mojang Studios или Microsoft.

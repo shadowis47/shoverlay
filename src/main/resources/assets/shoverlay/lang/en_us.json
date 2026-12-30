@@ -22,7 +22,7 @@
   "shoverlay.config.counterBackground": "Counter background: %s",
   "shoverlay.config.hint": "Drag the counters with the mouse to move them",
   "shoverlay.config.reset": "Reset",
-  "shoverlay.config.credit": "by Shadowis",
+  "shoverlay.config.credit": "by shadowis47",
   "shoverlay.config.version": "Version %s",
   "shoverlay.about.description": "FPS counter and counters for arrows, totems, golden and enchanted apples: visibility, position, color, size, shadow, background and label. Durability in item tooltips. Press H (default, changeable in Controls) to open the settings menu. Compatible with Sodium. Inventory window moving is coming in future versions.",
   "shoverlay.tooltip.previewTitle": "Durability in item tooltip",

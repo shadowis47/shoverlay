@@ -5,15 +5,18 @@
 
 ## [Unreleased]
 
+## [0.0.1-pre11] - 2026-12-30
+
 ### Added
-- Публичная документация: `README.md`, `README.en.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `IDEAS.md`, `docs/DEVELOPMENT.md`, `docs/CONFIGURATION.md`, `docs/FAQ.md`.
-- Шаблоны GitHub Issue (баг-репорт и предложение функции) и шаблон Pull Request.
-- GitHub Actions: сборка и тесты на push/PR, автоматическое создание релизов по тегам `v*`.
+- Совместимость с ранними сборками Fabric для Minecraft 1.21.11: минимальные требования снижены до Fabric Loader 0.17.3+ и Fabric API 0.135.1+1.21.11.
+- Компиляция и тесты проверены против минимальной Fabric API 0.135.1+1.21.11.
 
 ### Changed
-- `gradle/wrapper/gradle-wrapper.jar` теперь хранится в репозитории, поэтому свежий клон собирается через `gradlew.bat` / `build.bat`.
-- `.gitignore` очищен от дублей и исправлен; добавлен `.gitattributes` для нормализации переводов строк.
-- Рабочие материалы `forAI/` убраны из репозитория и остаются локальными.
+- Автор проекта указан как `shadowis47` в метаданных мода, локализациях, лицензии и документации.
+- История Git пересоздана без служебной папки `forAI/` и личных путей.
+- Публичная документация: `README.md`, `README.en.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `IDEAS.md`, `docs/DEVELOPMENT.md`, `docs/CONFIGURATION.md`, `docs/FAQ.md`.
+- Шаблоны GitHub Issue и Pull Request, GitHub Actions для сборки и релизов по тегам `v*`.
+- `gradle/wrapper/gradle-wrapper.jar` хранится в репозитории; `.gitignore` и `.gitattributes` приведены в порядок.
 
 ### Fixed
 - Ссылка на Releases в README вела на несуществующий репозиторий `ShOverlay mod`.
@@ -81,7 +84,8 @@
 ### Added
 - Визуальная оболочка ShOverlay: имя, иконка и экран-заглушка.
 
-[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.1-pre10...HEAD
+[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.1-pre11...HEAD
+[0.0.1-pre11]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre11
 [0.0.1-pre10]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre10
 [0.0.1-pre9]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre9
 [0.0.1-pre8]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre8

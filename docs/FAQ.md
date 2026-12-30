@@ -10,7 +10,7 @@
 Это исходники для разработчиков и IDE. В папку `mods` его класть не нужно.
 
 **Мод не запускается или падает при старте. Что делать?**
-Проверьте версии из [`README.md`](../README.md#требования): Minecraft 1.21.11, Fabric Loader 0.20.1+, Fabric API 0.141.7+, Java 21+. Приложите `latest.log` к баг-репорту.
+Проверьте версии из [`README.md`](../README.md#требования): Minecraft 1.21.11, Fabric Loader 0.17.3+, Fabric API 0.135.1+1.21.11, Java 21+. Приложите `latest.log` к баг-репорту.
 
 **Где хранятся настройки?**
 В `config/shoverlay.json`. Описание всех полей — в [`CONFIGURATION.md`](CONFIGURATION.md). При первом запуске настройки из старого `config/fpsmod.json` переносятся автоматически.

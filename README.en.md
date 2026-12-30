@@ -1,7 +1,7 @@
 # ShOverlay
 
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.11-62B47A)](https://www.minecraft.net/)
-[![Fabric](https://img.shields.io/badge/Fabric-Loader%200.20.1%2B-DBB69C)](https://fabricmc.net/)
+[![Fabric](https://img.shields.io/badge/Fabric-Loader%200.17.3%2B-DBB69C)](https://fabricmc.net/)
 [![Java](https://img.shields.io/badge/Java-21%2B-orange)](https://adoptium.net/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/shadowis47/shoverlay?include_prereleases&label=release)](https://github.com/shadowis47/shoverlay/releases)
@@ -26,8 +26,8 @@ It shows an FPS counter, item counters and durability tooltips, and is configura
 | Component | Version |
 |-----------|---------|
 | Minecraft | 1.21.11 |
-| Fabric Loader | 0.20.1+ |
-| Fabric API | 0.141.7+1.21.11 |
+| Fabric Loader | 0.17.3+ |
+| Fabric API | 0.135.1+1.21.11 |
 | Java | 21+ |
 | Mod Menu (optional) | 17.0.1+ |
 | Sodium (optional) | 0.8.12+mc1.21.11 |
@@ -81,6 +81,6 @@ See [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md) for project layout, versioning 
 
 Licensed under the [MIT License](LICENSE).
 
-Author: **Shadowis**.
+Author: **shadowis47**.
 
 ShOverlay is not an official Minecraft mod and is not affiliated with Mojang Studios or Microsoft.

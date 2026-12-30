@@ -6,14 +6,14 @@
 
 | Параметр | Значение |
 |----------|----------|
-| Название | **ShOverlay** (автор **Shadowis**) |
+| Название | **ShOverlay** (автор **shadowis47**) |
 | Mod ID | `shoverlay` |
 | Java-пакет | `com.shadowis.shoverlay` |
 | Группа Maven | `com.shadowis` |
 | Имя jar | `shoverlay-<версия>.jar` + `shoverlay-<версия>-sources.jar` |
 | Minecraft | 1.21.11 |
-| Fabric Loader | 0.20.1+ |
-| Fabric API | 0.141.7+1.21.11 |
+| Fabric Loader | 0.17.3+ |
+| Fabric API | 0.135.1+1.21.11 |
 | Mod Menu | 17.0.1, только `modCompileOnly` (опционально) |
 | Sodium | 0.8.12+mc1.21.11, только `modCompileOnly` (опционально) |
 | Сборка | Gradle Wrapper 9.9.4 + Fabric Loom 1.20.2, JDK 25 |

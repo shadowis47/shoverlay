@@ -22,7 +22,7 @@
   "shoverlay.config.counterBackground": "Фон счётчиков: %s",
   "shoverlay.config.hint": "Перетаскивайте счётчики мышью, чтобы менять их позицию",
   "shoverlay.config.reset": "Сбросить",
-  "shoverlay.config.credit": "от Shadowis",
+  "shoverlay.config.credit": "от shadowis47",
   "shoverlay.config.version": "Версия %s",
   "shoverlay.about.description": "FPS-счётчик и счётчики стрел, тотемов, золотых и зачарованных яблок: показ, позиция, цвет, размер, тень, фон и подпись. Прочность предмета в его описании. Клавиша H (по умолчанию, меняется в управлении) открывает меню настроек. Совместим с Sodium. Перемещение окон инвентаря появится в следующих версиях.",
   "shoverlay.tooltip.previewTitle": "Прочность в описании предмета",
