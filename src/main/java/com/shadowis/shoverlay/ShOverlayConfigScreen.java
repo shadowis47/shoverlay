@@ -19,7 +19,8 @@ import java.util.List;
  * Слева — вкладки: «FPS», «Счётчики», «Подсказки», «Графика» и «О моде».
  * Справа — превью FPS и счётчиков предметов (перетаскиваются мышью) и настройки внизу,
  * на вкладке «Подсказки» — пример строки прочности в описании предмета и её переключатель,
- * на вкладке «Графика» — текущие значения Minecraft и кнопки трёх пресетов графики.
+ * на вкладке «Графика» — текущие значения Minecraft, переключатель языка RU / EN
+ * и кнопки пяти пресетов графики от минимума до максимума.
  */
 public class ShOverlayConfigScreen extends Screen {
     private static final int PREVIEW_FPS = 120;
@@ -280,9 +281,6 @@ public class ShOverlayConfigScreen extends Screen {
     private void initGraphicsControls() {
         int left = mainLeft();
         int fullWidth = mainRight() - left;
-        int gap = 6;
-        int colW = (fullWidth - gap * 2) / 3;
-        int buttonsY = graphicsButtonsY();
 
         // Быстрый переключатель языка игры RU / EN штатным механизмом Minecraft
         this.addRenderableWidget(Button.builder(languageSwitchLabel(), button -> {
@@ -290,23 +288,67 @@ public class ShOverlayConfigScreen extends Screen {
             this.rebuildWidgets();
         }).bounds(left, graphicsLanguageY(), fullWidth, CONTROL_HEIGHT).build());
 
+        int columns = graphicsPresetColumns();
+        int gap = graphicsRowGap();
+        int colW = (fullWidth - gap * (columns - 1)) / columns;
+        int buttonsY = graphicsButtonsY();
         ShOverlayGraphicsPreset[] presets = ShOverlayGraphicsPreset.values();
         for (int i = 0; i < presets.length; i++) {
             ShOverlayGraphicsPreset preset = presets[i];
-            int x = left + i * (colW + gap);
+            int row = i / columns;
+            int col = i % columns;
+            int countInRow = Math.min(columns, presets.length - row * columns);
+            int rowWidth = countInRow * colW + gap * (countInRow - 1);
+            int rowStartX = left + (fullWidth - rowWidth) / 2;
+            int x = rowStartX + col * (colW + gap);
+            int y = buttonsY + row * (CONTROL_HEIGHT + gap);
             this.addRenderableWidget(Button.builder(
                     Component.translatable(preset.translationKey()), button -> {
                         ShOverlayGraphics.apply(this.minecraft, preset);
-                    }).bounds(x, buttonsY, colW, CONTROL_HEIGHT).build());
+                    }).bounds(x, y, colW, CONTROL_HEIGHT).build());
         }
     }
 
+    private boolean compactGraphicsLayout() {
+        return this.height < 200;
+    }
+
+    private int graphicsTitleY() {
+        return compactGraphicsLayout() ? 8 : 16;
+    }
+
+    private int graphicsInfoLineY(int index) {
+        return compactGraphicsLayout() ? 18 + index * 10 : 32 + index * 12;
+    }
+
+    private int graphicsCloudsNoteY() {
+        return compactGraphicsLayout() ? 58 : 82;
+    }
+
     private int graphicsLanguageY() {
-        return 94;
+        return compactGraphicsLayout() ? 68 : 94;
     }
 
     private int graphicsButtonsY() {
-        return Math.max(122, this.height / 2 - 20);
+        return Math.max(graphicsLanguageY() + CONTROL_HEIGHT + 4, this.height / 2 - 44);
+    }
+
+    private static int graphicsPresetColumns() {
+        return 3;
+    }
+
+    private static int graphicsRowGap() {
+        return 4;
+    }
+
+    private int graphicsPresetRows() {
+        int columns = graphicsPresetColumns();
+        return (ShOverlayGraphicsPreset.values().length + columns - 1) / columns;
+    }
+
+    private int graphicsDescriptionY() {
+        return graphicsButtonsY()
+                + graphicsPresetRows() * (CONTROL_HEIGHT + graphicsRowGap()) + 4;
     }
 
     private Component languageSwitchLabel() {
@@ -523,7 +565,7 @@ public class ShOverlayConfigScreen extends Screen {
         int centerX = (left + right) / 2;
 
         guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.graphics.current.title"),
-                centerX, 16, TITLE_COLOR);
+                centerX, graphicsTitleY(), TITLE_COLOR);
 
         Component graphicsName = Component.translatable(options.graphicsPreset().get().getKey());
         Component cloudsName = options.cloudStatus().get().caption();
@@ -535,37 +577,34 @@ public class ShOverlayConfigScreen extends Screen {
         guiGraphics.drawCenteredString(this.font, Component.translatable(
                 "shoverlay.graphics.current.distances",
                 options.renderDistance().get(), options.simulationDistance().get()),
-                centerX, 32, TEXT_COLOR);
+                centerX, graphicsInfoLineY(0), TEXT_COLOR);
         guiGraphics.drawCenteredString(this.font, Component.translatable(
                 "shoverlay.graphics.current.graphics", graphicsName, cloudsName),
-                centerX, 44, TEXT_COLOR);
+                centerX, graphicsInfoLineY(1), TEXT_COLOR);
         guiGraphics.drawCenteredString(this.font, Component.translatable(
                 "shoverlay.graphics.current.performance",
                 onOff(options.enableVsync().get()), framerate, options.mipmapLevels().get()),
-                centerX, 56, TEXT_COLOR);
+                centerX, graphicsInfoLineY(2), TEXT_COLOR);
         guiGraphics.drawCenteredString(this.font, Component.translatable(
                 "shoverlay.graphics.current.world",
                 biomeBlendSize, biomeBlendSize, onOff(options.ambientOcclusion().get()),
                 onOff(options.entityShadows().get())),
-                centerX, 68, TEXT_COLOR);
+                centerX, graphicsInfoLineY(3), TEXT_COLOR);
         guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.graphics.cloudsOffNote"),
-                centerX, 82, TITLE_COLOR);
+                centerX, graphicsCloudsNoteY(), TITLE_COLOR);
 
-        int gap = 6;
         int fullWidth = right - left;
-        int colW = (fullWidth - gap * 2) / 3;
-        int buttonsY = graphicsButtonsY();
-        ShOverlayGraphicsPreset[] presets = ShOverlayGraphicsPreset.values();
-        for (int i = 0; i < presets.length; i++) {
-            int colX = left + i * (colW + gap);
-            int colCenter = colX + colW / 2;
-            List<FormattedCharSequence> lines = this.font.split(
-                    Component.translatable(presets[i].descriptionKey()), colW);
-            int y = buttonsY + CONTROL_HEIGHT + 6;
-            for (FormattedCharSequence line : lines) {
-                guiGraphics.drawCenteredString(this.font, line, colCenter, y, MUTED_COLOR);
-                y += this.font.lineHeight + 1;
+        ShOverlayGraphicsPreset currentPreset = ShOverlayGraphics.currentPreset(this.minecraft);
+        List<FormattedCharSequence> lines = this.font.split(
+                Component.translatable(currentPreset.descriptionKey()), fullWidth);
+        int y = graphicsDescriptionY();
+        int maxY = this.height - (this.height > 220 ? 24 : 6);
+        for (FormattedCharSequence line : lines) {
+            if (y + this.font.lineHeight > maxY) {
+                break;
             }
+            guiGraphics.drawCenteredString(this.font, line, centerX, y, MUTED_COLOR);
+            y += this.font.lineHeight + 1;
         }
 
         if (this.height > 220) {

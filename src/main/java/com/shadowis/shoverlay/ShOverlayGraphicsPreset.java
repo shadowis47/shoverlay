@@ -1,19 +1,24 @@
 package com.shadowis.shoverlay;
 
 /**
- * Пресеты графики ShOverlay: таблица значений без зависимостей от Minecraft/Fabric,
- * чтобы её можно было проверить обычными JUnit-тестами.
+ * Пресеты графики ShOverlay: пять ступеней от абсолютного минимума до максимума.
+ * Таблица значений без зависимостей от Minecraft/Fabric, чтобы её можно было проверить
+ * обычными JUnit-тестами.
  * <p>
  * Применение к настройкам игры находится в {@link ShOverlayGraphics}.
  * Облака отключены во всех пресетах.
  */
 public enum ShOverlayGraphicsPreset {
-    MAX_FPS("max_fps", 6, 5, GraphicsMode.FAST, false, ParticleMode.MINIMAL, false, 0,
+    MINIMAL("minimal", 2, 5, GraphicsMode.FAST, false, ParticleMode.MINIMAL, false, 0,
             Boolean.FALSE, 260, 0),
-    BALANCED("balanced", 12, 8, GraphicsMode.FANCY, true, ParticleMode.DECREASED, true, 2,
-            null, null, 2),
-    ULTRA("ultra", 20, 12, GraphicsMode.FABULOUS, true, ParticleMode.ALL, true, 7,
-            null, null, 4);
+    LOW("low", 6, 5, GraphicsMode.FAST, false, ParticleMode.MINIMAL, false, 1,
+            Boolean.FALSE, 260, 1),
+    MEDIUM("medium", 12, 8, GraphicsMode.FANCY, true, ParticleMode.DECREASED, true, 2,
+            Boolean.FALSE, 260, 2),
+    HIGH("high", 16, 10, GraphicsMode.FANCY, true, ParticleMode.ALL, true, 4,
+            Boolean.FALSE, 260, 3),
+    MAX("max", 24, 16, GraphicsMode.FABULOUS, true, ParticleMode.ALL, true, 7,
+            Boolean.FALSE, 260, 4);
 
     /** Уровень графики Minecraft (в 1.21.11 — GraphicsPreset). */
     public enum GraphicsMode {
@@ -99,7 +104,7 @@ public enum ShOverlayGraphicsPreset {
         return biomeBlendRadius;
     }
 
-    /** Размер области сглаживания биомов: радиус 2 -> 5×5, радиус 7 -> 15×15. */
+    /** Размер области сглаживания биомов: радиус 1 -> 3×3, радиус 7 -> 15×15. */
     public int biomeBlendSize() {
         return biomeBlendRadius * 2 + 1;
     }

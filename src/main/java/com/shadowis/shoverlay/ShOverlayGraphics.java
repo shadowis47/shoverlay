@@ -79,15 +79,14 @@ public final class ShOverlayGraphics {
                 }
             }
             int renderDistance = options.renderDistance().get();
-            if (renderDistance <= ShOverlayGraphicsPreset.MAX_FPS.renderDistance()) {
-                return ShOverlayGraphicsPreset.MAX_FPS;
+            for (ShOverlayGraphicsPreset preset : ShOverlayGraphicsPreset.values()) {
+                if (renderDistance <= preset.renderDistance()) {
+                    return preset;
+                }
             }
-            if (renderDistance <= ShOverlayGraphicsPreset.BALANCED.renderDistance()) {
-                return ShOverlayGraphicsPreset.BALANCED;
-            }
-            return ShOverlayGraphicsPreset.ULTRA;
+            return ShOverlayGraphicsPreset.MAX;
         }
-        return ShOverlayGraphicsPreset.BALANCED;
+        return ShOverlayGraphicsPreset.MEDIUM;
     }
 
     private static boolean matches(Options options, ShOverlayGraphicsPreset preset) {
@@ -98,7 +97,9 @@ public final class ShOverlayGraphics {
                 && options.particles().get() == toParticleStatus(preset.particles())
                 && options.entityShadows().get() == preset.entityShadows()
                 && options.biomeBlendRadius().get() == preset.biomeBlendRadius()
-                && options.mipmapLevels().get() == preset.mipmapLevels();
+                && options.mipmapLevels().get() == preset.mipmapLevels()
+                && (preset.enableVsync() == null || options.enableVsync().get() == preset.enableVsync())
+                && (preset.framerateLimit() == null || options.framerateLimit().get() == preset.framerateLimit());
     }
 
     private static GraphicsPreset toGraphicsPreset(ShOverlayGraphicsPreset.GraphicsMode mode) {

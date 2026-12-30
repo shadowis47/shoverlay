@@ -3,7 +3,7 @@
   "id": "shoverlay",
   "version": "${version}",
   "name": "ShOverlay",
-  "description": "Client-side HUD overlay: customizable FPS counter, item counters (arrows, totems, golden apples), durability in item tooltips, Minecraft graphics presets (Maximum FPS, Balanced, Ultra, clouds off everywhere) and a safe RU/EN language switch. Includes an in-game settings screen and optional compatibility with Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu and Placeholder API.",
+  "description": "Client-side HUD overlay: customizable FPS counter, item counters (arrows, totems, golden apples), durability in item tooltips, five Minecraft graphics presets (Minimum, Low, Medium, High, Maximum, clouds off everywhere) and a safe RU/EN language switch. Includes an in-game settings screen and optional compatibility with Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu and Placeholder API.",
   "authors": [
     "shadowis47"
   ],

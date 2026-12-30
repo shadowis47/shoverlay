@@ -5,6 +5,24 @@
 
 ## [Unreleased]
 
+## [0.0.1-pre15] - 2026-12-30
+
+### Changed
+- Старые три пресета графики (`MAX_FPS`, `BALANCED`, `ULTRA`) заменены на пять ступеней от абсолютного минимума до максимума:
+  - **Минимум (`MINIMAL`)**: дальность 2, симуляция 5, FAST, AO выкл., частицы MINIMAL, тени выкл., сглаживание биомов 0 (1×1), mipmap 0.
+  - **Низкие (`LOW`)**: дальность 6, симуляция 5, FAST, AO выкл., частицы MINIMAL, тени выкл., сглаживание биомов 1 (3×3), mipmap 1.
+  - **Средние (`MEDIUM`)**: дальность 12, симуляция 8, FANCY, AO вкл., частицы DECREASED, тени вкл., сглаживание биомов 2 (5×5), mipmap 2.
+  - **Высокие (`HIGH`)**: дальность 16, симуляция 10, FANCY, AO вкл., частицы ALL, тени вкл., сглаживание биомов 4 (9×9), mipmap 3.
+  - **Максимум (`MAX`)**: дальность 24, симуляция 16, FABULOUS, AO вкл., частицы ALL, тени вкл., сглаживание биомов 7 (15×15), mipmap 4.
+- Во всех пяти пресетах облака строго отключены (`cloudStatus = OFF`), V-Sync выключен, лимит 260 FPS; применяются только стандартные настройки Minecraft (`options.save()` и перестройка чанков).
+- Вкладка «Графика» и страница Sodium «ShOverlay: Графика» обновлены под выбор 5 пресетов; кнопки на экране настроек расположены сеткой 3+2 без наложений на переключатель языка даже на небольших окнах.
+- Локализации `en_us.json` и `ru_ru.json` синхронно обновлены: старые ключи трёх пресетов удалены, добавлены ключи пяти новых пресетов и описаний.
+- Обновлены `README.md`, `README.en.md`, `docs/*`, `IDEAS.md`, `forAI/RULES.md` и описание мода в `fabric.mod.json`.
+- Версия мода поднята до `0.0.1-pre15`.
+
+### Tests
+- `ShOverlayGraphicsPresetTest` обновлён под все 5 пресетов: точные табличные значения, порядок ступеней, отключённые облака/V-Sync/лимит 260 FPS и уникальные ключи переводов.
+
 ## [0.0.1-pre14] - 2026-12-30
 
 ### Added
@@ -130,7 +148,8 @@
 ### Added
 - Визуальная оболочка ShOverlay: имя, иконка и экран-заглушка.
 
-[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.1-pre14...HEAD
+[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.1-pre15...HEAD
+[0.0.1-pre15]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre15
 [0.0.1-pre14]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre14
 [0.0.1-pre13]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre13
 [0.0.1-pre12]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre12

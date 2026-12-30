@@ -273,7 +273,7 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                         .append(Component.literal(" "))
                                         .append(Component.translatable(preset.descriptionKey())))
                                 .setElementNameProvider(preset -> Component.translatable(preset.translationKey()))
-                                .setDefaultValue(ShOverlayGraphicsPreset.MAX_FPS)
+                                .setDefaultValue(ShOverlayGraphicsPreset.MEDIUM)
                                 .setBinding(
                                         value -> ShOverlayGraphics.apply(Minecraft.getInstance(), value),
                                         () -> ShOverlayGraphics.currentPreset(Minecraft.getInstance()))
