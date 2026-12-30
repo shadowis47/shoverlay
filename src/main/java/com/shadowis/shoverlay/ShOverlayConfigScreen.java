@@ -1,6 +1,5 @@
 package com.shadowis.shoverlay;
 
-import com.mojang.blaze3d.platform.InputConstants;
 import com.shadowis.shoverlay.compat.OptimizationStackCompat;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Options;
@@ -8,22 +7,17 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import org.lwjgl.glfw.GLFW;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Экран настроек ShOverlay (открывается через Mod Menu или кнопкой «Настройки ShOverlay»
  * на экране настроек Sodium).
- * Слева — вкладки: «FPS», «Счётчики», «Подсказки», «Графика» и «О моде».
- * Справа — превью FPS и счётчиков предметов (перетаскиваются мышью) и настройки внизу,
- * на вкладке «Подсказки» — пример строки прочности в описании предмета и её переключатель,
- * на вкладке «Графика» — текущие значения Minecraft, переключатель языка RU / EN
- * и кнопки пяти пресетов графики от минимума до максимума.
+ * Слева — вкладки: «FPS», «Счётчики», «HUD», «Подсказки», «Графика» и «О моде».
+ * Справа — превью виджетов и настройки; перетаскивание виджетов вынесено на отдельный
+ * чистый экран ShOverlayHudEditorScreen (кнопка «Редактировать HUD»).
  */
 public class ShOverlayConfigScreen extends Screen {
     private static final int PREVIEW_FPS = 120;
@@ -38,8 +32,6 @@ public class ShOverlayConfigScreen extends Screen {
     private static final int HOVER_PADDING_X = 4;
     private static final int HOVER_PADDING_Y = 2;
     private static final int THREE_GAP = 4;
-    private static final double ALIGN_THRESHOLD = 4.0;
-    private static final int GUIDE_COLOR = 0xCC7DD3FC;
     private static final int PREVIEW_CPS_LEFT = 12;
     private static final int PREVIEW_CPS_RIGHT = 8;
     private static final int PREVIEW_PING = 24;
@@ -70,20 +62,10 @@ public class ShOverlayConfigScreen extends Screen {
         }
     }
 
-    private enum DragKind {
-        NONE, FPS, COUNTER, CPS, PING, COORDINATES
-    }
-
     private final Screen parent;
     private final ShOverlayConfig config;
 
     private Tab activeTab = Tab.FPS;
-
-    private DragKind dragKind = DragKind.NONE;
-    private ShOverlayItemCounter draggingCounter;
-    private List<ShOverlayGridSnap.Guide> guides = List.of();
-    private double grabOffsetX; // mouseX - центр индикатора в момент захвата
-    private double grabOffsetY; // mouseY - верх индикатора в момент захвата
 
     public ShOverlayConfigScreen(Screen parent) {
         super(Component.translatable("shoverlay.config.title"));
@@ -122,10 +104,6 @@ public class ShOverlayConfigScreen extends Screen {
         return TAB_TOP + tab.ordinal() * (CONTROL_HEIGHT + TAB_GAP);
     }
 
-    private boolean isPreviewDragging() {
-        return this.dragKind != DragKind.NONE;
-    }
-
     private boolean showHudPreview() {
         return this.activeTab == Tab.FPS || this.activeTab == Tab.COUNTERS || this.activeTab == Tab.HUD;
     }
@@ -136,6 +114,14 @@ public class ShOverlayConfigScreen extends Screen {
 
     @Override
     protected void init() {
+        // Кнопка «Редактировать HUD» открывает отдельный чистый экран расстановки виджетов
+        this.addRenderableWidget(Button.builder(Component.translatable("shoverlay.config.editHud"), button -> {
+            this.config.save();
+            if (this.minecraft != null) {
+                this.minecraft.setScreen(new ShOverlayHudEditorScreen(this));
+            }
+        }).bounds(SIDEBAR_X, this.height - 28 - 2 * (CONTROL_HEIGHT + 5), SIDEBAR_WIDTH, CONTROL_HEIGHT).build());
+
         // Кнопка «Готово» внизу боковой панели — видна на всех вкладках
         this.addRenderableWidget(Button.builder(Component.translatable("gui.done"), button -> this.onClose())
                 .bounds(SIDEBAR_X, this.height - 28, SIDEBAR_WIDTH, CONTROL_HEIGHT).build());
@@ -148,9 +134,6 @@ public class ShOverlayConfigScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.translatable("shoverlay.config.reset"), button -> {
             this.config.resetToDefaults();
             this.config.save();
-            this.dragKind = DragKind.NONE;
-            this.draggingCounter = null;
-            this.guides = List.of();
             this.rebuildWidgets();
         }).bounds(SIDEBAR_X, this.height - 28 - CONTROL_HEIGHT - 5, SIDEBAR_WIDTH, CONTROL_HEIGHT).build());
 
@@ -182,9 +165,6 @@ public class ShOverlayConfigScreen extends Screen {
             int x = left + i * (colW + THREE_GAP);
             this.addRenderableWidget(Button.builder(profileButtonLabel(profile), button -> {
                 this.config.switchProfile(profile);
-                this.dragKind = DragKind.NONE;
-                this.draggingCounter = null;
-                this.guides = List.of();
                 this.rebuildWidgets();
             }).bounds(x, topProfileY, colW, CONTROL_HEIGHT).build());
         }
@@ -288,14 +268,10 @@ public class ShOverlayConfigScreen extends Screen {
         // Ряд 0 (низ): выровнять/сбросить позиции | сбросить текущий профиль
         this.addRenderableWidget(Button.builder(Component.translatable("shoverlay.config.resetPositions"), button -> {
             this.config.resetHudPositions();
-            this.guides = List.of();
             this.rebuildWidgets();
         }).bounds(left, bottomRow, colW * 2 + THREE_GAP, CONTROL_HEIGHT).build());
         this.addRenderableWidget(Button.builder(Component.translatable("shoverlay.config.resetProfile"), button -> {
             this.config.resetActiveProfile();
-            this.dragKind = DragKind.NONE;
-            this.draggingCounter = null;
-            this.guides = List.of();
             this.rebuildWidgets();
         }).bounds(left + 2 * (colW + THREE_GAP), bottomRow, colW, CONTROL_HEIGHT).build());
     }
@@ -536,9 +512,6 @@ public class ShOverlayConfigScreen extends Screen {
             return;
         }
         this.activeTab = tab;
-        this.dragKind = DragKind.NONE;
-        this.draggingCounter = null;
-        this.guides = List.of();
         this.rebuildWidgets();
     }
 
@@ -616,18 +589,7 @@ public class ShOverlayConfigScreen extends Screen {
         return styledMetrics(coordinatesPreviewLines(), this.config.hudStyle(), coordinates.posX, coordinates.posY);
     }
 
-    private int[] metricsFor(DragKind kind, ShOverlayItemCounter counter) {
-        return switch (kind) {
-            case FPS -> fpsMetrics();
-            case COUNTER -> counterMetrics(counter);
-            case CPS -> cpsMetrics();
-            case PING -> pingMetrics();
-            case COORDINATES -> coordinatesMetrics();
-            case NONE -> new int[]{0, 0, 0, 0, 0, 0};
-        };
-    }
-
-    private boolean isOverPreview(double mouseX, double mouseY, int[] m) {
+    private static boolean isOverPreview(double mouseX, double mouseY, int[] m) {
         return mouseX >= m[0] - m[4] && mouseX <= m[0] + m[2] + m[4]
                 && mouseY >= m[1] - m[5] && mouseY <= m[1] + m[3] + m[5];
     }
@@ -648,21 +610,6 @@ public class ShOverlayConfigScreen extends Screen {
 
         // Кнопки и переключатели рисуем поверх превью, чтобы они оставались читаемыми
         super.render(guiGraphics, mouseX, mouseY, partialTick);
-
-        if (showHudPreview() && isPreviewDragging() && !this.guides.isEmpty()) {
-            renderGuides(guiGraphics);
-        }
-    }
-
-    private void renderGuides(GuiGraphics guiGraphics) {
-        for (ShOverlayGridSnap.Guide guide : this.guides) {
-            int pos = (int) Math.round(guide.position());
-            if (guide.vertical()) {
-                guiGraphics.fill(pos, 0, pos + 1, this.height, GUIDE_COLOR);
-            } else {
-                guiGraphics.fill(0, pos, this.width, pos + 1, GUIDE_COLOR);
-            }
-        }
     }
 
     private void renderSidebar(GuiGraphics guiGraphics, int mouseX, int mouseY) {
@@ -710,8 +657,8 @@ public class ShOverlayConfigScreen extends Screen {
     private void renderHudPreview(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         // Превью FPS
         int[] fm = fpsMetrics();
-        if (this.dragKind == DragKind.FPS || isOverPreview(mouseX, mouseY, fm)) {
-            drawPreviewOutline(guiGraphics, fm, this.dragKind == DragKind.FPS);
+        if (isOverPreview(mouseX, mouseY, fm)) {
+            drawPreviewOutline(guiGraphics, fm, false);
         }
         int fpsColor = this.config.color.argb;
         if (!this.config.enabled) {
@@ -724,9 +671,8 @@ public class ShOverlayConfigScreen extends Screen {
         ShOverlayConfig.ItemCounters style = counters();
         for (ShOverlayItemCounter counter : ShOverlayItemCounter.values()) {
             int[] m = counterMetrics(counter);
-            boolean activeDrag = this.dragKind == DragKind.COUNTER && this.draggingCounter == counter;
-            if (activeDrag || isOverPreview(mouseX, mouseY, m)) {
-                drawPreviewOutline(guiGraphics, m, activeDrag);
+            if (isOverPreview(mouseX, mouseY, m)) {
+                drawPreviewOutline(guiGraphics, m, false);
             }
             int color = style.color.argb;
             if (!this.config.isCounterEnabled(counter)) {
@@ -738,19 +684,18 @@ public class ShOverlayConfigScreen extends Screen {
 
         // Превью CPS, Пинга и Координат в едином стиле
         ShOverlayConfig.WidgetStyle hudStyle = this.config.hudStyle();
-        renderStyledPreview(guiGraphics, mouseX, mouseY, DragKind.CPS, cpsMetrics(),
+        renderStyledPreview(guiGraphics, mouseX, mouseY, cpsMetrics(),
                 cpsPreviewLines(), hudStyle, this.config.cps().enabled);
-        renderStyledPreview(guiGraphics, mouseX, mouseY, DragKind.PING, pingMetrics(),
+        renderStyledPreview(guiGraphics, mouseX, mouseY, pingMetrics(),
                 pingPreviewLines(), hudStyle, this.config.ping().enabled);
-        renderStyledPreview(guiGraphics, mouseX, mouseY, DragKind.COORDINATES, coordinatesMetrics(),
+        renderStyledPreview(guiGraphics, mouseX, mouseY, coordinatesMetrics(),
                 coordinatesPreviewLines(), hudStyle, this.config.coordinates().enabled);
     }
 
-    private void renderStyledPreview(GuiGraphics guiGraphics, int mouseX, int mouseY, DragKind kind, int[] m,
+    private void renderStyledPreview(GuiGraphics guiGraphics, int mouseX, int mouseY, int[] m,
                                      List<String> lines, ShOverlayConfig.WidgetStyle style, boolean enabled) {
-        boolean activeDrag = this.dragKind == kind;
-        if (activeDrag || isOverPreview(mouseX, mouseY, m)) {
-            drawPreviewOutline(guiGraphics, m, activeDrag);
+        if (isOverPreview(mouseX, mouseY, m)) {
+            drawPreviewOutline(guiGraphics, m, false);
         }
         int color = style.color.argb;
         if (!enabled) {
@@ -898,165 +843,6 @@ public class ShOverlayConfigScreen extends Screen {
             guiGraphics.drawCenteredString(this.font, line, centerX, hintY, MUTED_COLOR);
             hintY += this.font.lineHeight + 2;
         }
-    }
-
-    @Override
-    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 0) {
-            for (Tab tab : Tab.values()) {
-                if (isOverTab(event.x(), event.y(), tab)) {
-                    selectTab(tab);
-                    return true;
-                }
-            }
-        }
-
-        // Сначала кнопки и переключатели, чтобы перетащенный на них счётчик не перехватывал клики
-        if (super.mouseClicked(event, doubleClick)) {
-            return true;
-        }
-
-        if (event.button() == 0 && showHudPreview()) {
-            // Новые виджеты рисуются поверх счётчиков, проверяем их первыми (с последнего нарисованного)
-            int[] m = coordinatesMetrics();
-            if (isOverPreview(event.x(), event.y(), m)) {
-                startDrag(DragKind.COORDINATES, null, event.x(), event.y(), m);
-                return true;
-            }
-            m = pingMetrics();
-            if (isOverPreview(event.x(), event.y(), m)) {
-                startDrag(DragKind.PING, null, event.x(), event.y(), m);
-                return true;
-            }
-            m = cpsMetrics();
-            if (isOverPreview(event.x(), event.y(), m)) {
-                startDrag(DragKind.CPS, null, event.x(), event.y(), m);
-                return true;
-            }
-
-            // Счётчики предметов рисуются поверх FPS, поэтому проверяем их первыми (с последнего)
-            ShOverlayItemCounter[] counters = ShOverlayItemCounter.values();
-            for (int i = counters.length - 1; i >= 0; i--) {
-                ShOverlayItemCounter counter = counters[i];
-                m = counterMetrics(counter);
-                if (isOverPreview(event.x(), event.y(), m)) {
-                    startDrag(DragKind.COUNTER, counter, event.x(), event.y(), m);
-                    return true;
-                }
-            }
-
-            m = fpsMetrics();
-            if (isOverPreview(event.x(), event.y(), m)) {
-                startDrag(DragKind.FPS, null, event.x(), event.y(), m);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private void startDrag(DragKind kind, ShOverlayItemCounter counter, double mouseX, double mouseY, int[] metrics) {
-        this.dragKind = kind;
-        this.draggingCounter = counter;
-        this.guides = List.of();
-        this.grabOffsetX = mouseX - (metrics[0] + metrics[2] / 2.0);
-        this.grabOffsetY = mouseY - metrics[1];
-    }
-
-    private List<ShOverlayGridSnap.Rect> otherWidgetRects(DragKind draggedKind, ShOverlayItemCounter draggedCounter) {
-        List<ShOverlayGridSnap.Rect> rects = new ArrayList<>();
-        if (!(draggedKind == DragKind.FPS)) {
-            addRect(rects, fpsMetrics());
-        }
-        for (ShOverlayItemCounter counter : ShOverlayItemCounter.values()) {
-            if (draggedKind == DragKind.COUNTER && draggedCounter == counter) {
-                continue;
-            }
-            addRect(rects, counterMetrics(counter));
-        }
-        if (draggedKind != DragKind.CPS) {
-            addRect(rects, cpsMetrics());
-        }
-        if (draggedKind != DragKind.PING) {
-            addRect(rects, pingMetrics());
-        }
-        if (draggedKind != DragKind.COORDINATES) {
-            addRect(rects, coordinatesMetrics());
-        }
-        return rects;
-    }
-
-    private static void addRect(List<ShOverlayGridSnap.Rect> rects, int[] m) {
-        rects.add(new ShOverlayGridSnap.Rect(m[0], m[1], m[2], m[3]));
-    }
-
-    private boolean isShiftDown() {
-        if (this.minecraft == null) {
-            return false;
-        }
-        return InputConstants.isKeyDown(this.minecraft.getWindow(), GLFW.GLFW_KEY_LEFT_SHIFT)
-                || InputConstants.isKeyDown(this.minecraft.getWindow(), GLFW.GLFW_KEY_RIGHT_SHIFT);
-    }
-
-    @Override
-    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        if (this.dragKind != DragKind.NONE) {
-            int[] current = metricsFor(this.dragKind, this.draggingCounter);
-            double widthPx = current[2];
-            double heightPx = current[3];
-            double rawX = event.x() - this.grabOffsetX - widthPx / 2.0;
-            double rawY = event.y() - this.grabOffsetY;
-
-            boolean snapEnabled = this.config.gridSnap && !isShiftDown();
-            double threshold = Math.max(ALIGN_THRESHOLD, this.config.gridStep / 2.0);
-            List<ShOverlayGridSnap.Rect> others = otherWidgetRects(this.dragKind, this.draggingCounter);
-            ShOverlayGridSnap.Result snapped = ShOverlayGridSnap.snap(
-                    rawX, rawY, widthPx, heightPx, this.width, this.height,
-                    this.config.gridStep, snapEnabled, others, threshold);
-            this.guides = snapped.guides();
-
-            double posX = (snapped.x() + widthPx / 2.0) / this.width;
-            double posY = snapped.y() / this.height;
-            switch (this.dragKind) {
-                case FPS -> {
-                    this.config.posX = posX;
-                    this.config.posY = posY;
-                }
-                case COUNTER -> {
-                    this.config.setCounterPosX(this.draggingCounter, posX);
-                    this.config.setCounterPosY(this.draggingCounter, posY);
-                }
-                case CPS -> {
-                    this.config.cps().posX = posX;
-                    this.config.cps().posY = posY;
-                }
-                case PING -> {
-                    this.config.ping().posX = posX;
-                    this.config.ping().posY = posY;
-                }
-                case COORDINATES -> {
-                    this.config.coordinates().posX = posX;
-                    this.config.coordinates().posY = posY;
-                }
-                default -> {
-                }
-            }
-            this.config.clamp();
-            return true;
-        }
-        return super.mouseDragged(event, dragX, dragY);
-    }
-
-    @Override
-    public boolean mouseReleased(MouseButtonEvent event) {
-        if (event.button() == 0 && isPreviewDragging()) {
-            this.dragKind = DragKind.NONE;
-            this.draggingCounter = null;
-            this.guides = List.of();
-            this.config.clamp();
-            this.config.save();
-            return true;
-        }
-        return super.mouseReleased(event);
     }
 
     @Override
