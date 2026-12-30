@@ -1,0 +1,94 @@
+# История изменений
+
+Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/).
+Нумерация: пре-релизы `0.0.1-preN`, первый стабильный релиз — `0.0.1`, далее `0.0.2` / `0.1.0` / `1.0.0`.
+
+## [Unreleased]
+
+### Added
+- Публичная документация: `README.md`, `README.en.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `IDEAS.md`, `docs/DEVELOPMENT.md`, `docs/CONFIGURATION.md`, `docs/FAQ.md`.
+- Шаблоны GitHub Issue (баг-репорт и предложение функции) и шаблон Pull Request.
+- GitHub Actions: сборка и тесты на push/PR, автоматическое создание релизов по тегам `v*`.
+
+### Changed
+- `gradle/wrapper/gradle-wrapper.jar` теперь хранится в репозитории, поэтому свежий клон собирается через `gradlew.bat` / `build.bat`.
+- `.gitignore` очищен от дублей и исправлен; добавлен `.gitattributes` для нормализации переводов строк.
+- Рабочие материалы `forAI/` убраны из репозитория и остаются локальными.
+
+### Fixed
+- Ссылка на Releases в README вела на несуществующий репозиторий `ShOverlay mod`.
+
+## [0.0.1-pre10] - 2026-12-30
+
+### Added
+- JUnit 5-тесты чистой логики HUD (`ShOverlayLayout`) и расчёта прочности (`ShOverlayDurabilityMath`).
+- Лицензия MIT, метаданные релиза и зависимость `fabric-api >=0.141.7`.
+
+### Changed
+- Версия хранится в одном месте — `mod_version` в `gradle.properties`; `build.bat` и экран «О моде» берут её оттуда.
+- `build.bat` без личных путей, с автопоиском JDK 25 и печатью путей к собранным jar.
+
+## [0.0.1-pre9] - 2026-12-30
+
+### Added
+- Пакет `com.shadowis.shoverlay` (группа Maven `com.shadowis`) вместо `com.example.shoverlay`.
+- Атомарная запись `config/shoverlay.json` (временный файл + переименование).
+- Битый или пустой конфиг сохраняется как `shoverlay.json.broken-<время>` и не затирается молча.
+
+## [0.0.1-pre8] - 2026-12-30
+
+### Added
+- Прочность предмета в описании (подсказке): «Прочность: осталось / максимум (%)» с цветом по остатку (>50% зелёный, >25% жёлтый, иначе красный).
+- Настройка `durabilityTooltip` (по умолчанию включена), вкладка «Подсказки» и третья страница Sodium «ShOverlay: Подсказки».
+
+## [0.0.1-pre7] - 2026-12-30
+
+### Added
+- Клавиша **H** (по умолчанию, переназначается в «Управлении» → ShOverlay) открывает экран настроек в игре.
+
+## [0.0.1-pre6] - 2026-12-30
+
+### Added
+- Счётчики предметов на HUD: стрелы (все виды), тотемы бессмертия, золотые и зачарованные золотые яблоки.
+- Иконка 16×16 + количество под ней, скрытие при нуле, общий стиль и отдельные позиции, перетаскивание мышью.
+- Блок `itemCounters` в конфиге, вкладка «Счётчики» и вторая страница Sodium «ShOverlay: Счётчики».
+
+## [0.0.1-pre5] - 2026-12-30
+
+### Added
+- Возвращены настройки из FPS Mod 1.1.0: цвет, размер, тень, фон и подпись FPS; они доступны в экране настроек и на странице Sodium.
+
+### Changed
+- `posY` по умолчанию — `0.0` (верх экрана).
+
+## [0.0.1-pre4] - 2026-12-30
+
+### Added
+- Настройки ShOverlay на экране настроек Sodium через официальный Sodium 0.8 Config API (entrypoint `sodium:config_api_user`).
+
+## [0.0.1-pre3] - 2026-12-30
+
+### Added
+- Опциональная совместимость с Sodium: `recommends.sodium`, определение мода и запись версии в лог (`compat/SodiumCompat.java`).
+
+## [0.0.1-pre2] - 2026-12-30
+
+### Added
+- FPS-счётчик на HUD, конфиг `config/shoverlay.json` и экран настроек с вкладками «FPS» (вкл/выкл, перетаскивание, сброс) и «О моде».
+
+## [0.0.1-pre1] - 2026-12-30
+
+### Added
+- Визуальная оболочка ShOverlay: имя, иконка и экран-заглушка.
+
+[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.1-pre10...HEAD
+[0.0.1-pre10]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre10
+[0.0.1-pre9]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre9
+[0.0.1-pre8]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre8
+[0.0.1-pre7]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre7
+[0.0.1-pre6]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre6
+[0.0.1-pre5]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre5
+[0.0.1-pre4]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre4
+[0.0.1-pre3]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre3
+[0.0.1-pre2]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre2
+[0.0.1-pre1]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre1

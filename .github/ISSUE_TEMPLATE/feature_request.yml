@@ -1,0 +1,33 @@
+name: Предложение функции
+description: Предложить новую возможность или улучшение
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Что хочется улучшить или добавить?
+      description: Опишите задачу или неудобство, которое решает идея.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Как это должно работать?
+      description: Опишите желаемое поведение, настройки, внешний вид.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Альтернативы
+      description: Рассматривали ли вы другие решения или обходные пути?
+    validations:
+      required: false
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Проверка
+      options:
+        - label: Проверил, что такая идея уже не предложена в Issues и не отмечена в IDEAS.md
+          required: true

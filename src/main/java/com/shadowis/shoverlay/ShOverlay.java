@@ -1,0 +1,252 @@
+package com.shadowis.shoverlay;
+
+import com.shadowis.shoverlay.compat.SodiumCompat;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * ShOverlay by Shadowis — главный класс клиентской части мода.
+ * FPS-счётчик и счётчики предметов на HUD
+ * (стрелы, тотемы, золотые и зачарованные яблоки), прочность предмета
+ * в его описании (подсказке), клавиша H (по умолчанию, переназначается
+ * в «Управлении») открывает экран настроек, совместимость с Sodium
+ * (опционально, настройки также на экране Sodium 0.8.12+).
+ */
+public class ShOverlay implements ClientModInitializer {
+    public static final String MOD_ID = "shoverlay";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    private static final Identifier FPS_HUD_ID = Identifier.fromNamespaceAndPath(MOD_ID, "fps");
+
+    /** Размер иконки предмета в GUI-пикселях (без масштаба). */
+    public static final int ICON_SIZE = 16;
+    /** Отступ между иконкой и числом под ней (без масштаба). */
+    public static final int ICON_GAP = 1;
+
+    private static final ShOverlayItemCounter[] COUNTERS = ShOverlayItemCounter.values();
+
+    @Override
+    public void onInitializeClient() {
+        // Загружаем конфиг при старте (создаёт config/shoverlay.json при первом запуске)
+        ShOverlayConfig.get();
+
+        // Регистрируем элемент HUD, который рисуется поверх остального интерфейса
+        HudElementRegistry.addLast(FPS_HUD_ID, (guiGraphics, deltaTracker) -> renderHud(guiGraphics));
+
+        // Прочность предмета в его описании (подсказке)
+        ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipFlag, lines) ->
+                ShOverlayDurability.appendTooltip(stack, lines));
+
+        // Клавиша H по умолчанию открывает экран настроек; переназначается в «Управлении» → ShOverlay
+        KeyMapping.Category keyCategory = KeyMapping.Category.register(
+                Identifier.fromNamespaceAndPath(MOD_ID, "main"));
+        KeyMapping openSettingsKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.shoverlay.open_settings",
+                InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_H,
+                keyCategory));
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (openSettingsKey.consumeClick()) {
+                if (client.screen == null && client.player != null) {
+                    client.setScreen(new ShOverlayConfigScreen(null));
+                }
+            }
+        });
+
+        String version = FabricLoader.getInstance()
+                .getModContainer(MOD_ID)
+                .map(container -> container.getMetadata().getVersion().getFriendlyString())
+                .orElse("unknown");
+        LOGGER.info("ShOverlay loaded ({}): FPS, item counters and durability tooltip are enabled.", version);
+
+        // Опциональная совместимость: просто сообщаем в лог, если рядом загружен Sodium
+        SodiumCompat.logStatus(LOGGER);
+    }
+
+    /** Ширина текста с учётом масштаба. */
+    public static int scaledWidth(Font font, String text, float scale) {
+        return Math.max(1, Math.round(font.width(text) * scale));
+    }
+
+    /** Высота строки с учётом масштаба. */
+    public static int scaledHeight(Font font, float scale) {
+        return Math.max(1, Math.round(font.lineHeight * scale));
+    }
+
+    public static int paddingX(float scale) {
+        return Math.max(2, Math.round(3.0f * scale));
+    }
+
+    public static int paddingY(float scale) {
+        return Math.max(1, Math.round(2.0f * scale));
+    }
+
+    /** Ширина индикатора «иконка + число» без масштаба. */
+    public static int itemContentWidth(Font font, String countText) {
+        return Math.max(ICON_SIZE, font.width(countText));
+    }
+
+    /** Высота индикатора «иконка + число» без масштаба. */
+    public static int itemUnscaledHeight(Font font) {
+        return ICON_SIZE + ICON_GAP + font.lineHeight;
+    }
+
+    /** Ширина индикатора «иконка + число» с учётом масштаба. */
+    public static int itemScaledWidth(Font font, String countText, float scale) {
+        return Math.max(1, Math.round(itemContentWidth(font, countText) * scale));
+    }
+
+    /** Высота индикатора «иконка + число» с учётом масштаба. */
+    public static int itemScaledHeight(Font font, float scale) {
+        return Math.max(1, Math.round(itemUnscaledHeight(font) * scale));
+    }
+
+    /** Считает предметы в основном инвентаре (36 слотов) и левой руке. */
+    public static int[] countItems(Player player) {
+        int[] counts = new int[COUNTERS.length];
+        for (ItemStack stack : player.getInventory().getNonEquipmentItems()) {
+            addStackToCounts(counts, stack);
+        }
+        addStackToCounts(counts, player.getOffhandItem());
+        return counts;
+    }
+
+    private static void addStackToCounts(int[] counts, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        Item item = stack.getItem();
+        for (ShOverlayItemCounter counter : COUNTERS) {
+            if (counter.matches(item)) {
+                counts[counter.ordinal()] += stack.getCount();
+                return;
+            }
+        }
+    }
+
+    private static void renderHud(GuiGraphics guiGraphics) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null) {
+            return;
+        }
+
+        ShOverlayConfig config = ShOverlayConfig.get();
+        Font font = client.font;
+
+        renderFps(guiGraphics, config, client, font);
+
+        int[] counts = countItems(client.player);
+        ShOverlayConfig.ItemCounters style = config.counters();
+        float scale = style.scale();
+        for (ShOverlayItemCounter counter : COUNTERS) {
+            if (!config.isCounterEnabled(counter)) {
+                continue;
+            }
+            int count = counts[counter.ordinal()];
+            if (count <= 0) {
+                continue;
+            }
+            String text = Integer.toString(count);
+            int width = itemScaledWidth(font, text, scale);
+            int height = itemScaledHeight(font, scale);
+            int x = config.counterX(counter, guiGraphics.guiWidth(), width);
+            int y = config.counterY(counter, guiGraphics.guiHeight(), height);
+            drawItemCounter(guiGraphics, font, counter.iconStack(), text, style, x, y, style.color.argb);
+        }
+    }
+
+    private static void renderFps(GuiGraphics guiGraphics, ShOverlayConfig config, Minecraft client, Font font) {
+        if (!config.enabled) {
+            return;
+        }
+
+        String text = config.formatText(client.getFps());
+        float scale = config.scale();
+
+        int textWidth = scaledWidth(font, text, scale);
+        int textHeight = scaledHeight(font, scale);
+        int x = config.textX(guiGraphics.guiWidth(), textWidth);
+        int y = config.textY(guiGraphics.guiHeight(), textHeight);
+
+        drawCounter(guiGraphics, font, text, config, x, y, config.color.argb);
+    }
+
+    /**
+     * Рисует счётчик FPS с учётом цвета, тени, размера и подложки (как в FPS Mod 1.1.0).
+     * Используется и в HUD, и в превью на экране настроек.
+     */
+    public static void drawCounter(GuiGraphics guiGraphics, Font font, String text, ShOverlayConfig config,
+                                   int x, int y, int color) {
+        float scale = config.scale();
+
+        if (config.background) {
+            int width = scaledWidth(font, text, scale);
+            int height = scaledHeight(font, scale);
+            int padX = paddingX(scale);
+            int padY = paddingY(scale);
+            guiGraphics.fill(x - padX, y - padY, x + width + padX, y + height + padY, 0x80000000);
+        }
+
+        if (Math.abs(scale - 1.0f) < 0.001f) {
+            guiGraphics.drawString(font, text, x, y, color, config.shadow);
+        } else {
+            var pose = guiGraphics.pose();
+            pose.pushMatrix();
+            pose.translate((float) x, (float) y);
+            pose.scale(scale, scale);
+            guiGraphics.drawString(font, text, 0, 0, color, config.shadow);
+            pose.popMatrix();
+        }
+    }
+
+    /**
+     * Рисует счётчик предмета: иконку 16×16, под ней по центру число.
+     * Используется и в HUD, и в превью на экране настроек.
+     */
+    public static void drawItemCounter(GuiGraphics guiGraphics, Font font, ItemStack icon, String countText,
+                                       ShOverlayConfig.ItemCounters style, int x, int y, int color) {
+        float scale = style.scale();
+        int contentWidth = itemContentWidth(font, countText);
+        int scaledWidth = Math.max(1, Math.round(contentWidth * scale));
+        int scaledHeight = itemScaledHeight(font, scale);
+
+        if (style.background) {
+            int padX = paddingX(scale);
+            int padY = paddingY(scale);
+            guiGraphics.fill(x - padX, y - padY, x + scaledWidth + padX, y + scaledHeight + padY, 0x80000000);
+        }
+
+        int iconX = (contentWidth - ICON_SIZE) / 2;
+        int textX = (contentWidth - font.width(countText)) / 2;
+        int textY = ICON_SIZE + ICON_GAP;
+
+        if (Math.abs(scale - 1.0f) < 0.001f) {
+            guiGraphics.renderFakeItem(icon, x + iconX, y);
+            guiGraphics.drawString(font, countText, x + textX, y + textY, color, style.shadow);
+        } else {
+            var pose = guiGraphics.pose();
+            pose.pushMatrix();
+            pose.translate((float) x, (float) y);
+            pose.scale(scale, scale);
+            guiGraphics.renderFakeItem(icon, iconX, 0);
+            guiGraphics.drawString(font, countText, textX, textY, color, style.shadow);
+            pose.popMatrix();
+        }
+    }
+}

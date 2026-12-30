@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "id": "shoverlay",
+  "version": "${version}",
+  "name": "ShOverlay",
+  "description": "Client-side HUD overlay: customizable FPS counter, item counters (arrows, totems, golden apples) and durability in item tooltips. Includes an in-game settings screen and optional Sodium and Mod Menu integration.",
+  "authors": [
+    "Shadowis"
+  ],
+  "license": "MIT",
+  "icon": "assets/shoverlay/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.shadowis.shoverlay.ShOverlay"
+    ],
+    "modmenu": [
+      "com.shadowis.shoverlay.compat.ModMenuIntegration"
+    ],
+    "sodium:config_api_user": [
+      "com.shadowis.shoverlay.compat.SodiumConfigIntegration"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": ">=0.141.7"
+  },
+  "recommends": {
+    "modmenu": ">=17.0.1",
+    "sodium": ">=0.8.12"
+  }
+}

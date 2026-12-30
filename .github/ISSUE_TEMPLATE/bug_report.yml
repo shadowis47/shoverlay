@@ -1,0 +1,79 @@
+name: Баг-репорт
+description: Сообщить о проблеме или ошибке в моде
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Спасибо за сообщение! Заполните поля ниже — так проблему будет проще воспроизвести.
+  - type: input
+    id: mod-version
+    attributes:
+      label: Версия ShOverlay
+      placeholder: "0.0.1-pre10"
+    validations:
+      required: true
+  - type: input
+    id: minecraft-version
+    attributes:
+      label: Версия Minecraft
+      value: "1.21.11"
+    validations:
+      required: true
+  - type: input
+    id: fabric-versions
+    attributes:
+      label: Версии Fabric Loader и Fabric API
+      placeholder: "Fabric Loader 0.20.1, Fabric API 0.141.7+1.21.11"
+    validations:
+      required: true
+  - type: textarea
+    id: other-mods
+    attributes:
+      label: Другие моды
+      description: Перечислите установленные моды, особенно Mod Menu и Sodium с версиями.
+      placeholder: "Mod Menu 17.0.1, Sodium 0.8.12..."
+    validations:
+      required: false
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: Описание проблемы
+      description: Что произошло и что вы ожидали?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Шаги для воспроизведения
+      placeholder: |
+        1. Запустить игру
+        2. Нажать H
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Лог игры
+      description: Прикрепите `latest.log` из папки `logs` (без личных данных) или вставьте важные строки.
+      render: text
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Скриншоты
+      description: Перетащите изображения сюда, если проблема визуальная.
+    validations:
+      required: false
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Проверка
+      options:
+        - label: Использую последнюю версию мода из Releases
+          required: true
+        - label: Проверил, что среди открытых Issues нет такой же проблемы
+          required: true

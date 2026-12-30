@@ -1,0 +1,51 @@
+# --- Gradle ---
+.gradle/
+build/
+out/
+classes/
+
+# --- Build output / archives ---
+*.jar
+*.class
+versions/
+
+# Gradle Wrapper JAR must be committed so a fresh clone can build
+!gradle/wrapper/gradle-wrapper.jar
+
+# --- Fabric / Loom ---
+run/
+generated/
+.sources/
+fabric.mod.json.bak
+
+# --- IDE ---
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+*.launch
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Java / JVM logs ---
+hs_err_*.log
+replay_*.log
+*.hprof
+*.jfr
+java_pid*
+
+# --- Misc ---
+*.log
+*.tmp
+*.temp
+local.properties
+
+# --- AI workspace (локально, не в репозиторий) ---
+forAI/

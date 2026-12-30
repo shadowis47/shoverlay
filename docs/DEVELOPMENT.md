@@ -1,0 +1,119 @@
+# Разработка ShOverlay
+
+Правила и практические шаги для тех, кто продолжает разработку мода.
+
+## Паспорт проекта
+
+| Параметр | Значение |
+|----------|----------|
+| Название | **ShOverlay** (автор **Shadowis**) |
+| Mod ID | `shoverlay` |
+| Java-пакет | `com.shadowis.shoverlay` |
+| Группа Maven | `com.shadowis` |
+| Имя jar | `shoverlay-<версия>.jar` + `shoverlay-<версия>-sources.jar` |
+| Minecraft | 1.21.11 |
+| Fabric Loader | 0.20.1+ |
+| Fabric API | 0.141.7+1.21.11 |
+| Mod Menu | 17.0.1, только `modCompileOnly` (опционально) |
+| Sodium | 0.8.12+mc1.21.11, только `modCompileOnly` (опционально) |
+| Сборка | Gradle Wrapper 9.9.4 + Fabric Loom 1.20.2, JDK 25 |
+| Байткод мода | Java 21 (`options.release = 21`, major 65) |
+| Маппинги | official Mojang (`loom.officialMojangMappings()`) |
+
+Старые имена `fpsmod` / `Fps Mod` и пакет `com.example.fpsmod` не использовать.
+
+## Структура репозитория
+
+```
+src/main/java/com/shadowis/shoverlay/   код мода
+  compat/                               интеграции Mod Menu и Sodium
+src/main/resources/                     fabric.mod.json, иконка, локализации
+src/test/java/com/shadowis/shoverlay/   JUnit 5-тесты чистой логики
+docs/                                   документация для разработчиков и пользователей
+.github/                                шаблоны Issue/PR и GitHub Actions
+build.gradle                            сборка Fabric Loom
+gradle.properties                       версии зависимостей и mod_version
+build.bat                               быстрая сборка с автопоиском JDK 25
+```
+
+Локальная папка `forAI/` и папка `versions/` в репозиторий не входят (см. `.gitignore`).
+
+## Сборка и тесты
+
+Требуется **JDK 25** (Gradle/Loom не запустятся на Java 17 из PATH).
+
+```bat
+build.bat
+```
+
+Скрипт читает `mod_version` из `gradle.properties`, ищет JDK 25 (`JAVA_HOME`, стандартные папки установки, `PATH`), запускает `gradlew.bat build` и печатает пути к jar.
+
+Вручную:
+
+```bat
+gradlew.bat clean build
+gradlew.bat test
+```
+
+- `build` запускает компиляцию, ремап, тесты и задачу `archiveVersion` (копирует jar в `versions/<версия>/`).
+- Тесты — JUnit 5 (`testImplementation`, в jar мода не попадают).
+- Mod Menu и Sodium подключаются только через `modCompileOnly` и не вшиваются в jar.
+
+## Версионирование
+
+- Номер версии живёт в одном месте — `mod_version` в `gradle.properties`.
+- Пре-релизы: `0.0.1-pre1`, `0.0.1-pre2`, …; стабильный релиз: `0.0.1`; далее `0.0.2` (багфикс), `0.1.0` (новая функция), `1.0.0` (ломающее изменение).
+- Один номер версии нельзя выпускать дважды с разным содержимым: изменился код после сборки — поднимите версию.
+- Каждой версии соответствует тег `v<версия>` (например, `v0.0.1-pre11`) и запись в [`CHANGELOG.md`](../CHANGELOG.md).
+
+## Правила кода
+
+- Новые классы — в `com.shadowis.shoverlay`; совместимость — в `com.shadowis.shoverlay.compat`.
+- Локализация: ключи с префиксом `shoverlay.`, файлы `en_us.json` и `ru_ru.json` обновляются синхронно, валидный UTF-8.
+- Конфиг `config/shoverlay.json`:
+  - ключи не переименовывать без миграции;
+  - запись атомарная (временный файл + переименование), битый конфиг сохраняется как `shoverlay.json.broken-<время>`;
+  - старые значения из `config/fpsmod.json` переносятся при первом запуске.
+- Клавиша настроек — `H` по умолчанию, регистрируется через Fabric API `KeyBindingHelper` и переназначается в «Управлении».
+- Sodium — только официальный Config API (`sodium:config_api_user`); внутренние классы `net.caffeinemc.mods.sodium.client.*` не использовать. Без Sodium мод работает как обычно.
+- HUD-элементы рисуются через Fabric API, без внутренностей рендера Sodium.
+- Чистая математика (`ShOverlayLayout`, `ShOverlayDurabilityMath`) не зависит от Minecraft/Fabric и покрыта тестами.
+- Не добавлять новых зависимостей и не менять версии Minecraft/Fabric/Loom/Mod Menu/Sodium без согласования.
+- Форматирование: UTF-8 без BOM, отступ 4 пробела; `build.bat` — CRLF (см. `.gitattributes`).
+
+## Проверка перед релизом
+
+1. `gradlew.bat clean build` завершается с `BUILD SUCCESSFUL`, тесты проходят.
+2. `build.bat` завершается с кодом 0.
+3. Jar в `build/libs` совпадает по содержимому/версии с `versions/<версия>/`.
+4. Внутри jar: актуальный `fabric.mod.json`, классы, ресурсы, иконка, валидные UTF-8 JSON; тестовых классов нет.
+5. Байткод Java 21 (major 65), Mod Menu и Sodium не вшиты.
+6. В `src` нет остатков `fpsmod` (кроме миграции `config/fpsmod.json`) и пакета `com.example`.
+7. Обновлены `CHANGELOG.md`, при необходимости `README.md`, `docs/` и `IDEAS.md`.
+
+## Процесс релиза
+
+1. Поднять `mod_version` в `gradle.properties`.
+2. Дополнить `CHANGELOG.md` разделом новой версии.
+3. Собрать и проверить jar локально (см. выше).
+4. Закоммитить изменения и поставить аннотированный тег:
+   ```bat
+   git tag -a v0.0.1-pre11 -m "ShOverlay 0.0.1-pre11"
+   git push origin master
+   git push origin v0.0.1-pre11
+   ```
+5. GitHub Actions `release.yml` сам соберёт проект, проверит совпадение версии с тегом и создаст Release с jar и `-sources.jar`. Теги с `-pre` помечаются как pre-release.
+
+## CI
+
+- `.github/workflows/build.yml` — сборка и тесты на каждый push в `master` и Pull Request.
+- `.github/workflows/release.yml` — релиз по тегу `v*`.
+
+## Архив версий (локально)
+
+Правило: **никогда не удалять и не перезаписывать старую рабочую версию, пока она не сохранена в `versions/<версия>/`.**
+
+- `versions/<версия>/` хранит `shoverlay-<версия>.jar` и `-sources.jar`.
+- `build/libs` — временная папка, `gradlew clean` её очищает.
+- После сборки сверяйте SHA256 между `build/libs` и `versions/<версия>/`.
+- Старые архивы в `versions/old/` не трогать.
