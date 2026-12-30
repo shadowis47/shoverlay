@@ -5,6 +5,22 @@
 
 ## [Unreleased]
 
+## [0.0.1-pre14] - 2026-12-30
+
+### Added
+- Быстрый переключатель языка игры **RU / EN** (`ru_ru` ↔ `en_us`) на вкладке «Графика» экрана настроек и на странице Sodium «ShOverlay: Графика».
+- Чистая логика определения/переключения языка (`ShOverlayLanguage`) и JUnit 5-тесты `ShOverlayLanguageTest`.
+- Безопасное переключение языка (`ShOverlayLanguageSwitcher`) только штатным механизмом Minecraft 1.21.11, как в `LanguageSelectScreen`: `options.languageCode`, `options.save()`, `languageManager.setSelected(...)` и `reloadResourcePacks()` — без самописных хакеров, безопасно для FerriteCore и ImmediatelyFast.
+- Полный проверенный стек совместимости в `fabric.mod.json` (`suggests`): `sodium`, `lithium`, `ferritecore`, `entityculling`, `zakoopt`, `immediatelyfast`, `modmenu`, `placeholder-api`.
+- Класс `compat/OptimizationStackCompat.java` с единым списком интеграций, логированием версий при запуске и JUnit 5-тестами `OptimizationStackCompatTest`.
+- Вкладка «О моде» показывает статус совместимости полного стека: Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu и Placeholder API.
+- Локализации `en_us.json` и `ru_ru.json` синхронно дополнены ключами переключателя языка, статуса совместимости и обновлённым описанием мода.
+
+### Changed
+- Таблица «Совместимость и интеграции» / «Compatibility & Integrations» в `README.md` и `README.en.md` дополнена проверенным стеком: Sodium 0.8.15+, Lithium 0.21.4+, FerriteCore 8.2.0+, EntityCulling 1.12.3+, ZakoOpt 2.0.4+, ImmediatelyFast 1.14.5+, Mod Menu 17.1.0+, Placeholder API 2.8.2+, а также описанием переключателя языка RU / EN.
+- Обновлена документация (`docs/*`, `IDEAS.md`) и правила разработки `forAI/RULES.md`.
+- Версия мода поднята до `0.0.1-pre14`.
+
 ## [0.0.1-pre13] - 2026-12-30
 
 ### Added
@@ -114,7 +130,8 @@
 ### Added
 - Визуальная оболочка ShOverlay: имя, иконка и экран-заглушка.
 
-[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.1-pre13...HEAD
+[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.1-pre14...HEAD
+[0.0.1-pre14]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre14
 [0.0.1-pre13]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre13
 [0.0.1-pre12]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre12
 [0.0.1-pre11]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre11

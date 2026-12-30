@@ -7,6 +7,8 @@ import com.shadowis.shoverlay.ShOverlayConfigScreen;
 import com.shadowis.shoverlay.ShOverlayGraphics;
 import com.shadowis.shoverlay.ShOverlayGraphicsPreset;
 import com.shadowis.shoverlay.ShOverlayItemCounter;
+import com.shadowis.shoverlay.ShOverlayLanguage;
+import com.shadowis.shoverlay.ShOverlayLanguageSwitcher;
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPoint;
 import net.caffeinemc.mods.sodium.api.config.structure.ConfigBuilder;
 import net.caffeinemc.mods.sodium.api.config.structure.OptionPageBuilder;
@@ -275,6 +277,18 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                 .setBinding(
                                         value -> ShOverlayGraphics.apply(Minecraft.getInstance(), value),
                                         () -> ShOverlayGraphics.currentPreset(Minecraft.getInstance()))
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createEnumOption(optionId("game_language"), ShOverlayLanguage.Option.class)
+                                .setName(Component.translatable("shoverlay.option.game_language"))
+                                .setTooltip(Component.translatable("shoverlay.option.game_language.tooltip"))
+                                .setElementNameProvider(language -> Component.translatable(language.translationKey()))
+                                .setDefaultValue(ShOverlayLanguage.Option.ENGLISH)
+                                .setBinding(
+                                        language -> ShOverlayLanguageSwitcher.setLanguage(
+                                                Minecraft.getInstance(), language.code()),
+                                        () -> ShOverlayLanguage.Option.fromCode(
+                                                ShOverlayLanguageSwitcher.currentLanguageCode(Minecraft.getInstance())))
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig));
     }
 

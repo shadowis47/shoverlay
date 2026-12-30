@@ -14,10 +14,14 @@
 | Minecraft | 1.21.11 |
 | Fabric Loader | 0.17.3+ |
 | Fabric API | 0.135.1+1.21.11 |
-| Mod Menu | 17.0.1, только `modCompileOnly` (опционально, в `suggests`) |
-| Sodium | 0.8.12+mc1.21.11, только `modCompileOnly` (опционально, в `suggests`) |
+| Mod Menu | 17.0.1 компиляция (`modCompileOnly`), проверено `17.1.0+` (в `suggests`) |
+| Sodium | 0.8.12+mc1.21.11 компиляция (`modCompileOnly`), проверено `0.8.15+` (в `suggests`) |
+| Lithium | 0.21.4+, опционально через `FabricLoader` (в `suggests`) |
+| FerriteCore | 8.2.0+, опционально через `FabricLoader` (в `suggests`) |
+| EntityCulling | 1.12.3+, опционально через `FabricLoader` (в `suggests`) |
 | ZakoOpt | 2.0.4+, опционально через `FabricLoader` и безопасную рефлексию (в `suggests`) |
 | ImmediatelyFast | 1.14.5+, опционально через `FabricLoader` (в `suggests`) |
+| Placeholder API | 2.8.2+, опционально через `FabricLoader` (в `suggests`) |
 | Сборка | Gradle Wrapper 9.9.4 + Fabric Loom 1.20.2, JDK 25 |
 | Байткод мода | Java 21 (`options.release = 21`, major 65) |
 | Маппинги | official Mojang (`loom.officialMojangMappings()`) |
@@ -66,7 +70,7 @@ gradlew.bat test
 - Номер версии живёт в одном месте — `mod_version` в `gradle.properties`.
 - Пре-релизы: `0.0.1-pre1`, `0.0.1-pre2`, …; стабильный релиз: `0.0.1`; далее `0.0.2` (багфикс), `0.1.0` (новая функция), `1.0.0` (ломающее изменение).
 - Один номер версии нельзя выпускать дважды с разным содержимым: изменился код после сборки — поднимите версию.
-- Каждой версии соответствует тег `v<версия>` (например, `v0.0.1-pre13`) и запись в [`CHANGELOG.md`](../CHANGELOG.md).
+- Каждой версии соответствует тег `v<версия>` (например, `v0.0.1-pre14`) и запись в [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Правила кода
 
@@ -83,6 +87,8 @@ gradlew.bat test
 - ZakoOpt и ImmediatelyFast — строго опциональны: в `fabric.mod.json` только `suggests`, наличие через `FabricLoader.isModLoaded`, никаких прямых ссылок на классы ZakoOpt/ImmediatelyFast. Активность оверлея мониторинга ZakoOpt (`F6`) проверяется в `compat/ZakoOptCompat` рефлексией по `zako.opt.bench.MonitorScreen` с кэшированием `Class`/`Field`/`Method` при старте и полной обёрткой `try-catch`; при сбое авто-скрытие отключается без падений. Код ZakoOpt не копируется (LGPL-3.0).
 - Фон FPS и счётчиков предметов отделяется от текста/иконок через `GuiGraphics.nextStratum()` для корректной работы с кэшированием HUD ZakoOpt и батчингом ImmediatelyFast.
 - Чистая логика авто-скрытия FPS и проверки минимальных версий (`ZakoOptCompat.shouldHideFps`, `shouldRenderFps`, `satisfiesMinimumVersion`) покрыта `ZakoOptCompatTest`.
+- Переключатель языка RU / EN: чистая логика `ru_ru` ↔ `en_us` вынесена в `ShOverlayLanguage` и покрыта `ShOverlayLanguageTest`; применение — только в `ShOverlayLanguageSwitcher` штатным механизмом Minecraft 1.21.11 (`languageManager.setSelected(...)`, `options.languageCode`, `options.save()`, `minecraft.reloadResourcePacks()`), как в ванильном `LanguageSelectScreen`. Никаких самописных сбросов кэшей FerriteCore/ImmediatelyFast и прямых ссылок на их классы нет. Переключатель есть на вкладке «Графика» и на странице Sodium «ShOverlay: Графика».
+- Полный стек интеграций (`OptimizationStackCompat`) — только `FabricLoader` по id модов: `sodium`, `lithium`, `ferritecore`, `entityculling`, `zakoopt`, `immediatelyfast`, `modmenu`, `placeholder-api`. Все они указаны строго в `suggests`; статус выводится на вкладке «О моде», список и минимальные версии покрыты `OptimizationStackCompatTest`.
 - Пресеты графики (`ShOverlayGraphics`) меняют только стандартные настройки `Minecraft.getInstance().options` (через публичные `OptionInstance`), сохраняют их (`options.save()`) и перестраивают чанки (`levelRenderer.allChanged()`). Внутренние классы Sodium и закрытые поля Minecraft не используются; облака выключены во всех пресетах.
 - Не добавлять новых зависимостей и не менять версии Minecraft/Fabric/Loom/Mod Menu/Sodium без согласования.
 - Форматирование: UTF-8 без BOM, отступ 4 пробела; `build.bat` — CRLF (см. `.gitattributes`).
@@ -104,9 +110,9 @@ gradlew.bat test
 3. Собрать и проверить jar локально (см. выше).
 4. Закоммитить изменения и поставить аннотированный тег:
    ```bat
-   git tag -a v0.0.1-pre13 -m "ShOverlay 0.0.1-pre13"
+   git tag -a v0.0.1-pre14 -m "ShOverlay 0.0.1-pre14"
    git push origin master
-   git push origin v0.0.1-pre13
+   git push origin v0.0.1-pre14
    ```
 5. GitHub Actions `release.yml` сам соберёт проект, проверит совпадение версии с тегом и создаст Release с jar и `-sources.jar`. Теги с `-pre` помечаются как pre-release.
 

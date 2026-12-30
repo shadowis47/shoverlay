@@ -1,5 +1,6 @@
 package com.shadowis.shoverlay;
 
+import com.shadowis.shoverlay.compat.OptimizationStackCompat;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphics;
@@ -282,6 +283,13 @@ public class ShOverlayConfigScreen extends Screen {
         int gap = 6;
         int colW = (fullWidth - gap * 2) / 3;
         int buttonsY = graphicsButtonsY();
+
+        // Быстрый переключатель языка игры RU / EN штатным механизмом Minecraft
+        this.addRenderableWidget(Button.builder(languageSwitchLabel(), button -> {
+            ShOverlayLanguageSwitcher.toggle(this.minecraft);
+            this.rebuildWidgets();
+        }).bounds(left, graphicsLanguageY(), fullWidth, CONTROL_HEIGHT).build());
+
         ShOverlayGraphicsPreset[] presets = ShOverlayGraphicsPreset.values();
         for (int i = 0; i < presets.length; i++) {
             ShOverlayGraphicsPreset preset = presets[i];
@@ -293,8 +301,19 @@ public class ShOverlayConfigScreen extends Screen {
         }
     }
 
+    private int graphicsLanguageY() {
+        return 94;
+    }
+
     private int graphicsButtonsY() {
-        return Math.max(96, this.height / 2 - 34);
+        return Math.max(122, this.height / 2 - 20);
+    }
+
+    private Component languageSwitchLabel() {
+        ShOverlayLanguage.Option current = ShOverlayLanguage.Option.fromCode(
+                ShOverlayLanguageSwitcher.currentLanguageCode(this.minecraft));
+        return Component.translatable("shoverlay.graphics.language",
+                Component.translatable(current.translationKey()));
     }
 
     private static Component onOff(boolean value) {
@@ -454,41 +473,35 @@ public class ShOverlayConfigScreen extends Screen {
 
     private void renderAboutTab(GuiGraphics guiGraphics) {
         int centerX = (mainLeft() + mainRight()) / 2;
-        int centerY = this.height / 2;
+        int top = 16;
 
-        guiGraphics.drawCenteredString(this.font, Component.literal("ShOverlay"), centerX, centerY - 68, TITLE_COLOR);
+        guiGraphics.drawCenteredString(this.font, Component.literal("ShOverlay"), centerX, top, TITLE_COLOR);
         guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.config.credit"),
-                centerX, centerY - 52, MUTED_COLOR);
+                centerX, top + 14, MUTED_COLOR);
         guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.config.version", modVersion()),
-                centerX, centerY - 38, TEXT_COLOR);
+                centerX, top + 28, TEXT_COLOR);
 
         int maxWidth = Math.max(80, mainRight() - mainLeft() - 16);
         List<FormattedCharSequence> lines = this.font.split(
                 Component.translatable("shoverlay.about.description"), maxWidth);
-        int y = centerY - 22;
+        int y = top + 42;
         for (FormattedCharSequence line : lines) {
             guiGraphics.drawCenteredString(this.font, line, centerX, y, MUTED_COLOR);
-            y += this.font.lineHeight + 2;
+            y += this.font.lineHeight + 1;
         }
 
         y += 4;
         guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.about.integrations"),
                 centerX, y, TITLE_COLOR);
-        y += this.font.lineHeight + 4;
-        renderIntegrationStatus(guiGraphics, centerX, y, "Sodium", "sodium");
-        y += this.font.lineHeight + 1;
-        renderIntegrationStatus(guiGraphics, centerX, y, "Mod Menu", "modmenu");
-        y += this.font.lineHeight + 1;
-        renderIntegrationStatus(guiGraphics, centerX, y, "ZakoOpt", "zakoopt");
-        y += this.font.lineHeight + 1;
-        renderIntegrationStatus(guiGraphics, centerX, y, "ImmediatelyFast", "immediatelyfast");
+        y += this.font.lineHeight + 3;
+        for (OptimizationStackCompat.Integration integration : OptimizationStackCompat.INTEGRATIONS) {
+            renderIntegrationStatus(guiGraphics, centerX, y, integration.displayName(), integration.modId());
+            y += this.font.lineHeight + 1;
+        }
     }
 
     private void renderIntegrationStatus(GuiGraphics guiGraphics, int centerX, int y, String name, String modId) {
-        String version = FabricLoader.getInstance()
-                .getModContainer(modId)
-                .map(container -> container.getMetadata().getVersion().getFriendlyString())
-                .orElse(null);
+        String version = OptimizationStackCompat.version(modId).orElse(null);
         if (version != null) {
             guiGraphics.drawCenteredString(this.font,
                     Component.translatable("shoverlay.about.integration.installed", name, version),

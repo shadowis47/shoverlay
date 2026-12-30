@@ -18,11 +18,11 @@ It shows an FPS counter, item counters and durability tooltips, and is configura
 - **Item counters** — arrows (all types), totems of undying, golden apples and enchanted golden apples: 16×16 icon + count below it. A counter hides at zero; all counters share one style and have individual positions.
 - **Durability tooltips** — "Durability: left / max (%)" line colored by remaining durability: above 50% green, above 25% yellow, otherwise red.
 - **Minecraft graphics presets** — "Maximum FPS" (render distance 6, FAST, no AO, shadows or clouds, 260 FPS limit), "Balanced" (render distance 12, FANCY, 5×5 biome blend, mipmap 2) and "Ultra graphics" (render distance 20, FABULOUS, 15×15 biome blend, mipmap 4). Clouds are disabled in every preset; only standard Minecraft settings (`options.txt`) are changed, keeping Sodium compatibility.
+- **RU / EN language switch** — quickly switches the game language between Russian (`ru_ru`) and English (`en_us`) on the Graphics tab and on Sodium's "ShOverlay: Graphics" page. It uses Minecraft's standard mechanism (`options.languageCode`, `options.save()`, `languageManager.setSelected(...)`, `reloadResourcePacks()`), safe for FerriteCore and ImmediatelyFast.
 - **In-game settings** — press **H** (rebindable in Controls → ShOverlay) to open the settings screen with tabs FPS, Counters, Tooltips, Graphics and About.
 - **Mod Menu** — optional full configuration screen integration.
-- **Sodium** — optional integration with four settings pages via the official Sodium Config API (Sodium 0.8.12+).
-- **ZakoOpt** — optional HUD cache compatibility and auto-hide of the ShOverlay FPS counter while ZakoOpt's monitoring overlay (`F6`) is enabled, on by default (ZakoOpt 2.0.4+).
-- **ImmediatelyFast** — optional compatibility with HUD text and icon batching (ImmediatelyFast 1.14.5+).
+- **Sodium** — optional integration with four settings pages via the official Sodium Config API (Sodium 0.8.15+).
+- **Optimization stack** — verified compatibility with Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu and Placeholder API; the status of all integrations is shown on the About tab.
 
 ## Requirements
 
@@ -32,10 +32,13 @@ It shows an FPS counter, item counters and durability tooltips, and is configura
 | Fabric Loader | 0.17.3+ |
 | Fabric API | 0.135.1+1.21.11 |
 | Java | 21+ |
-| Mod Menu (optional) | 17.0.1+ |
-| Sodium (optional) | 0.8.12+mc1.21.11 |
+| Sodium (optional) | 0.8.15+ |
+| Lithium (optional) | 0.21.4+ |
+| FerriteCore (optional) | 8.2.0+ |
+| EntityCulling (optional) | 1.12.3+ |
 | ZakoOpt (optional) | 2.0.4+ |
 | ImmediatelyFast (optional) | 1.14.5+ |
+| Mod Menu (optional) | 17.1.0+ |
 | Placeholder API (optional) | 2.8.2+ |
 
 The mod is **client-side** and does not need to be installed on the server.
@@ -46,15 +49,19 @@ All integrations are optional: ShOverlay works normally without them. In `fabric
 
 | Mod | Version | Integration |
 |-----|---------|-------------|
-| **Sodium** | `0.8.12+` (tested on `0.8.15`) | Four built-in settings pages directly in the graphics settings (official Config API). |
-| **Mod Menu** | `17.0.1+` (tested on `17.1.0-beta.2`) | A button to open ShOverlay settings from the mod list. |
+| **Sodium** | `0.8.15+` | Four built-in settings pages directly in the graphics settings (official Config API), including the RU / EN language switch on the "ShOverlay: Graphics" page. |
+| **Lithium** | `0.21.4+` | Full compatibility with game-logic optimizations; ShOverlay uses no internal Lithium classes. |
+| **FerriteCore** | `8.2.0+` | Memory-cache compatibility. Switching RU / EN uses Minecraft's standard resource reload without manually touching FerriteCore caches. |
+| **EntityCulling** | `1.12.3+` | Full compatibility with entity culling; the ShOverlay HUD never interferes with entity rendering. |
 | **ZakoOpt** | `2.0.4+` | Full HUD cache compatibility and automatic hiding of the ShOverlay FPS counter while ZakoOpt's monitoring overlay (`F6`) is enabled. Item counters keep working. |
-| **ImmediatelyFast** | `1.14.5+` | Compatibility with HUD text and icon draw batching. |
+| **ImmediatelyFast** | `1.14.5+` | Compatibility with HUD text and icon draw batching; the language switch refreshes fonts and caches through the standard resource reload. |
+| **Mod Menu** | `17.1.0+` | A button to open ShOverlay settings from the mod list. |
 | **Placeholder API** | `2.8.2+` | Full compatibility in client builds. |
 
+- The **RU / EN** language switch is available on the Graphics tab of the settings screen and on Sodium's "ShOverlay: Graphics" page. It changes only standard Minecraft language settings (`options.txt`) through the vanilla `LanguageSelectScreen` mechanism (`options.languageCode`, `options.save()`, `languageManager.setSelected(...)`, `reloadResourcePacks()`), so it creates no custom caches and is safe with FerriteCore and ImmediatelyFast.
 - FPS auto-hide over ZakoOpt is enabled by default (`autoHideFpsOnZakoOpt: true`) and can be toggled on the **FPS** tab of the settings screen and on the Sodium page.
-- The **About** tab shows the status of detected integrations: Sodium, Mod Menu, ZakoOpt and ImmediatelyFast.
-- ZakoOpt and ImmediatelyFast support uses no hard class references (`FabricLoader.isModLoaded` plus safe cached reflection wrapped in `try-catch`), so installing neither mod or updating them never breaks ShOverlay. No ZakoOpt code is copied or linked, respecting ZakoOpt's LGPL-3.0 license.
+- The **About** tab shows compatibility status for the full stack: Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu and Placeholder API.
+- ZakoOpt and ImmediatelyFast support uses no hard class references (`FabricLoader.isModLoaded` plus safe cached reflection wrapped in `try-catch`), so installing neither mod or updating them never breaks ShOverlay. All other integrations are detected by mod id through `FabricLoader` only. No ZakoOpt code is copied or linked, respecting ZakoOpt's LGPL-3.0 license.
 
 ## Installation
 
@@ -62,15 +69,15 @@ All integrations are optional: ShOverlay works normally without them. In `fabric
    Files ending with `-sources.jar` are sources for developers; do not put them into `mods`.
 2. Install [Fabric Loader](https://fabricmc.net/use/installer/) and [Fabric API](https://modrinth.com/mod/fabric-api) for Minecraft 1.21.11.
 3. Put the mod jar into your instance's `mods` folder.
-4. Optionally install [Mod Menu](https://modrinth.com/mod/modmenu) 17.0.1+, [Sodium](https://modrinth.com/mod/sodium) 0.8.12+, ZakoOpt 2.0.4+, ImmediatelyFast 1.14.5+ and/or Placeholder API 2.8.2+.
+4. Optionally install [Sodium](https://modrinth.com/mod/sodium) 0.8.15+, [Lithium](https://modrinth.com/mod/lithium) 0.21.4+, [FerriteCore](https://modrinth.com/mod/ferrite-core) 8.2.0+, [EntityCulling](https://modrinth.com/mod/entityculling) 1.12.3+, ZakoOpt 2.0.4+, ImmediatelyFast 1.14.5+, [Mod Menu](https://modrinth.com/mod/modmenu) 17.1.0+ and/or Placeholder API 2.8.2+.
 5. Launch the game — the mod will appear in the mod list and in the controls menu.
 
 ## Usage
 
 - **H** (default) opens the ShOverlay settings screen. Rebind it in Controls → ShOverlay.
 - Drag the FPS counter and item counters with the mouse in the settings screen; change color, size, shadow, background and label.
-- The **Graphics** tab applies the "Maximum FPS", "Balanced" and "Ultra graphics" presets and shows the current Minecraft values. Clouds are disabled in every preset.
-- The **About** tab shows integration status for Sodium, Mod Menu, ZakoOpt and ImmediatelyFast. When ZakoOpt is installed and its monitoring overlay (`F6`) is active, the ShOverlay FPS counter is temporarily hidden; disable this with the "Auto-hide FPS when ZakoOpt overlay is on" toggle on the FPS tab or the Sodium page.
+- The **Graphics** tab applies the "Maximum FPS", "Balanced" and "Ultra graphics" presets, shows the current Minecraft values and provides the **RU / EN** language switch. Clouds are disabled in every preset.
+- The **About** tab shows compatibility status for Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu and Placeholder API. When ZakoOpt is installed and its monitoring overlay (`F6`) is active, the ShOverlay FPS counter is temporarily hidden; disable this with the "Auto-hide FPS when ZakoOpt overlay is on" toggle on the FPS tab or the Sodium page.
 - ShOverlay settings are stored in `config/shoverlay.json` next to the `mods` folder. Old values from `config/fpsmod.json` are migrated on first launch. Graphics presets are saved to the standard Minecraft `options.txt`.
 - All config fields and defaults are documented in [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) (in Russian).
 

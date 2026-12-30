@@ -1,5 +1,6 @@
 package com.shadowis.shoverlay;
 
+import com.shadowis.shoverlay.compat.OptimizationStackCompat;
 import com.shadowis.shoverlay.compat.SodiumCompat;
 import com.shadowis.shoverlay.compat.ZakoOptCompat;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -81,6 +82,7 @@ public class ShOverlay implements ClientModInitializer {
         // Опциональная совместимость: логируем версии соседних модов и готовим рефлексию ZakoOpt
         SodiumCompat.logStatus(LOGGER);
         ZakoOptCompat.logStatus(LOGGER);
+        OptimizationStackCompat.logStatus(LOGGER);
     }
 
     /** Ширина текста с учётом масштаба. */

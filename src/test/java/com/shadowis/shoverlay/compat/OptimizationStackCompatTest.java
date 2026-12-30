@@ -1,0 +1,46 @@
+package com.shadowis.shoverlay.compat;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class OptimizationStackCompatTest {
+    @Test
+    void containsFullVerifiedOptimizationStack() {
+        Set<String> ids = OptimizationStackCompat.INTEGRATIONS.stream()
+                .map(OptimizationStackCompat.Integration::modId)
+                .collect(Collectors.toSet());
+        assertEquals(Set.of(
+                "sodium",
+                "lithium",
+                "ferritecore",
+                "entityculling",
+                "zakoopt",
+                "immediatelyfast",
+                "modmenu",
+                "placeholder-api"), ids);
+    }
+
+    @Test
+    void declaresTestedMinimumVersions() {
+        assertEquals("0.8.15", minimumVersion("sodium"));
+        assertEquals("0.21.4", minimumVersion("lithium"));
+        assertEquals("8.2.0", minimumVersion("ferritecore"));
+        assertEquals("1.12.3", minimumVersion("entityculling"));
+        assertEquals("2.0.4", minimumVersion("zakoopt"));
+        assertEquals("1.14.5", minimumVersion("immediatelyfast"));
+        assertEquals("17.1.0", minimumVersion("modmenu"));
+        assertEquals("2.8.2", minimumVersion("placeholder-api"));
+    }
+
+    private static String minimumVersion(String modId) {
+        return OptimizationStackCompat.INTEGRATIONS.stream()
+                .filter(integration -> integration.modId().equals(modId))
+                .map(OptimizationStackCompat.Integration::minimumVersion)
+                .findFirst()
+                .orElseThrow();
+    }
+}
