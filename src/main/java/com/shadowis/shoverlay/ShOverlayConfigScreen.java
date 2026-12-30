@@ -1,6 +1,7 @@
 package com.shadowis.shoverlay;
 
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Options;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
@@ -14,9 +15,10 @@ import java.util.List;
 /**
  * Экран настроек ShOverlay (открывается через Mod Menu или кнопкой «Настройки ShOverlay»
  * на экране настроек Sodium).
- * Слева — вкладки: «FPS», «Счётчики», «Подсказки» и «О моде».
+ * Слева — вкладки: «FPS», «Счётчики», «Подсказки», «Графика» и «О моде».
  * Справа — превью FPS и счётчиков предметов (перетаскиваются мышью) и настройки внизу,
- * а на вкладке «Подсказки» — пример строки прочности в описании предмета и её переключатель.
+ * на вкладке «Подсказки» — пример строки прочности в описании предмета и её переключатель,
+ * на вкладке «Графика» — текущие значения Minecraft и кнопки трёх пресетов графики.
  */
 public class ShOverlayConfigScreen extends Screen {
     private static final int PREVIEW_FPS = 120;
@@ -46,6 +48,7 @@ public class ShOverlayConfigScreen extends Screen {
         FPS("shoverlay.tab.fps"),
         COUNTERS("shoverlay.tab.counters"),
         TOOLTIPS("shoverlay.tab.tooltips"),
+        GRAPHICS("shoverlay.tab.graphics"),
         ABOUT("shoverlay.tab.about");
 
         final String translationKey;
@@ -139,6 +142,8 @@ public class ShOverlayConfigScreen extends Screen {
             initCounterControls();
         } else if (this.activeTab == Tab.TOOLTIPS) {
             initTooltipControls();
+        } else if (this.activeTab == Tab.GRAPHICS) {
+            initGraphicsControls();
         }
     }
 
@@ -261,9 +266,33 @@ public class ShOverlayConfigScreen extends Screen {
                 }).bounds(left, bottomRow, fullWidth, CONTROL_HEIGHT).build());
     }
 
+    private void initGraphicsControls() {
+        int left = mainLeft();
+        int fullWidth = mainRight() - left;
+        int gap = 6;
+        int colW = (fullWidth - gap * 2) / 3;
+        int buttonsY = graphicsButtonsY();
+        ShOverlayGraphicsPreset[] presets = ShOverlayGraphicsPreset.values();
+        for (int i = 0; i < presets.length; i++) {
+            ShOverlayGraphicsPreset preset = presets[i];
+            int x = left + i * (colW + gap);
+            this.addRenderableWidget(Button.builder(
+                    Component.translatable(preset.translationKey()), button -> {
+                        ShOverlayGraphics.apply(this.minecraft, preset);
+                    }).bounds(x, buttonsY, colW, CONTROL_HEIGHT).build());
+        }
+    }
+
+    private int graphicsButtonsY() {
+        return Math.max(96, this.height / 2 - 34);
+    }
+
+    private static Component onOff(boolean value) {
+        return Component.translatable(value ? "shoverlay.config.on" : "shoverlay.config.off");
+    }
+
     private static Component toggleLabel(String key, boolean value) {
-        return Component.translatable(key,
-                Component.translatable(value ? "shoverlay.config.on" : "shoverlay.config.off"));
+        return Component.translatable(key, onOff(value));
     }
 
     private boolean isOverTab(double mouseX, double mouseY, Tab tab) {
@@ -332,6 +361,8 @@ public class ShOverlayConfigScreen extends Screen {
             renderHudPreview(guiGraphics, mouseX, mouseY);
         } else if (this.activeTab == Tab.ABOUT) {
             renderAboutTab(guiGraphics);
+        } else if (this.activeTab == Tab.GRAPHICS) {
+            renderGraphicsTab(guiGraphics);
         } else {
             renderTooltipsTab(guiGraphics);
         }
@@ -428,6 +459,67 @@ public class ShOverlayConfigScreen extends Screen {
         for (FormattedCharSequence line : lines) {
             guiGraphics.drawCenteredString(this.font, line, centerX, y, MUTED_COLOR);
             y += this.font.lineHeight + 2;
+        }
+    }
+
+    private void renderGraphicsTab(GuiGraphics guiGraphics) {
+        if (this.minecraft == null) {
+            return;
+        }
+        Options options = this.minecraft.options;
+        int left = mainLeft();
+        int right = mainRight();
+        int centerX = (left + right) / 2;
+
+        guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.graphics.current.title"),
+                centerX, 16, TITLE_COLOR);
+
+        Component graphicsName = Component.translatable(options.graphicsPreset().get().getKey());
+        Component cloudsName = options.cloudStatus().get().caption();
+        Component framerate = options.framerateLimit().get() >= 260
+                ? Component.translatable("shoverlay.graphics.unlimited", options.framerateLimit().get())
+                : Component.literal(Integer.toString(options.framerateLimit().get()));
+        int biomeBlendSize = options.biomeBlendRadius().get() * 2 + 1;
+
+        guiGraphics.drawCenteredString(this.font, Component.translatable(
+                "shoverlay.graphics.current.distances",
+                options.renderDistance().get(), options.simulationDistance().get()),
+                centerX, 32, TEXT_COLOR);
+        guiGraphics.drawCenteredString(this.font, Component.translatable(
+                "shoverlay.graphics.current.graphics", graphicsName, cloudsName),
+                centerX, 44, TEXT_COLOR);
+        guiGraphics.drawCenteredString(this.font, Component.translatable(
+                "shoverlay.graphics.current.performance",
+                onOff(options.enableVsync().get()), framerate, options.mipmapLevels().get()),
+                centerX, 56, TEXT_COLOR);
+        guiGraphics.drawCenteredString(this.font, Component.translatable(
+                "shoverlay.graphics.current.world",
+                biomeBlendSize, biomeBlendSize, onOff(options.ambientOcclusion().get()),
+                onOff(options.entityShadows().get())),
+                centerX, 68, TEXT_COLOR);
+        guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.graphics.cloudsOffNote"),
+                centerX, 82, TITLE_COLOR);
+
+        int gap = 6;
+        int fullWidth = right - left;
+        int colW = (fullWidth - gap * 2) / 3;
+        int buttonsY = graphicsButtonsY();
+        ShOverlayGraphicsPreset[] presets = ShOverlayGraphicsPreset.values();
+        for (int i = 0; i < presets.length; i++) {
+            int colX = left + i * (colW + gap);
+            int colCenter = colX + colW / 2;
+            List<FormattedCharSequence> lines = this.font.split(
+                    Component.translatable(presets[i].descriptionKey()), colW);
+            int y = buttonsY + CONTROL_HEIGHT + 6;
+            for (FormattedCharSequence line : lines) {
+                guiGraphics.drawCenteredString(this.font, line, colCenter, y, MUTED_COLOR);
+                y += this.font.lineHeight + 1;
+            }
+        }
+
+        if (this.height > 220) {
+            guiGraphics.drawCenteredString(this.font, Component.translatable("shoverlay.graphics.hint"),
+                    centerX, this.height - 16, MUTED_COLOR);
         }
     }
 

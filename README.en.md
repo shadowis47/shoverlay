@@ -17,9 +17,10 @@ It shows an FPS counter, item counters and durability tooltips, and is configura
 - **FPS counter** — color, size (50–200%, step 25), text shadow, translucent background, "FPS:" label and drag-to-move.
 - **Item counters** — arrows (all types), totems of undying, golden apples and enchanted golden apples: 16×16 icon + count below it. A counter hides at zero; all counters share one style and have individual positions.
 - **Durability tooltips** — "Durability: left / max (%)" line colored by remaining durability: above 50% green, above 25% yellow, otherwise red.
-- **In-game settings** — press **H** (rebindable in Controls → ShOverlay) to open the settings screen with tabs FPS, Counters, Tooltips and About.
+- **Minecraft graphics presets** — "Maximum FPS" (render distance 6, FAST, no AO, shadows or clouds, 260 FPS limit), "Balanced" (render distance 12, FANCY, 5×5 biome blend, mipmap 2) and "Ultra graphics" (render distance 20, FABULOUS, 15×15 biome blend, mipmap 4). Clouds are disabled in every preset; only standard Minecraft settings (`options.txt`) are changed, keeping Sodium compatibility.
+- **In-game settings** — press **H** (rebindable in Controls → ShOverlay) to open the settings screen with tabs FPS, Counters, Tooltips, Graphics and About.
 - **Mod Menu** — optional full configuration screen integration.
-- **Sodium** — optional integration with three settings pages via the official Sodium Config API (Sodium 0.8.12+).
+- **Sodium** — optional integration with four settings pages via the official Sodium Config API (Sodium 0.8.12+).
 
 ## Requirements
 
@@ -47,7 +48,8 @@ The mod is **client-side** and does not need to be installed on the server.
 
 - **H** (default) opens the ShOverlay settings screen. Rebind it in Controls → ShOverlay.
 - Drag the FPS counter and item counters with the mouse in the settings screen; change color, size, shadow, background and label.
-- Settings are stored in `config/shoverlay.json` next to the `mods` folder. Old values from `config/fpsmod.json` are migrated on first launch.
+- The **Graphics** tab applies the "Maximum FPS", "Balanced" and "Ultra graphics" presets and shows the current Minecraft values. Clouds are disabled in every preset.
+- ShOverlay settings are stored in `config/shoverlay.json` next to the `mods` folder. Old values from `config/fpsmod.json` are migrated on first launch. Graphics presets are saved to the standard Minecraft `options.txt`.
 - All config fields and defaults are documented in [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md) (in Russian).
 
 ## Building from source

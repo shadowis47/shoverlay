@@ -3,7 +3,7 @@
   "id": "shoverlay",
   "version": "${version}",
   "name": "ShOverlay",
-  "description": "Client-side HUD overlay: customizable FPS counter, item counters (arrows, totems, golden apples) and durability in item tooltips. Includes an in-game settings screen and optional Sodium and Mod Menu integration.",
+  "description": "Client-side HUD overlay: customizable FPS counter, item counters (arrows, totems, golden apples), durability in item tooltips and Minecraft graphics presets (Maximum FPS, Balanced, Ultra, clouds off everywhere). Includes an in-game settings screen and optional Sodium and Mod Menu integration.",
   "authors": [
     "shadowis47"
   ],

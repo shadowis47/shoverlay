@@ -4,6 +4,8 @@ import com.shadowis.shoverlay.ShOverlay;
 import com.shadowis.shoverlay.ShOverlayColor;
 import com.shadowis.shoverlay.ShOverlayConfig;
 import com.shadowis.shoverlay.ShOverlayConfigScreen;
+import com.shadowis.shoverlay.ShOverlayGraphics;
+import com.shadowis.shoverlay.ShOverlayGraphicsPreset;
 import com.shadowis.shoverlay.ShOverlayItemCounter;
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPoint;
 import net.caffeinemc.mods.sodium.api.config.structure.ConfigBuilder;
@@ -30,13 +32,15 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
         OptionPageBuilder fpsPage = buildFpsPage(builder);
         OptionPageBuilder countersPage = buildCountersPage(builder);
         OptionPageBuilder tooltipsPage = buildTooltipsPage(builder);
+        OptionPageBuilder graphicsPage = buildGraphicsPage(builder);
 
         builder.registerOwnModOptions()
                 // Иконка мода лежит в assets/shoverlay/icon.png (тот же файл, что в fabric.mod.json)
                 .setNonTintedIcon(Identifier.fromNamespaceAndPath(ShOverlay.MOD_ID, "icon.png"))
                 .addPage(fpsPage)
                 .addPage(countersPage)
-                .addPage(tooltipsPage);
+                .addPage(tooltipsPage)
+                .addPage(graphicsPage);
     }
 
     private static OptionPageBuilder buildFpsPage(ConfigBuilder builder) {
@@ -245,6 +249,23 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                 .setBinding(
                                         value -> ShOverlayConfig.get().durabilityTooltip = value,
                                         () -> ShOverlayConfig.get().durabilityTooltip)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig));
+    }
+
+    private static OptionPageBuilder buildGraphicsPage(ConfigBuilder builder) {
+        return builder.createOptionPage()
+                .setName(Component.translatable("shoverlay.page.graphics"))
+                .addOption(
+                        builder.createEnumOption(optionId("graphics_preset"), ShOverlayGraphicsPreset.class)
+                                .setName(Component.translatable("shoverlay.option.graphics_preset"))
+                                .setTooltip(preset -> Component.translatable("shoverlay.option.graphics_preset.tooltip")
+                                        .append(Component.literal(" "))
+                                        .append(Component.translatable(preset.descriptionKey())))
+                                .setElementNameProvider(preset -> Component.translatable(preset.translationKey()))
+                                .setDefaultValue(ShOverlayGraphicsPreset.MAX_FPS)
+                                .setBinding(
+                                        value -> ShOverlayGraphics.apply(Minecraft.getInstance(), value),
+                                        () -> ShOverlayGraphics.currentPreset(Minecraft.getInstance()))
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig));
     }
 

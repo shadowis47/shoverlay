@@ -64,7 +64,7 @@ gradlew.bat test
 - Номер версии живёт в одном месте — `mod_version` в `gradle.properties`.
 - Пре-релизы: `0.0.1-pre1`, `0.0.1-pre2`, …; стабильный релиз: `0.0.1`; далее `0.0.2` (багфикс), `0.1.0` (новая функция), `1.0.0` (ломающее изменение).
 - Один номер версии нельзя выпускать дважды с разным содержимым: изменился код после сборки — поднимите версию.
-- Каждой версии соответствует тег `v<версия>` (например, `v0.0.1-pre11`) и запись в [`CHANGELOG.md`](../CHANGELOG.md).
+- Каждой версии соответствует тег `v<версия>` (например, `v0.0.1-pre12`) и запись в [`CHANGELOG.md`](../CHANGELOG.md).
 
 ## Правила кода
 
@@ -77,7 +77,8 @@ gradlew.bat test
 - Клавиша настроек — `H` по умолчанию, регистрируется через Fabric API `KeyBindingHelper` и переназначается в «Управлении».
 - Sodium — только официальный Config API (`sodium:config_api_user`); внутренние классы `net.caffeinemc.mods.sodium.client.*` не использовать. Без Sodium мод работает как обычно.
 - HUD-элементы рисуются через Fabric API, без внутренностей рендера Sodium.
-- Чистая математика (`ShOverlayLayout`, `ShOverlayDurabilityMath`) не зависит от Minecraft/Fabric и покрыта тестами.
+- Чистая математика (`ShOverlayLayout`, `ShOverlayDurabilityMath`) и таблица пресетов графики (`ShOverlayGraphicsPreset`) не зависят от Minecraft/Fabric и покрыты тестами.
+- Пресеты графики (`ShOverlayGraphics`) меняют только стандартные настройки `Minecraft.getInstance().options` (через публичные `OptionInstance`), сохраняют их (`options.save()`) и перестраивают чанки (`levelRenderer.allChanged()`). Внутренние классы Sodium и закрытые поля Minecraft не используются; облака выключены во всех пресетах.
 - Не добавлять новых зависимостей и не менять версии Minecraft/Fabric/Loom/Mod Menu/Sodium без согласования.
 - Форматирование: UTF-8 без BOM, отступ 4 пробела; `build.bat` — CRLF (см. `.gitattributes`).
 
@@ -98,9 +99,9 @@ gradlew.bat test
 3. Собрать и проверить jar локально (см. выше).
 4. Закоммитить изменения и поставить аннотированный тег:
    ```bat
-   git tag -a v0.0.1-pre11 -m "ShOverlay 0.0.1-pre11"
+   git tag -a v0.0.1-pre12 -m "ShOverlay 0.0.1-pre12"
    git push origin master
-   git push origin v0.0.1-pre11
+   git push origin v0.0.1-pre12
    ```
 5. GitHub Actions `release.yml` сам соберёт проект, проверит совпадение версии с тегом и создаст Release с jar и `-sources.jar`. Теги с `-pre` помечаются как pre-release.
 

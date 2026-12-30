@@ -5,6 +5,20 @@
 
 ## [Unreleased]
 
+## [0.0.1-pre12] - 2026-12-30
+
+### Added
+- Три пресета графики Minecraft: **Максимальный FPS** (`renderDistance = 6`, `simulationDistance = 5`, FAST, AO выкл., частицы MINIMAL, тени выкл., сглаживание биомов 0, V-Sync выкл., лимит FPS 260, mipmap 0), **Среднее** (`12` / `8`, FANCY, AO вкл., частицы DECREASED, тени вкл., сглаживание биомов 5×5, mipmap 2) и **Ультраграфика** (`20` / `12`, FABULOUS, AO вкл., частицы ALL, тени вкл., сглаживание биомов 15×15, mipmap 4).
+- Облака принудительно отключены (`cloudStatus = OFF`) во всех трёх пресетах.
+- Вкладка «Графика» на экране настроек ShOverlay: три кнопки применения, описание параметров и текущие значения (дальность прорисовки, графика, облака, V-Sync, лимит FPS, mipmap, сглаживание биомов, AO и тени).
+- Страница «ShOverlay: Графика» в интеграции Sodium 0.8 Config API с выбором пресета через публичный API.
+- Чистый класс `ShOverlayGraphicsPreset` без зависимостей от Minecraft/Fabric и JUnit 5-тесты табличных значений пресетов.
+- Пресеты применяются только к стандартным настройкам `Minecraft.getInstance().options` (без внутренних классов Sodium), сохраняют `options.txt` и перестраивают чанки через `levelRenderer.allChanged()`.
+
+### Changed
+- Версия мода поднята до `0.0.1-pre12`.
+- Обновлена документация (`README.md`, `README.en.md`, `docs/*`, `CHANGELOG.md`, `IDEAS.md`) и описание мода в `fabric.mod.json`.
+
 ## [0.0.1-pre11] - 2026-12-30
 
 ### Added
@@ -84,7 +98,8 @@
 ### Added
 - Визуальная оболочка ShOverlay: имя, иконка и экран-заглушка.
 
-[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.1-pre11...HEAD
+[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.1-pre12...HEAD
+[0.0.1-pre12]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre12
 [0.0.1-pre11]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre11
 [0.0.1-pre10]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre10
 [0.0.1-pre9]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre09

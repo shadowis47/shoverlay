@@ -24,7 +24,8 @@ import org.slf4j.LoggerFactory;
  * ShOverlay by shadowis47 — главный класс клиентской части мода.
  * FPS-счётчик и счётчики предметов на HUD
  * (стрелы, тотемы, золотые и зачарованные яблоки), прочность предмета
- * в его описании (подсказке), клавиша H (по умолчанию, переназначается
+ * в его описании (подсказке), пресеты графики Minecraft («Максимальный FPS»,
+ * «Среднее», «Ультраграфика»), клавиша H (по умолчанию, переназначается
  * в «Управлении») открывает экран настроек, совместимость с Sodium
  * (опционально, настройки также на экране Sodium 0.8.12+).
  */
@@ -73,7 +74,7 @@ public class ShOverlay implements ClientModInitializer {
                 .getModContainer(MOD_ID)
                 .map(container -> container.getMetadata().getVersion().getFriendlyString())
                 .orElse("unknown");
-        LOGGER.info("ShOverlay loaded ({}): FPS, item counters and durability tooltip are enabled.", version);
+        LOGGER.info("ShOverlay loaded ({}): FPS, item counters, durability tooltip and graphics presets are available.", version);
 
         // Опциональная совместимость: просто сообщаем в лог, если рядом загружен Sodium
         SodiumCompat.logStatus(LOGGER);
