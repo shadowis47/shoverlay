@@ -238,7 +238,8 @@ public class ShOverlayConfigScreen extends Screen {
         for (OptimizationStackCompat.Integration integration : OptimizationStackCompat.INTEGRATIONS) {
             list.add(staticRow(Component.literal(integration.displayName()),
                     () -> OptimizationStackCompat.version(integration.modId())
-                            .<Component>map(Component::literal)
+                            .<Component>map(version -> Component.translatable("shoverlay.about.status.installed")
+                                    .append(Component.literal(" (" + version + ")")))
                             .orElseGet(() -> tr("shoverlay.about.status.missing"))));
         }
         list.add(choice(tr("shoverlay.config.resetAll"),

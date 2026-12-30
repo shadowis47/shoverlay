@@ -24,7 +24,8 @@ public final class OptimizationStackCompat {
             new Integration("ImmediatelyFast", "immediatelyfast", "1.14.5"),
             new Integration("Mod Menu", "modmenu", "17.1.0"),
             new Integration("Placeholder API", "placeholder-api", "2.8.2"),
-            new Integration("Ok Zoomer", "ok_zoomer", "10.0.0-beta.11")
+            new Integration("Ok Zoomer", "ok_zoomer", "10.0.0-beta.11"),
+            new Integration("Resourcify", "resourcify", "*")
     );
 
     private OptimizationStackCompat() {
@@ -41,6 +42,11 @@ public final class OptimizationStackCompat {
     public static void logStatus(Logger logger) {
         for (Integration integration : INTEGRATIONS) {
             version(integration.modId()).ifPresent(version -> {
+                if ("*".equals(integration.minimumVersion())) {
+                    logger.info("{} {} detected: compatible (any version).",
+                            integration.displayName(), version);
+                    return;
+                }
                 boolean tested = ZakoOptCompat.satisfiesMinimumVersion(version, integration.minimumVersion());
                 logger.info("{} {} detected: {} (tested {}+).",
                         integration.displayName(),

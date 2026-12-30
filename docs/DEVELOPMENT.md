@@ -10,7 +10,7 @@
 | Mod ID | `shoverlay` |
 | Java-пакет | `com.shadowis.shoverlay` |
 | Группа Maven | `com.shadowis` |
-| Имя jar | `shoverlay-<версия>.jar` + `shoverlay-<версия>-sources.jar` |
+| Имя jar | `shoverlay-<mod_version>+1.21.11-fabric.jar` + `shoverlay-<mod_version>+1.21.11-fabric-sources.jar` (стандарт Modrinth; для 0.0.2 — `shoverlay-0.0.2+1.21.11-fabric.jar`) |
 | Minecraft | 1.21.11 |
 | Fabric Loader | 0.17.3+ |
 | Fabric API | 0.135.1+1.21.11 |
@@ -23,6 +23,7 @@
 | ImmediatelyFast | 1.14.5+, опционально через `FabricLoader` (в `suggests`) |
 | Placeholder API | 2.8.2+, опционально через `FabricLoader` (в `suggests`) |
 | Ok Zoomer | 10.0.0-beta.11+, опционально через `FabricLoader` и безопасную рефлексию (в `suggests`) |
+| Resourcify | любая версия (`resourcify: "*"`), опционально через `FabricLoader` (в `suggests`) |
 | Сборка | Gradle Wrapper 9.9.4 + Fabric Loom 1.20.2, JDK 25 |
 | Байткод мода | Java 21 (`options.release = 21`, major 65) |
 | Маппинги | official Mojang (`loom.officialMojangMappings()`) |
@@ -33,7 +34,7 @@
 
 ```
 src/main/java/com/shadowis/shoverlay/   код мода
-  compat/                               интеграции Mod Menu, Sodium, ZakoOpt, ImmediatelyFast, Ok Zoomer и стек оптимизаций
+  compat/                               интеграции Mod Menu, Sodium, ZakoOpt, ImmediatelyFast, Ok Zoomer, Resourcify и стек оптимизаций
   mixin/                                клиентский mixin MouseHandler (подсчёт CPS)
 src/main/resources/                     fabric.mod.json, shoverlay.mixins.json, иконка, локализации
 src/test/java/com/shadowis/shoverlay/   JUnit 5-тесты чистой логики
@@ -54,7 +55,7 @@ build.bat                               быстрая сборка с авто�
 build.bat
 ```
 
-Скрипт читает `mod_version` из `gradle.properties`, ищет JDK 25 (`JAVA_HOME`, стандартные папки установки, `PATH`), запускает `gradlew.bat build` и печатает пути к jar.
+Скрипт читает `mod_version` и `minecraft_version` из `gradle.properties`, ищет JDK 25 (`JAVA_HOME`, стандартные папки установки, `PATH`), запускает `gradlew.bat build` и печатает пути к jar. Собранные архивы именуются по стандарту Modrinth: `shoverlay-<mod_version>+1.21.11-fabric.jar` и `shoverlay-<mod_version>+1.21.11-fabric-sources.jar`.
 
 Вручную:
 
@@ -63,7 +64,7 @@ gradlew.bat clean build
 gradlew.bat test
 ```
 
-- `build` запускает компиляцию, ремап, тесты и задачу `archiveVersion` (копирует jar в `versions/<версия>/`).
+- `build` запускает компиляцию, ремап, тесты и задачу `archiveVersion` (копирует jar в `versions/<версия>/` с именами `shoverlay-<версия>+1.21.11-fabric.jar` и `shoverlay-<версия>+1.21.11-fabric-sources.jar`).
 - Тесты — JUnit 5 (`testImplementation`, в jar мода не попадают).
 - Mod Menu и Sodium подключаются только через `modCompileOnly` и не вшиваются в jar.
 
@@ -95,8 +96,8 @@ gradlew.bat test
 - Экран настроек (`ShOverlayConfigScreen`) — минималистичный двухколоночный: слева разделы «Виджеты», «Внешний вид», «Графика» и «О моде»; справа прокручиваемые строки высотой 24 px (переключатели, выбор значения, ползунки) с обрезкой через scissor; внизу — «Редактировать HUD», переключатель профиля и «Готово». Отдельный `ShOverlayHudEditorScreen` содержит только превью виджетов, сетку, направляющие и нижнюю панель из трёх кнопок.
 - Чистая логика авто-скрытия FPS и проверки минимальных версий (`ZakoOptCompat.shouldHideFps`, `shouldRenderFps`, `satisfiesMinimumVersion`) покрыта `ZakoOptCompatTest`.
 - Ok Zoomer (`ok_zoomer`) — строго опционален: в `fabric.mod.json` только `suggests` (`>=10.0.0-beta.11`), наличие через `FabricLoader.isModLoaded("ok_zoomer")`, без прямых ссылок на классы. `compat/OkZoomerCompat` кэширует рефлексию по `page.langeweile.ok_zoomer.zoom.Zoom#isZooming()` (резервно — статическое поле `zooming`) с полной обёрткой `try-catch`; при сбое/отсутствии API скрытие HUD отключается без падений. Чистая функция `shouldHideHud` и безопасность рефлексии покрыты `OkZoomerCompatTest`. В `ShOverlay.renderHud` при `hideHudOnOkZoomer` и активном зуме весь оверлей ShOverlay не рисуется.
-- Переключатель языка RU / EN: чистая логика `ru_ru` ↔ `en_us` вынесена в `ShOverlayLanguage` и покрыта `ShOverlayLanguageTest`; применение — только в `ShOverlayLanguageSwitcher` штатным механизмом Minecraft 1.21.11 (`languageManager.setSelected(...)`, `options.languageCode`, `options.save()`, `minecraft.reloadResourcePacks()`), как в ванильном `LanguageSelectScreen`. Никаких самописных сбросов кэшей FerriteCore/ImmediatelyFast и прямых ссылок на их классы нет. Переключатель есть в разделе «Графика» и на странице Sodium «ShOverlay: Графика».
-- Полный стек интеграций (`OptimizationStackCompat`) — только `FabricLoader` по id модов: `sodium`, `lithium`, `ferritecore`, `entityculling`, `zakoopt`, `immediatelyfast`, `modmenu`, `placeholder-api`, `ok_zoomer`. Все они указаны строго в `suggests`; статус выводится в разделе «О моде», список и минимальные версии покрыты `OptimizationStackCompatTest`.
+- Переключатель языка RU / EN: чистая логика `ru_ru` ↔ `en_us` вынесена в `ShOverlayLanguage` и покрыта `ShOverlayLanguageTest`; применение — только в `ShOverlayLanguageSwitcher` штатным механизмом Minecraft 1.21.11 (`languageManager.setSelected(...)`, `options.languageCode`, `options.save()`, `minecraft.reloadResourcePacks()`), как в ванильном `LanguageSelectScreen`. Никаких самописных сбросов кэшей FerriteCore/ImmediatelyFast/Resourcify и прямых ссылок на их классы нет: Resourcify перехватывает штатную перезагрузку ресурсов Minecraft, поэтому переключатель корректно работает вместе с ним. Переключатель есть в разделе «Графика» и на странице Sodium «ShOverlay: Графика».
+- Полный стек интеграций (`OptimizationStackCompat`) — только `FabricLoader` по id модов: `sodium`, `lithium`, `ferritecore`, `entityculling`, `zakoopt`, `immediatelyfast`, `modmenu`, `placeholder-api`, `ok_zoomer`, `resourcify` (версия `*` — любая). Все они указаны строго в `suggests`; статус «Подключён (версия)» / «Не установлен» выводится в разделе «О моде», список и минимальные версии покрыты `OptimizationStackCompatTest`.
 - Пресеты графики (`ShOverlayGraphics`, 5 ступеней `MINIMAL`/`LOW`/`MEDIUM`/`HIGH`/`MAX`) меняют только стандартные настройки `Minecraft.getInstance().options` (через публичные `OptionInstance`), сохраняют их (`options.save()`) и перестраивают чанки (`levelRenderer.allChanged()`). Внутренние классы Sodium и закрытые поля Minecraft не используются; облака выключены, V-Sync выключен и лимит 260 FPS во всех пресетах. Табличные значения и JUnit 5-тесты — в `ShOverlayGraphicsPreset` и `ShOverlayGraphicsPresetTest`.
 - Не добавлять новых зависимостей и не менять версии Minecraft/Fabric/Loom/Mod Menu/Sodium без согласования.
 - Форматирование: UTF-8 без BOM, отступ 4 пробела; `build.bat` — CRLF (см. `.gitattributes`).
@@ -105,7 +106,7 @@ gradlew.bat test
 
 1. `gradlew.bat clean build` завершается с `BUILD SUCCESSFUL`, тесты проходят.
 2. `build.bat` завершается с кодом 0.
-3. Jar в `build/libs` совпадает по содержимому/версии с `versions/<версия>/`.
+3. Jar в `build/libs` (`shoverlay-<версия>+1.21.11-fabric.jar` и `-sources.jar`) совпадает по SHA256 с копией в `versions/<версия>/`.
 4. Внутри jar: актуальный `fabric.mod.json`, классы, ресурсы, иконка, валидные UTF-8 JSON; тестовых классов нет.
 5. Байткод Java 21 (major 65), Mod Menu и Sodium не вшиты.
 6. В `src` нет остатков `fpsmod` (кроме миграции `config/fpsmod.json`) и пакета `com.example`.
@@ -118,14 +119,16 @@ gradlew.bat test
 3. Собрать и проверить jar локально (см. выше).
 4. Закоммитить изменения и поставить аннотированный тег:
    ```bat
-   git tag -a v0.0.2-pre01 -m "ShOverlay 0.0.2-pre01"
+   git tag -a v0.0.2 -m "ShOverlay 0.0.2"
    git push origin master
-   git push origin v0.0.2-pre01
+   git push origin v0.0.2
    ```
-5. GitHub Actions `release.yml` сам соберёт проект, проверит совпадение версии с тегом и создаст Release с jar и `-sources.jar`. Теги с `-pre` помечаются как pre-release; стабильный тег (например, `v0.0.1`) публикуется как обычный релиз. При публикации pre-release не закрепляйте его как Latest, чтобы стабильный `v0.0.1` оставался последним рекомендованным релизом:
+5. GitHub Actions `release.yml` сам соберёт проект, проверит совпадение версии с тегом и создаст Release с `shoverlay-<версия>+1.21.11-fabric.jar` и `shoverlay-<версия>+1.21.11-fabric-sources.jar`. Теги с `-pre` помечаются как pre-release; стабильный тег (например, `v0.0.2`) публикуется как обычный релиз. Для стабильного релиза закрепите его как Latest:
    ```bat
-   gh release create v0.0.2-pre01 --prerelease --title "ShOverlay 0.0.2-pre01" ...
+   gh release edit v0.0.2 --prerelease=false --latest --title "ShOverlay 0.0.2"
    ```
+
+Правило имён архивов закреплено в `build.gradle` (через `AbstractArchiveTask.archiveVersion`) и `forAI/RULES.md`: `shoverlay-<mod_version>+<minecraft_version>-fabric.jar` и `shoverlay-<mod_version>+<minecraft_version>-fabric-sources.jar`.
 
 ## CI
 
@@ -136,7 +139,7 @@ gradlew.bat test
 
 Правило: **никогда не удалять и не перезаписывать старую рабочую версию, пока она не сохранена в `versions/<версия>/`.**
 
-- `versions/<версия>/` хранит `shoverlay-<версия>.jar` и `-sources.jar`.
+- `versions/<версия>/` хранит `shoverlay-<версия>+1.21.11-fabric.jar` и `shoverlay-<версия>+1.21.11-fabric-sources.jar`.
 - `build/libs` — временная папка, `gradlew clean` её очищает.
 - После сборки сверяйте SHA256 между `build/libs` и `versions/<версия>/`.
 - Старые архивы в `versions/old/` не трогать.

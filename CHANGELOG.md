@@ -5,6 +5,40 @@
 
 ## [Unreleased]
 
+## [0.0.2] — 2026-12-30
+
+Стабильный релиз, закрывающий серию `0.0.2-pre*`: новые виджеты HUD, профили раскладки, отдельный редактор с магнитной сеткой, двухколоночный интерфейс в стиле Sodium, компактные двухцветные подписи и интеграции с Ok Zoomer и Resourcify.
+
+### Добавлено
+
+- **CPS-счётчик** — клики в секунду в скользящем окне 1000 мс для ЛКМ и ПКМ (`CPS 12 | 8` или `CPS 12`), перехват кликов клиентским mixin `MouseHandler` только в игровом режиме, сброс при выходе из мира.
+- **Счётчик пинга** — текущий пинг до сервера (`Ping 24 ms`); в одиночной игре `Ping 0 ms` или скрытие переключателем `hideInSingleplayer`.
+- **Виджет координат** — `XYZ 120, 64, -340` и направление взгляда (`N/NE/E/SE/S/SW/W/NW` или 4 стороны), выбор одной или двух строк, общий стиль CPS / Пинга / Координат (цвет, размер 50–200%, тень, фон).
+- **Профили HUD** — **PvP**, **Строительство** и **Минимализм**: собственные видимость, позиции и стили виджетов, переключение одним кликом, сброс профиля и миграция конфига `0.0.1`.
+- **Отдельный редактор HUD** (`ShOverlayHudEditorScreen`) — чистый экран без перекрывающих настроек, нижняя панель «Сетка: ВКЛ/ВЫКЛ», «Сбросить позиции», «Назад».
+- **Магнитная сетка и направляющие** — шаг 4/8/16 px, выравнивание по центру экрана и краям/центрам других виджетов, отключение привязки удержанием **Shift**.
+- **Компактные двухцветные подписи** (`compactLabels`, по умолчанию `true`) — `FPS 120`, `CPS 12 | 8`, `Ping 24 ms`, `XYZ 120, 64, -340`, `Facing N`: метки приглушённым серым, значения выбранным цветом; при выключении возвращается формат с двоеточием.
+- **Единый padding подложек** (`ShOverlayLayout.paddedBounds`) — одинаковые отступы и масштабирование у FPS, счётчиков предметов, CPS, пинга и координат.
+- **Интеграция с Ok Zoomer** (`ok_zoomer >=10.0.0-beta.11`, только `suggests`) — опция `hideHudOnOkZoomer` (по умолчанию `true`) скрывает весь HUD на время зума через безопасную кэшированную рефлексию `Zoom#isZooming()`.
+- **Интеграция с Resourcify** (`resourcify: "*"` строго в `suggests`) — версия мода логируется при запуске, статус «Подключён (версия)» / «Не установлен» отображается в разделе «О моде»; быстрый переключатель языка RU / EN через штатный `reloadResourcePacks()` корректно работает вместе с Resourcify.
+- **Новый стандарт имён архивов Modrinth** — `shoverlay-<mod_version>+1.21.11-fabric.jar` и `shoverlay-<mod_version>+1.21.11-fabric-sources.jar` (для релиза: `shoverlay-0.0.2+1.21.11-fabric.jar` и `shoverlay-0.0.2+1.21.11-fabric-sources.jar`).
+
+### Изменено
+
+- **Экран настроек** полностью переработан в минималистичный двухколоночный дизайн в стиле Sodium: левая панель разделов «Виджеты», «Внешний вид», «Графика», «О моде» (~130 px), правая прокручиваемая область строк 24–26 px, нижняя панель «Редактировать HUD», профиль и «Готово».
+- **Sodium** — пять страниц настроек через официальный Config API, включая «ShOverlay: HUD» с профилями, CPS, пингом, координатами, сеткой и компактными подписями.
+- Локализации `en_us.json` и `ru_ru.json` синхронно дополнены ключами новых виджетов, профилей, редактора HUD, компактных подписей, Ok Zoomer, Resourcify и статусов интеграций.
+- Документация (`README.md`, `README.en.md`, `docs/*`, `IDEAS.md`, `forAI/RULES.md`) обновлена под стабильный релиз `0.0.2`.
+
+### Совместимость
+
+- Полный стек опциональных интеграций (`suggests`): Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu, Placeholder API, Ok Zoomer и Resourcify.
+- В `depends` только `fabricloader >=0.17.3`, `minecraft ~1.21.11`, `java >=21` и `fabric-api >=0.135.1+1.21.11`.
+
+### Тесты
+
+- 15 наборов JUnit 5 и 83 проходящих теста, включая обновлённый `OptimizationStackCompatTest` с проверкой Resourcify (`*`).
+
 ## [0.0.2-pre2.4] - 2026-12-30
 
 Опциональная совместимость с Ok Zoomer и скрытие HUD при зуме.
@@ -302,7 +336,12 @@
 ### Added
 - Визуальная оболочка ShOverlay: имя, иконка и экран-заглушка.
 
-[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.2-pre01...HEAD
+[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.2...HEAD
+[0.0.2]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.2
+[0.0.2-pre2.4]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.2-pre2.4
+[0.0.2-pre2.3]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.2-pre2.3
+[0.0.2-pre2.2]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.2-pre2.2
+[0.0.2-pre2.1]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.2-pre2.1
 [0.0.2-pre01]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.2-pre01
 [0.0.1]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1
 [0.0.1-pre15]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.1-pre15

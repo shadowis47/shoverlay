@@ -12,7 +12,7 @@
 **ShOverlay** — лёгкий клиентский HUD-мод для **Minecraft 1.21.11** на **Fabric**.
 Показывает FPS, CPS, пинг, координаты, счётчики полезных предметов и прочность предмета в его описании, поддерживает профили HUD и настраивается прямо в игре.
 
-> Текущая версия: **0.0.2-pre2.4** (пре-релиз). Стабильный релиз **0.0.1** и новые сборки — в [Releases](https://github.com/shadowis47/shoverlay/releases).
+> Текущая версия: **0.0.2** (стабильный релиз). Скачать и посмотреть историю сборок — в [Releases](https://github.com/shadowis47/shoverlay/releases).
 
 ## Возможности
 
@@ -29,11 +29,11 @@
 - **Счётчики предметов** — стрелы (все виды), тотемы бессмертия, золотые и зачарованные золотые яблоки: иконка 16×16 + количество под ней. Счётчик скрывается при нуле, у всех счётчиков общий стиль и отдельные позиции.
 - **Прочность в описании предмета** — строка «Прочность: осталось / максимум (%)» с цветом по остатку: больше 50% — зелёный, больше 25% — жёлтый, иначе красный.
 - **Пять пресетов графики Minecraft** — от абсолютного минимума до максимума: «Минимум» (дальность 2, симуляция 5, FAST, без AO, теней, сглаживания биомов и mipmap), «Низкие» (дальность 6, симуляция 5, FAST, сглаживание биомов 3×3, mipmap 1), «Средние» (дальность 12, симуляция 8, FANCY, сглаживание биомов 5×5, mipmap 2), «Высокие» (дальность 16, симуляция 10, FANCY, сглаживание биомов 9×9, mipmap 3) и «Максимум» (дальность 24, симуляция 16, FABULOUS, сглаживание биомов 15×15, mipmap 4). Во всех пресетах облака отключены, V-Sync выключен, лимит 260 FPS; меняются только стандартные настройки Minecraft (`options.txt`), совместимость с Sodium сохранена.
-- **Переключатель языка RU / EN** — быстрая смена языка игры между русским (`ru_ru`) и английским (`en_us`) в разделе «Графика» и на странице Sodium «ShOverlay: Графика». Используется штатный механизм Minecraft (`options.languageCode`, `options.save()`, `languageManager.setSelected(...)`, `reloadResourcePacks()`), безопасный для FerriteCore и ImmediatelyFast.
+- **Переключатель языка RU / EN** — быстрая смена языка игры между русским (`ru_ru`) и английским (`en_us`) в разделе «Графика» и на странице Sodium «ShOverlay: Графика». Используется штатный механизм Minecraft (`options.languageCode`, `options.save()`, `languageManager.setSelected(...)`, `reloadResourcePacks()`), безопасный для FerriteCore, ImmediatelyFast и Resourcify.
 - **Настройки в игре** — клавиша **H** (переназначается в «Управлении» → ShOverlay) открывает минималистичный двухколоночный экран: слева разделы «Виджеты», «Внешний вид», «Графика» и «О моде», справа прокручиваемые строки, внизу — «Редактировать HUD», переключатель профиля и «Готово».
 - **Mod Menu** — полный экран настроек мода в Mod Menu (опционально).
 - **Sodium** — пять страниц настроек через официальный Sodium Config API (опционально, Sodium 0.8.15+), включая страницу «ShOverlay: HUD» с профилями и новыми виджетами.
-- **Стек оптимизаций** — проверенная совместимость с Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu, Placeholder API и Ok Zoomer; статус всех интеграций виден в разделе «О моде».
+- **Стек оптимизаций** — проверенная совместимость с Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu, Placeholder API, Ok Zoomer и Resourcify; статус всех интеграций виден в разделе «О моде».
 - **Скрытие HUD при зуме (Ok Zoomer)** — опция `hideHudOnOkZoomer` (по умолчанию `true`) на время зума Ok Zoomer убирает весь оверлей ShOverlay (FPS, счётчики, CPS, пинг, координаты). Состояние зума читается безопасной кэшированной рефлексией; без Ok Zoomer опция ничего не делает.
 
 ## Требования
@@ -53,6 +53,7 @@
 | Mod Menu (опционально) | 17.1.0+ |
 | Placeholder API (опционально) | 2.8.2+ |
 | Ok Zoomer (опционально) | 10.0.0-beta.11+ |
+| Resourcify (опционально) | любая (`*`) |
 
 Мод **клиентский**: на сервере он не нужен, остальные игроки его не видят.
 
@@ -71,19 +72,20 @@
 | **Mod Menu** | `17.1.0+` | Кнопка открытия настроек ShOverlay из списка модов. |
 | **Placeholder API** | `2.8.2+` | Полная совместимость в клиентских сборках. |
 | **Ok Zoomer** | `10.0.0-beta.11+` | Опциональное скрытие всего HUD ShOverlay, пока активен зум (`hideHudOnOkZoomer`), через безопасную кэшированную рефлексию `Zoom#isZooming()`. |
+| **Resourcify** | `*` (любая) | Полная совместимость с управлением ресурспаками без перезапуска игры. Быстрый переключатель языка RU / EN использует штатную перезагрузку ресурсов Minecraft (`reloadResourcePacks()`), поэтому корректно работает вместе с Resourcify. Статус Resourcify отображается в разделе «О моде». |
 
-- Переключатель языка **RU / EN** доступен в разделе «Графика» экрана настроек и на странице Sodium «ShOverlay: Графика». Он меняет только стандартные настройки языка Minecraft (`options.txt`) через штатный механизм ванильного `LanguageSelectScreen` (`options.languageCode`, `options.save()`, `languageManager.setSelected(...)`, `reloadResourcePacks()`), поэтому не создаёт собственных кэшей и безопасен для FerriteCore и ImmediatelyFast.
+- Переключатель языка **RU / EN** доступен в разделе «Графика» экрана настроек и на странице Sodium «ShOverlay: Графика». Он меняет только стандартные настройки языка Minecraft (`options.txt`) через штатный механизм ванильного `LanguageSelectScreen` (`options.languageCode`, `options.save()`, `languageManager.setSelected(...)`, `reloadResourcePacks()`), поэтому не создаёт собственных кэшей и безопасен для FerriteCore, ImmediatelyFast и Resourcify.
 - Авто-скрытие FPS при оверлее ZakoOpt включено по умолчанию (`autoHideFpsOnZakoOpt: true`) и переключается в разделе «Виджеты» экрана настроек и на странице Sodium.
-- Раздел «О моде» показывает версию, статус совместимости полного стека (Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu, Placeholder API и Ok Zoomer) и кнопку сброса всех настроек.
-- Связь с ZakoOpt, ImmediatelyFast и Ok Zoomer выполнена без жёстких ссылок на их классы (`FabricLoader.isModLoaded` и безопасная рефлексия с кэшированием и полной защитой `try-catch`), поэтому отсутствие или обновление этих модов не ломает ShOverlay. Остальные интеграции определяются только по id мода через `FabricLoader`. Код ZakoOpt и Ok Zoomer не копируется и не линкуется — лицензии ZakoOpt (LGPL-3.0) и Ok Zoomer соблюдаются.
+- Раздел «О моде» показывает версию, статус совместимости полного стека (Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu, Placeholder API, Ok Zoomer и Resourcify: «Подключён (версия)» или «Не установлен») и кнопку сброса всех настроек.
+- Связь с ZakoOpt, ImmediatelyFast и Ok Zoomer выполнена без жёстких ссылок на их классы (`FabricLoader.isModLoaded` и безопасная рефлексия с кэшированием и полной защитой `try-catch`), поэтому отсутствие или обновление этих модов не ломает ShOverlay. Resourcify и остальные интеграции определяются только по id мода через `FabricLoader`. Код ZakoOpt и Ok Zoomer не копируется и не линкуется — лицензии ZakoOpt (LGPL-3.0) и Ok Zoomer соблюдаются.
 
 ## Установка
 
-1. Скачайте последний `shoverlay-<версия>.jar` со страницы [Releases](https://github.com/shadowis47/shoverlay/releases/latest).
-   Файлы `-sources.jar` — исходники для разработчиков, в `mods` их класть не нужно.
+1. Скачайте последний `shoverlay-<версия>+1.21.11-fabric.jar` (например, `shoverlay-0.0.2+1.21.11-fabric.jar`) со страницы [Releases](https://github.com/shadowis47/shoverlay/releases/latest).
+   Файлы `shoverlay-<версия>+1.21.11-fabric-sources.jar` — исходники для разработчиков, в `mods` их класть не нужно.
 2. Установите [Fabric Loader](https://fabricmc.net/use/installer/) и [Fabric API](https://modrinth.com/mod/fabric-api) для Minecraft 1.21.11.
 3. Положите jar мода в папку `mods` вашего инстанса.
-4. По желанию установите [Sodium](https://modrinth.com/mod/sodium) 0.8.15+, [Lithium](https://modrinth.com/mod/lithium) 0.21.4+, [FerriteCore](https://modrinth.com/mod/ferrite-core) 8.2.0+, [EntityCulling](https://modrinth.com/mod/entityculling) 1.12.3+, ZakoOpt 2.0.4+, ImmediatelyFast 1.14.5+, [Mod Menu](https://modrinth.com/mod/modmenu) 17.1.0+, Placeholder API 2.8.2+ и/или Ok Zoomer 10.0.0-beta.11+.
+4. По желанию установите [Sodium](https://modrinth.com/mod/sodium) 0.8.15+, [Lithium](https://modrinth.com/mod/lithium) 0.21.4+, [FerriteCore](https://modrinth.com/mod/ferrite-core) 8.2.0+, [EntityCulling](https://modrinth.com/mod/entityculling) 1.12.3+, ZakoOpt 2.0.4+, ImmediatelyFast 1.14.5+, [Mod Menu](https://modrinth.com/mod/modmenu) 17.1.0+, Placeholder API 2.8.2+, Ok Zoomer 10.0.0-beta.11+ и/или [Resourcify](https://modrinth.com/mod/resourcify) (любая версия).
 5. Запустите игру — мод появится в списке модов и в настройках управления.
 
 ## Использование
@@ -94,7 +96,7 @@
 - В разделе **«Внешний вид»** настраиваются компактные подписи (`compactLabels`), цвет, размер (50–200%, шаг 25), тень и фон для FPS, новых виджетов (CPS, пинг, координаты) и счётчиков предметов.
 - Кнопка **«Редактировать HUD»** открывает отдельный чистый экран: видны только игровой мир, живые виджеты, сетка и направляющие; в нижней панели — «Сетка: ВКЛ/ВЫКЛ», «Сбросить позиции» и «Назад». Виджеты перетаскиваются мышью, **Shift** во время перетаскивания отключает привязку.
 - В разделе **«Графика»** выбираются пять пресетов «Минимум», «Низкие», «Средние», «Высокие» и «Максимум» и переключатель языка **RU / EN**. Облака отключены во всех пресетах.
-- В разделе **«О моде»** показаны версия, статус совместимости с Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu, Placeholder API и Ok Zoomer, а также кнопка сброса всех настроек. Если ZakoOpt установлен и включён его оверлей мониторинга (`F6`), FPS-счётчик ShOverlay временно скрывается; это можно отключить переключателем «Авто-скрытие FPS при оверлее ZakoOpt» в разделе «Виджеты» или на странице Sodium. Остальные виджеты HUD продолжают работать.
+- В разделе **«О моде»** показаны версия, статус совместимости с Sodium, Lithium, FerriteCore, EntityCulling, ZakoOpt, ImmediatelyFast, Mod Menu, Placeholder API, Ok Zoomer и Resourcify («Подключён (версия)» / «Не установлен»), а также кнопка сброса всех настроек. Если ZakoOpt установлен и включён его оверлей мониторинга (`F6`), FPS-счётчик ShOverlay временно скрывается; это можно отключить переключателем «Авто-скрытие FPS при оверлее ZakoOpt» в разделе «Виджеты» или на странице Sodium. Остальные виджеты HUD продолжают работать.
 - Если установлен **Ok Zoomer**, при активном зуме весь HUD ShOverlay скрывается (опция «Скрывать HUD при зуме (Ok Zoomer)» в разделе «Виджеты», на странице Sodium и поле `hideHudOnOkZoomer`). После отпускания клавиши зума виджеты возвращаются.
 - Настройки ShOverlay хранятся в `config/shoverlay.json` рядом с папкой `mods`; для каждого из трёх профилей сохраняются отдельные видимость, позиции и стили. При обновлении со старой версии `0.0.1` текущие настройки FPS и счётчиков автоматически становятся профилем PvP, а профили «Строительство» и «Минимализм» получают стандартные раскладки. При первом запуске старые настройки из `config/fpsmod.json` также переносятся автоматически. Пресеты графики сохраняются в стандартный `options.txt` Minecraft.
 - Все параметры конфига и значения по умолчанию описаны в [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md).
@@ -107,7 +109,7 @@
 build.bat
 ```
 
-Скрипт сам находит JDK 25, запускает `gradlew.bat build` с тестами, копирует готовые jar в `versions\<версия>\` и печатает пути к файлам.
+Скрипт сам находит JDK 25, запускает `gradlew.bat build` с тестами, копирует готовые jar в `versions\<версия>\` и печатает пути к файлам. Архивы именуются по стандарту Modrinth: `shoverlay-<версия>+1.21.11-fabric.jar` и `shoverlay-<версия>+1.21.11-fabric-sources.jar`.
 
 Ручной вариант:
 
@@ -116,7 +118,7 @@ gradlew.bat clean build
 gradlew.bat test
 ```
 
-Результат сборки — `build\libs\shoverlay-<версия>.jar` и `-sources.jar`.
+Результат сборки — `build\libs\shoverlay-<версия>+1.21.11-fabric.jar` и `shoverlay-<версия>+1.21.11-fabric-sources.jar`.
 Подробнее о структуре проекта, версионировании и релизном процессе — в [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md).
 
 ## Документация

@@ -38,7 +38,9 @@ jobs:
             echo "::error::Tag version ($VERSION) does not match mod_version in gradle.properties ($PROP_VERSION)"
             exit 1
           fi
+          MC_VERSION="$(grep -E '^minecraft_version=' gradle.properties | cut -d= -f2 | tr -d '\r')"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "artifact_suffix=+${MC_VERSION}-fabric" >> "$GITHUB_OUTPUT"
           if [[ "$VERSION" == *-* ]]; then
             echo "prerelease=true" >> "$GITHUB_OUTPUT"
           else
@@ -62,6 +64,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.version.outputs.version }}
+          SUFFIX: ${{ steps.version.outputs.artifact_suffix }}
           PRERELEASE: ${{ steps.version.outputs.prerelease }}
         run: |
           FLAGS=()
@@ -69,8 +72,8 @@ jobs:
             FLAGS+=(--prerelease)
           fi
           gh release create "$GITHUB_REF_NAME" \
-            "build/libs/shoverlay-${VERSION}.jar" \
-            "build/libs/shoverlay-${VERSION}-sources.jar" \
+            "build/libs/shoverlay-${VERSION}${SUFFIX}.jar" \
+            "build/libs/shoverlay-${VERSION}${SUFFIX}-sources.jar" \
             --title "ShOverlay ${VERSION}" \
             --notes-file release-notes.md \
             "${FLAGS[@]}"

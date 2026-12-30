@@ -22,7 +22,8 @@ class OptimizationStackCompatTest {
                 "immediatelyfast",
                 "modmenu",
                 "placeholder-api",
-                "ok_zoomer"), ids);
+                "ok_zoomer",
+                "resourcify"), ids);
     }
 
     @Test
@@ -36,12 +37,22 @@ class OptimizationStackCompatTest {
         assertEquals("17.1.0", minimumVersion("modmenu"));
         assertEquals("2.8.2", minimumVersion("placeholder-api"));
         assertEquals("10.0.0-beta.11", minimumVersion("ok_zoomer"));
+        assertEquals("*", minimumVersion("resourcify"));
+        assertEquals("Resourcify", displayName("resourcify"));
     }
 
     private static String minimumVersion(String modId) {
         return OptimizationStackCompat.INTEGRATIONS.stream()
                 .filter(integration -> integration.modId().equals(modId))
                 .map(OptimizationStackCompat.Integration::minimumVersion)
+                .findFirst()
+                .orElseThrow();
+    }
+
+    private static String displayName(String modId) {
+        return OptimizationStackCompat.INTEGRATIONS.stream()
+                .filter(integration -> integration.modId().equals(modId))
+                .map(OptimizationStackCompat.Integration::displayName)
                 .findFirst()
                 .orElseThrow();
     }

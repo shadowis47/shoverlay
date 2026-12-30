@@ -66,16 +66,22 @@ java {
     withSourcesJar()
 }
 
+// Стандарт имён Modrinth: shoverlay-<mod_version>+<minecraft_version>-fabric[-sources].jar
+def archiveModVersion = project.mod_version.toString()
+def archiveFullVersion = "${archiveModVersion}+${project.minecraft_version}-fabric"
+tasks.withType(org.gradle.api.tasks.bundling.AbstractArchiveTask).configureEach {
+    archiveVersion = archiveFullVersion
+}
+
 // После успешной сборки копируем jar-ы текущей версии в versions/<версия>/
-def archiveModVersion = project.version.toString()
 def archiveBaseName = project.archives_base_name.toString()
 tasks.register('archiveVersion', Copy) {
     group = 'build'
     description = 'Copies the built mod jars into versions/<version>/'
     dependsOn tasks.named('remapJar'), tasks.named('remapSourcesJar')
     from(layout.buildDirectory.dir('libs')) {
-        include "${archiveBaseName}-${archiveModVersion}.jar"
-        include "${archiveBaseName}-${archiveModVersion}-sources.jar"
+        include "${archiveBaseName}-${archiveFullVersion}.jar"
+        include "${archiveBaseName}-${archiveFullVersion}-sources.jar"
     }
     into(layout.projectDirectory.dir("versions/${archiveModVersion}"))
     onlyIf { tasks.named('build').get().state.failure == null }

@@ -10,8 +10,10 @@ import net.minecraft.client.resources.language.LanguageManager;
  * {@link LanguageManager#setSelected(String)}, настройки сохраняются через {@link Options#save()},
  * после чего запускается штатная перезагрузка ресурсов {@link Minecraft#reloadResourcePacks()}.
  * <p>
- * Никакие кэши модов (FerriteCore, ImmediatelyFast и др.) не изменяются напрямую — они
- * обновляются самими хуками этих модов во время стандартной перезагрузки ресурсов.
+ * Никакие кэши модов (FerriteCore, ImmediatelyFast, Resourcify и др.) не изменяются напрямую —
+ * они обновляются самими хуками этих модов во время стандартной перезагрузки ресурсов.
+ * Resourcify перехватывает штатную перезагрузку ресурсов Minecraft, поэтому быстрый
+ * переключатель языка RU / EN работает с ним без конфликтов и лишних перезапусков игры.
  */
 public final class ShOverlayLanguageSwitcher {
     private ShOverlayLanguageSwitcher() {

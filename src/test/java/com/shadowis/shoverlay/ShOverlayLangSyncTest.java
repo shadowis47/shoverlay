@@ -48,6 +48,7 @@ class ShOverlayLangSyncTest {
                 "shoverlay.config.editHud",
                 "shoverlay.config.profileButton",
                 "shoverlay.about.versionLabel",
+                "shoverlay.about.status.installed",
                 "shoverlay.about.status.missing",
                 "shoverlay.option.compact_labels",
                 "shoverlay.option.compact_labels.tooltip",

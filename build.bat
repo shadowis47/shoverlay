@@ -3,11 +3,14 @@ setlocal EnableExtensions
 cd /d "%~dp0"
 
 set "MOD_VERSION=unknown"
+set "MC_VERSION=1.21.11"
 if exist "gradle.properties" (
   for /f "usebackq tokens=1,* delims==" %%a in ("gradle.properties") do (
     if /i "%%a"=="mod_version" set "MOD_VERSION=%%b"
+    if /i "%%a"=="minecraft_version" set "MC_VERSION=%%b"
   )
 )
+set "JAR_VERSION=%MOD_VERSION%+%MC_VERSION%-fabric"
 
 echo ========================================
 echo ShOverlay Build Script (%MOD_VERSION%)
@@ -62,9 +65,12 @@ if errorlevel 1 goto buildfail
 
 echo.
 echo Done! Ready mod:
-echo %CD%\build\libs\shoverlay-%MOD_VERSION%.jar
+echo %CD%\build\libs\shoverlay-%JAR_VERSION%.jar
+echo Sources jar:
+echo %CD%\build\libs\shoverlay-%JAR_VERSION%-sources.jar
 echo Archive copy:
-echo %CD%\versions\%MOD_VERSION%\shoverlay-%MOD_VERSION%.jar
+echo %CD%\versions\%MOD_VERSION%\shoverlay-%JAR_VERSION%.jar
+echo %CD%\versions\%MOD_VERSION%\shoverlay-%JAR_VERSION%-sources.jar
 echo.
 echo Put the jar into your mods folder together with Fabric API for 1.21.11.
 pause
