@@ -55,6 +55,8 @@ class ShOverlayLangSyncTest {
                 "shoverlay.option.compact_labels.tooltip",
                 "shoverlay.option.hide_hud_on_ok_zoomer",
                 "shoverlay.option.hide_hud_on_ok_zoomer.tooltip",
+                "shoverlay.option.hide_hud_on_zoomify",
+                "shoverlay.option.hide_hud_on_zoomify.tooltip",
                 "shoverlay.option.night_vision",
                 "shoverlay.option.night_vision.tooltip"
         };
@@ -99,6 +101,8 @@ class ShOverlayLangSyncTest {
                 "shoverlay.option.main_menu_hide_version.tooltip",
                 "shoverlay.option.main_menu_hide_copyright",
                 "shoverlay.option.main_menu_hide_copyright.tooltip",
+                "shoverlay.option.main_menu_hide_realms",
+                "shoverlay.option.main_menu_hide_realms.tooltip",
                 "shoverlay.option.main_menu_block_background",
                 "shoverlay.option.main_menu_block_background.tooltip",
                 "shoverlay.main_menu.block.random",
@@ -126,6 +130,8 @@ class ShOverlayLangSyncTest {
         assertTrue(enText.contains("Hide version and loader"));
         assertTrue(ruText.contains("Скрыть уведомление об авторских правах"));
         assertTrue(enText.contains("Hide copyright notice"));
+        assertTrue(ruText.contains("Скрыть кнопку Realms"));
+        assertTrue(enText.contains("Hide Realms button"));
     }
 
     @Test
@@ -148,6 +154,7 @@ class ShOverlayLangSyncTest {
         String[] mods = {
                 "Sodium", "Lithium", "FerriteCore", "EntityCulling", "ZakoOpt",
                 "ImmediatelyFast", "Mod Menu", "Placeholder API", "Ok Zoomer",
+                "Zoomify", "AppleSkin", "Iris Shaders", "Xaero's Minimap",
                 "Resourcify", "Just Enough Items", "MezzConfig", "Fabric Language Kotlin"
         };
         String ruReadme = Files.readString(Path.of("README.md"), StandardCharsets.UTF_8);
@@ -198,6 +205,26 @@ class ShOverlayLangSyncTest {
                 {"shoverlay.option.hide_hud_on_ok_zoomer.tooltip",
                         "безопасной рефлексией",
                         "safe cached reflection"}
+        };
+        for (String[] entry : keys) {
+            String ru = Files.readString(LANG_DIR.resolve("ru_ru.json"), StandardCharsets.UTF_8);
+            String en = Files.readString(LANG_DIR.resolve("en_us.json"), StandardCharsets.UTF_8);
+            assertTrue(ru.contains("\"" + entry[0] + "\""), "ru_ru.json is missing " + entry[0]);
+            assertTrue(en.contains("\"" + entry[0] + "\""), "en_us.json is missing " + entry[0]);
+            assertTrue(ru.contains(entry[1]), "ru_ru.json should contain " + entry[1]);
+            assertTrue(en.contains(entry[2]), "en_us.json should contain " + entry[2]);
+        }
+    }
+
+    @Test
+    void zoomifyTranslationsArePresentAndNonEmptyInBothLocales() throws IOException {
+        String[][] keys = {
+                {"shoverlay.option.hide_hud_on_zoomify",
+                        "Скрывать HUD при зуме (Zoomify)",
+                        "Hide HUD while zooming (Zoomify)"},
+                {"shoverlay.option.hide_hud_on_zoomify.tooltip",
+                        "основной или дополнительный зум Zoomify",
+                        "Zoomify's primary or secondary zoom"}
         };
         for (String[] entry : keys) {
             String ru = Files.readString(LANG_DIR.resolve("ru_ru.json"), StandardCharsets.UTF_8);

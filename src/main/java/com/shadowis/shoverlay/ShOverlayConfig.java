@@ -85,6 +85,7 @@ public final class ShOverlayConfig {
 
     /** Скрывать весь HUD ShOverlay, пока активен зум Ok Zoomer. */
     public boolean hideHudOnOkZoomer = true;
+    public boolean hideHudOnZoomify = true;
 
     /**
      * Клиентское ночное зрение (эффект Night Vision, не гамма): включает яркость
@@ -139,6 +140,7 @@ public final class ShOverlayConfig {
         public boolean hideSplash = true;
         public boolean hideVersion = true;
         public boolean hideCopyright = true;
+        public boolean hideRealms = true;
         public ShOverlayMainMenuBackground blockBackground = ShOverlayMainMenuBackground.RANDOM;
 
         public MainMenu copy() {
@@ -157,6 +159,7 @@ public final class ShOverlayConfig {
             hideSplash = other.hideSplash;
             hideVersion = other.hideVersion;
             hideCopyright = other.hideCopyright;
+            hideRealms = other.hideRealms;
             blockBackground = other.blockBackground;
             return this;
         }
@@ -832,6 +835,7 @@ public final class ShOverlayConfig {
         durabilityTooltip = other.durabilityTooltip;
         autoHideFpsOnZakoOpt = other.autoHideFpsOnZakoOpt;
         hideHudOnOkZoomer = other.hideHudOnOkZoomer;
+        hideHudOnZoomify = other.hideHudOnZoomify;
         nightVision = other.nightVision;
         color = other.color;
         scalePercent = other.scalePercent;

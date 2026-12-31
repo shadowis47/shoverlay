@@ -75,6 +75,7 @@ class ShOverlayMainMenuTest {
         assertTrue(menu.hideSplash);
         assertTrue(menu.hideVersion);
         assertTrue(menu.hideCopyright);
+        assertTrue(menu.hideRealms);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, menu.blockBackground);
     }
 
@@ -92,6 +93,7 @@ class ShOverlayMainMenuTest {
         assertTrue(config.mainMenu().hideSplash);
         assertTrue(config.mainMenu().hideVersion);
         assertTrue(config.mainMenu().hideCopyright);
+        assertTrue(config.mainMenu().hideRealms);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, config.mainMenu().blockBackground);
     }
 
@@ -111,6 +113,7 @@ class ShOverlayMainMenuTest {
         assertTrue(config.mainMenu().hideSplash);
         assertTrue(config.mainMenu().hideVersion);
         assertTrue(config.mainMenu().hideCopyright);
+        assertTrue(config.mainMenu().hideRealms);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, config.mainMenu().blockBackground);
         assertFalse(config.enabled);
         assertEquals(0.25, config.posX, 0.0001);
@@ -140,6 +143,7 @@ class ShOverlayMainMenuTest {
         assertTrue(partial.mainMenu().hideSplash);
         assertTrue(partial.mainMenu().hideVersion);
         assertTrue(partial.mainMenu().hideCopyright);
+        assertTrue(partial.mainMenu().hideRealms);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, partial.mainMenu().blockBackground);
     }
 
@@ -156,8 +160,10 @@ class ShOverlayMainMenuTest {
         assertFalse(old.mainMenu().hideSplash);
         assertTrue(old.mainMenu().hideVersion);
         assertTrue(old.mainMenu().hideCopyright);
+        assertTrue(old.mainMenu().hideRealms);
         assertTrue(ShOverlayMainMenu.shouldHideVersion(old.mainMenu()));
         assertTrue(ShOverlayMainMenu.shouldHideCopyright(old.mainMenu()));
+        assertTrue(ShOverlayMainMenu.shouldHideRealms(old.mainMenu()));
     }
 
     @Test
@@ -169,6 +175,7 @@ class ShOverlayMainMenuTest {
         config.mainMenu().hideSplash = false;
         config.mainMenu().hideVersion = false;
         config.mainMenu().hideCopyright = false;
+        config.mainMenu().hideRealms = false;
         config.mainMenu().blockBackground = ShOverlayMainMenuBackground.END_STONE;
 
         String json = GSON.toJson(config);
@@ -184,6 +191,7 @@ class ShOverlayMainMenuTest {
         assertFalse(restored.mainMenu().hideSplash);
         assertFalse(restored.mainMenu().hideVersion);
         assertFalse(restored.mainMenu().hideCopyright);
+        assertFalse(restored.mainMenu().hideRealms);
         assertEquals(ShOverlayMainMenuBackground.END_STONE, restored.mainMenu().blockBackground);
 
         for (ShOverlayMainMenuBackground mode : ShOverlayMainMenuBackground.values()) {
@@ -204,6 +212,7 @@ class ShOverlayMainMenuTest {
         assertTrue(defaults.hideSplash);
         assertTrue(defaults.hideVersion);
         assertTrue(defaults.hideCopyright);
+        assertTrue(defaults.hideRealms);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, defaults.blockBackground);
 
         ShOverlayConfig.MainMenu custom = new ShOverlayConfig.MainMenu();
@@ -213,6 +222,7 @@ class ShOverlayMainMenuTest {
         custom.hideSplash = false;
         custom.hideVersion = false;
         custom.hideCopyright = false;
+        custom.hideRealms = false;
         custom.blockBackground = ShOverlayMainMenuBackground.NETHERRACK;
 
         ShOverlayConfig.MainMenu copy = defaults.copy().copyFrom(custom);
@@ -222,6 +232,7 @@ class ShOverlayMainMenuTest {
         assertFalse(copy.hideSplash);
         assertFalse(copy.hideVersion);
         assertFalse(copy.hideCopyright);
+        assertFalse(copy.hideRealms);
         assertEquals(ShOverlayMainMenuBackground.NETHERRACK, copy.blockBackground);
     }
 
@@ -257,26 +268,76 @@ class ShOverlayMainMenuTest {
         ShOverlayConfig.MainMenu menu = new ShOverlayConfig.MainMenu();
         assertFalse(ShOverlayMainMenu.shouldHideVersion(menu));
         assertFalse(ShOverlayMainMenu.shouldHideCopyright(menu));
+        assertFalse(ShOverlayMainMenu.shouldHideRealms(menu));
         assertFalse(ShOverlayMainMenu.shouldHideVersion(null));
         assertFalse(ShOverlayMainMenu.shouldHideCopyright(null));
+        assertFalse(ShOverlayMainMenu.shouldHideRealms(null));
 
         menu.enabled = true;
         assertTrue(ShOverlayMainMenu.shouldHideVersion(menu));
         assertTrue(ShOverlayMainMenu.shouldHideCopyright(menu));
+        assertTrue(ShOverlayMainMenu.shouldHideRealms(menu));
 
         menu.hideVersion = false;
         assertFalse(ShOverlayMainMenu.shouldHideVersion(menu));
         assertTrue(ShOverlayMainMenu.shouldHideCopyright(menu));
+        assertTrue(ShOverlayMainMenu.shouldHideRealms(menu));
 
         menu.hideVersion = true;
         menu.hideCopyright = false;
+        menu.hideRealms = false;
         assertTrue(ShOverlayMainMenu.shouldHideVersion(menu));
         assertFalse(ShOverlayMainMenu.shouldHideCopyright(menu));
+        assertFalse(ShOverlayMainMenu.shouldHideRealms(menu));
 
+        menu.hideRealms = true;
         menu.enabled = false;
         menu.hideCopyright = true;
         assertFalse(ShOverlayMainMenu.shouldHideVersion(menu));
         assertFalse(ShOverlayMainMenu.shouldHideCopyright(menu));
+        assertFalse(ShOverlayMainMenu.shouldHideRealms(menu));
+    }
+
+    @Test
+    void compactRowsAfterRealmsRemovalShiftsLowerRowsWithoutGap() {
+        int y0 = 100;
+        TestWidget single = new TestWidget(200, y0, 200, 20);
+        TestWidget multi = new TestWidget(200, y0 + 24, 200, 20);
+        TestWidget language = new TestWidget(176, y0 + 84, 20, 20);
+        TestWidget options = new TestWidget(200, y0 + 84, 98, 20);
+        TestWidget quit = new TestWidget(302, y0 + 84, 98, 20);
+        TestWidget accessibility = new TestWidget(404, y0 + 84, 20, 20);
+        List<TestWidget> widgets = List.of(single, multi, language, options, quit, accessibility);
+
+        assertTrue(ShOverlayMainMenu.compactRowsAfterRemoval(new ArrayList<>(widgets), y0 + 48));
+        assertEquals(y0, single.y);
+        assertEquals(y0 + 24, multi.y);
+        assertEquals(y0 + 48, language.y);
+        assertEquals(y0 + 48, options.y);
+        assertEquals(y0 + 48, quit.y);
+        assertEquals(y0 + 48, accessibility.y);
+        // Повторный вызов на уже сжатой сетке ничего не двигает.
+        assertFalse(ShOverlayMainMenu.compactRowsAfterRemoval(new ArrayList<>(widgets), y0 + 48));
+    }
+
+    @Test
+    void compactRowsDoesNotShiftWhenRealmsRowIsStillOccupiedOrEmptyBelow() {
+        int y0 = 100;
+        TestWidget single = new TestWidget(200, y0, 200, 20);
+        TestWidget multi = new TestWidget(200, y0 + 24, 200, 20);
+        TestWidget mods = new TestWidget(302, y0 + 48, 98, 20);
+        TestWidget options = new TestWidget(200, y0 + 84, 98, 20);
+        List<TestWidget> occupied = List.of(single, multi, mods, options);
+        assertFalse(ShOverlayMainMenu.compactRowsAfterRemoval(new ArrayList<>(occupied), y0 + 48));
+        assertEquals(y0 + 84, options.y);
+        assertEquals(y0 + 48, mods.y);
+
+        List<TestWidget> noRowsBelow = List.of(single, multi);
+        assertFalse(ShOverlayMainMenu.compactRowsAfterRemoval(new ArrayList<>(noRowsBelow), y0 + 48));
+        assertEquals(y0, single.y);
+        assertEquals(y0 + 24, multi.y);
+        assertFalse(ShOverlayMainMenu.compactRowsAfterRemoval(new ArrayList<>(), y0 + 48));
+        assertFalse(ShOverlayMainMenu.compactRowsAfterRemoval(null, y0 + 48));
     }
 
     @Test

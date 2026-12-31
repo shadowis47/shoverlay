@@ -110,11 +110,13 @@ class ShOverlayConfigMigrationTest {
         config.durabilityTooltip = false;
         config.autoHideFpsOnZakoOpt = false;
         config.hideHudOnOkZoomer = false;
+        config.hideHudOnZoomify = false;
         config.nightVision = true;
         config.gridSnap = false;
         config.gridStep = 4;
         config.compactLabels = false;
         config.mainMenu().enabled = true;
+        config.mainMenu().hideRealms = false;
         config.mainMenu().blockBackground = ShOverlayMainMenuBackground.DIRT;
         config.profiles.pvp.scalePercent = 50;
 

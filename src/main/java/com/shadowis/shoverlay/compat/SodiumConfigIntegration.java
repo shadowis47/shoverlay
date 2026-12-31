@@ -224,6 +224,15 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                         () -> ShOverlayConfig.get().hideHudOnOkZoomer)
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig))
                 .addOption(
+                        builder.createBooleanOption(optionId("hide_hud_on_zoomify"))
+                                .setName(Component.translatable("shoverlay.option.hide_hud_on_zoomify"))
+                                .setTooltip(Component.translatable("shoverlay.option.hide_hud_on_zoomify.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().hideHudOnZoomify = value,
+                                        () -> ShOverlayConfig.get().hideHudOnZoomify)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
                         builder.createExternalButtonOption(optionId("open_settings"))
                                 .setName(Component.translatable("shoverlay.option.open_settings"))
                                 .setTooltip(Component.translatable("shoverlay.option.open_settings.tooltip"))
@@ -574,6 +583,15 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                 .setBinding(
                                         value -> ShOverlayConfig.get().mainMenu().hideCopyright = value,
                                         () -> ShOverlayConfig.get().mainMenu().hideCopyright)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("main_menu_hide_realms"))
+                                .setName(Component.translatable("shoverlay.option.main_menu_hide_realms"))
+                                .setTooltip(Component.translatable("shoverlay.option.main_menu_hide_realms.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().mainMenu().hideRealms = value,
+                                        () -> ShOverlayConfig.get().mainMenu().hideRealms)
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig))
                 .addOption(
                         builder.createEnumOption(optionId("main_menu_block_background"), ShOverlayMainMenuBackground.class)

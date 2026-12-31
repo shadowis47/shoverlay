@@ -5,6 +5,7 @@ import com.shadowis.shoverlay.ShOverlayMainMenu;
 import com.shadowis.shoverlay.ShOverlayMainMenuBackground;
 import com.shadowis.shoverlay.ShOverlayScreenAccess;
 import com.shadowis.shoverlay.ShOverlayTitleScreenAccess;
+import com.mojang.realmsclient.gui.screens.RealmsNotificationsScreen;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.PlainTextButton;
@@ -15,6 +16,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -33,6 +35,9 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 @Mixin(TitleScreen.class)
 public abstract class TitleScreenMixin implements ShOverlayTitleScreenAccess {
+    @Shadow
+    private RealmsNotificationsScreen realmsNotificationsScreen;
+
     @Unique
     private ShOverlayMainMenuBackground shoverlay$randomBackground;
 
@@ -98,10 +103,13 @@ public abstract class TitleScreenMixin implements ShOverlayTitleScreenAccess {
     @Unique
     private void shoverlay$applyLayout() {
         ShOverlayConfig.MainMenu menu = ShOverlayConfig.get().mainMenu();
+        Screen screen = (Screen) (Object) this;
+        if (ShOverlayMainMenu.shouldHideRealms(menu)) {
+            this.shoverlay$hideRealms(screen);
+        }
         if (!menu.enabled || !menu.leftAlignButtons) {
             return;
         }
-        Screen screen = (Screen) (Object) this;
         List<ShOverlayMainMenu.Widget> widgets = new ArrayList<>();
         for (GuiEventListener child : screen.children()) {
             if (child instanceof AbstractWidget widget && !(widget instanceof PlainTextButton)) {
@@ -109,6 +117,53 @@ public abstract class TitleScreenMixin implements ShOverlayTitleScreenAccess {
             }
         }
         ShOverlayMainMenu.layoutLeftAligned(widgets, screen.height);
+    }
+
+    /**
+     * Удаляет кнопку Realms (ключ {@code menu.online}) после всех событий инициализации,
+     * чтобы не задеть кнопку Mods от Mod Menu в режиме REPLACE_REALMS. Если ряд Realms
+     * опустел, оставшиеся кнопки сдвигаются без пустого места.
+     */
+    @Unique
+    private void shoverlay$hideRealms(Screen screen) {
+        List<GuiEventListener> realmsButtons = new ArrayList<>();
+        int removedY = Integer.MIN_VALUE;
+        for (GuiEventListener child : screen.children()) {
+            if (shoverlay$isRealmsButton(child)) {
+                realmsButtons.add(child);
+                if (child instanceof AbstractWidget widget) {
+                    removedY = widget.getY();
+                }
+            }
+        }
+        if (realmsButtons.isEmpty()) {
+            return;
+        }
+        ShOverlayScreenAccess access = (ShOverlayScreenAccess) (Object) this;
+        for (GuiEventListener button : realmsButtons) {
+            access.shoverlay$removeWidget(button);
+        }
+        this.realmsNotificationsScreen = null;
+        if (removedY != Integer.MIN_VALUE) {
+            List<ShOverlayMainMenu.Widget> remaining = new ArrayList<>();
+            for (GuiEventListener child : screen.children()) {
+                if (child instanceof AbstractWidget widget && !(widget instanceof PlainTextButton)) {
+                    remaining.add(new WidgetAdapter(widget));
+                }
+            }
+            ShOverlayMainMenu.compactRowsAfterRemoval(remaining, removedY);
+        }
+    }
+
+    @Unique
+    private static boolean shoverlay$isRealmsButton(GuiEventListener child) {
+        if (!(child instanceof AbstractWidget widget)) {
+            return false;
+        }
+        Component message = widget.getMessage();
+        return message != null
+                && message.getContents() instanceof TranslatableContents contents
+                && "menu.online".equals(contents.getKey());
     }
 
     @Override

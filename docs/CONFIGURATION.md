@@ -9,6 +9,7 @@
 - При обновлении со старой версии `0.0.1` (без блока `profiles`) текущие настройки FPS и счётчиков предметов автоматически становятся профилем **PvP**, а профили «Строительство» и «Минимализм» получают стандартные раскладки.
 - При обновлении со старой версии до `0.0.5` (когда в файле ещё нет блока `mainMenu`) блок добавляется автоматически со значениями по умолчанию, а файл перезаписывается атомарно.
 - В конфигах до `0.1.0-pre2` поля `mainMenu.hideVersion` и `mainMenu.hideCopyright` получают значение по умолчанию `true`.
+- В конфигах до `0.1.0-pre3` поля `mainMenu.hideRealms` и `hideHudOnZoomify` получают значение по умолчанию `true`.
 - Неизвестные поля игнорируются, отсутствующие заполняются значениями по умолчанию.
 - Пресеты графики не хранятся в `shoverlay.json`: они применяются к стандартным настройкам Minecraft и сохраняются в `options.txt`.
 
@@ -26,6 +27,7 @@
   "durabilityTooltip": true,
   "autoHideFpsOnZakoOpt": true,
   "hideHudOnOkZoomer": true,
+  "hideHudOnZoomify": true,
   "nightVision": false,
   "color": "WHITE",
   "scalePercent": 100,
@@ -76,6 +78,7 @@
     "hideSplash": true,
     "hideVersion": true,
     "hideCopyright": true,
+    "hideRealms": true,
     "blockBackground": "RANDOM"
   },
   "activeProfile": "pvp",
@@ -100,9 +103,10 @@
 | `background` | boolean | `false` | Полупрозрачная тёмная подложка под FPS-счётчиком. |
 | `showLabel` | boolean | `true` | Показывать подпись `FPS` перед числом. |
 | `compactLabels` | boolean | `true` | Компактные подписи без двоеточия: `FPS 120`, `CPS 12 | 8`, `XYZ 120, 64, -340`, `Facing N`. Если `false` — классический формат `FPS: 120`. Метки рисуются приглушённым серым (`#A0A0A0`), значения — выбранным цветом. |
-| `durabilityTooltip` | boolean | `true` | Добавлять строку прочности в описание предмета. |
+| `durabilityTooltip` | boolean | `true` | Добавлять строку прочности в описание предмета. С установленным AppleSkin строка вставляется перед специальной строкой FoodOverlay AppleSkin (`FoodOverlayTextComponent`), иначе добавляется в конец. |
 | `autoHideFpsOnZakoOpt` | boolean | `true` | Временно скрывать FPS-счётчик ShOverlay, пока включён оверлей мониторинга ZakoOpt (`F6`). Счётчики предметов продолжают работать. |
 | `hideHudOnOkZoomer` | boolean | `true` | Скрывать весь оверлей ShOverlay (FPS, счётчики, CPS, координаты), пока активен зум Ok Zoomer. Состояние зума читается кэшированной рефлексией `page.langeweile.ok_zoomer.zoom.Zoom#isZooming()`; без Ok Zoomer опция ничего не делает. |
+| `hideHudOnZoomify` | boolean | `true` | Скрывать весь оверлей ShOverlay, пока активен основной (`getZooming()`) или дополнительный (`getSecondaryZooming()`) зум Zoomify. Состояние читается кэшированной рефлексией `dev.isxander.zoomify.Zoomify` с fallback-поиском класса `Zoomify`; без Zoomify опция ничего не делает. |
 | `nightVision` | boolean | `false` | Клиентское ночное зрение (эффект Night Vision, не гамма): включает яркость ночного зрения только на этом клиенте без зелья и без изменения `options.txt`. Глобальная опция, не входит в профили HUD. |
 | `color` | string | `"WHITE"` | Цвет текста FPS: `WHITE`, `YELLOW`, `GREEN`, `CYAN`, `ORANGE`, `RED`, `PINK`. |
 | `scalePercent` | int | `100` | Размер текста FPS в процентах: 50–200 с шагом 25. |
@@ -189,6 +193,7 @@
 | `hideSplash` | boolean | `true` | Скрывать только жёлтый текст сплэша на главном меню; работает независимо от `hideLogo` (можно оставить логотип, но убрать сплэш). |
 | `hideVersion` | boolean | `true` | Скрывать строку версии игры и загрузчика в левом нижнем углу (`Minecraft 1.21.11 / Fabric (N модов)`). Работает только при `enabled: true`. |
 | `hideCopyright` | boolean | `true` | Скрывать уведомление об авторских правах в правом нижнем углу (`© Mojang AB. Распространение запрещено!`) вместе с кнопкой `title.credits`. Работает только при `enabled: true`. |
+| `hideRealms` | boolean | `true` | Скрывать кнопку Realms (`menu.online`) в главном меню, отключать уведомления Realms и компактно сдвигать нижние ряды кнопок без пустого места. Кнопка Mods от Mod Menu (режимы REPLACE_REALMS/SHRINK/ICON) сохраняется; если ряд Realms занят кнопкой Mods, сдвиг не выполняется. Работает только при `enabled: true`. |
 | `blockBackground` | string | `"RANDOM"` | Фон главного меню: `RANDOM`, `DIRT`, `COBBLESTONE`, `END_STONE`, `NETHERRACK` или `VANILLA`. |
 
 Режимы `blockBackground`:
@@ -204,6 +209,7 @@
 
 - Текстура блока рисуется тайлами 32×32 пикселя; поверх неё накладывается полупрозрачное чёрное затемнение 50% (`0x80000000`).
 - Кнопка Mod Menu (во всех вариантах — CLASSIC, SHRINK, ICON, REPLACE_REALMS) выравнивается вместе с остальными без наложений; квадратные кнопки языка и специальных возможностей сохраняют боковые крылья, а кнопка авторских прав внизу не сдвигается и может быть скрыта опцией `hideCopyright`. Строка версии и загрузчика скрывается опцией `hideVersion` и не рисуется пустой строкой.
+- Кнопка Realms с ключом `menu.online` удаляется опцией `hideRealms` на первом `render`/`mouseClicked` (после событий `AFTER_INIT`, включая замену кнопки Mod Menu в режиме REPLACE_REALMS), уведомления Realms при этом не рисуются. Если ряд Realms опустел, ряды ниже сдвигаются вверх на 24 px без пустого места; если на этой высоте осталась кнопка Mods (SHRINK/ICON) или рядов ниже нет, координаты не меняются.
 - Совместимость с ImmediatelyFast, Resourcify и Mod Menu сохраняется; все изменения выполняются через клиентские mixin'ы и штатные методы `TitleScreen`/`Screen`.
 
 ## Профили HUD и сетка
@@ -274,9 +280,12 @@
 - **Mod Menu 17.1.0+** — кнопка открытия экрана настроек из списка модов; кнопка Mods на главном экране корректно выравнивается ShOverlay во всех режимах (CLASSIC, SHRINK, ICON, REPLACE_REALMS) без наложений.
 - **Placeholder API 2.8.2+** — полная совместимость в клиентских сборках.
 - **Ok Zoomer 16.0.0+** (10.x также поддерживается) — опциональное скрытие всего HUD ShOverlay на время зума (`hideHudOnOkZoomer`); наличие проверяется через `FabricLoader.isModLoaded("ok_zoomer")`, состояние зума — безопасной кэшированной рефлексией с полной обёрткой `try-catch` и fallback-поиском класса `Zoom` в файлах мода при смене пакета в ветке 16.x.
+- **Zoomify 2.15.2+** — опциональное скрытие всего HUD ShOverlay на время основного или дополнительного зума (`hideHudOnZoomify`); наличие проверяется через `FabricLoader.isModLoaded("zoomify")`, состояние — безопасной кэшированной рефлексией `dev.isxander.zoomify.Zoomify` (`getZooming`/`getSecondaryZooming`, резервные поля `zooming`/`secondaryZooming`) с fallback-поиском класса `Zoomify` и полной обёрткой `try-catch`.
+- **AppleSkin 3.0.8+** — совместимость подсказки прочности: строка ShOverlay вставляется перед строкой FoodOverlay AppleSkin (`FoodOverlayTextComponent`), определяемой по имени класса без жёстких ссылок; наличие проверяется через `FabricLoader.isModLoaded("appleskin")`.
+- **Iris Shaders 1.10.8+** и **Xaero's Minimap 26.6.2+** — опциональная проверка наличия и версии через `FabricLoader` с записью статуса в лог запуска; прямых ссылок на их классы нет.
 - **Resourcify** (любая версия, `resourcify: "*"`) — полная совместимость с управлением ресурспаками без перезапуска игры; переключатель языка RU / EN использует штатный `reloadResourcePacks()` и корректно работает вместе с Resourcify. Определяется через `FabricLoader`, версия пишется в лог при запуске.
 - **Just Enough Items 27.55.0.122+** (`jei: "*"`) — HUD ShOverlay не рисуется при открытых экранах, включая рецепты и оверлеи JEI, поэтому не конфликтует с ними; определяется только через `FabricLoader` по id, без жёстких ссылок на классы JEI.
 - **MezzConfig** (любая версия, `mezzconfig: "*"`) — полная совместимость, статус и версия пишутся в лог запуска.
 - **Fabric Language Kotlin** (любая версия, `fabric-language-kotlin: "*"`) — совместимость с Kotlin-модами, статус и версия пишутся в лог запуска.
 
-В `fabric.mod.json` все перечисленные интеграции (кроме обязательных Fabric Loader, Minecraft, Java и Fabric API) указаны только в `suggests`. Статус совместимости всех тринадцати интеграций («Подключён (версия)» / «Не установлен») пишется в лог при запуске; перечень поддерживаемых модов с минимальными версиями остаётся в `README.md` и `README.en.md`, а раздел «О моде» показывает только версию, автора и сброс настроек.
+В `fabric.mod.json` все перечисленные интеграции (кроме обязательных Fabric Loader, Minecraft, Java и Fabric API) указаны только в `suggests`. Статус совместимости всех семнадцати интеграций («Подключён (версия)» / «Не установлен») пишется в лог при запуске; перечень поддерживаемых модов с минимальными версиями остаётся в `README.md` и `README.en.md`, а раздел «О моде» показывает только версию, автора и сброс настроек.

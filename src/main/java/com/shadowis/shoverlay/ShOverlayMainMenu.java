@@ -114,6 +114,54 @@ public final class ShOverlayMainMenu {
         return menu != null && menu.enabled && menu.hideCopyright;
     }
 
+    /** Скрывать ли кнопку Realms в главном меню. */
+    public static boolean shouldHideRealms(ShOverlayConfig.MainMenu menu) {
+        return menu != null && menu.enabled && menu.hideRealms;
+    }
+
+    /**
+     * Убирает пустой ряд после удаления кнопки (например, Realms): если на высоте
+     * {@code removedY} не осталось других виджетов, все ряды ниже сдвигаются вверх
+     * вплотную к предыдущему ряду с шагом {@link #ROW_SPACING}. Если ряд занят
+     * (например, кнопка Mod Menu в режиме SHRINK) или ниже ничего нет, координаты
+     * не меняются. Возвращает {@code true}, если был выполнен сдвиг.
+     */
+    public static boolean compactRowsAfterRemoval(List<Widget> widgets, int removedY) {
+        if (widgets == null || widgets.isEmpty()) {
+            return false;
+        }
+        int previousRowY = Integer.MIN_VALUE;
+        int nextRowY = Integer.MAX_VALUE;
+        for (Widget widget : widgets) {
+            if (widget == null || widget.getWidth() <= 0 || widget.getHeight() <= 0) {
+                continue;
+            }
+            int y = widget.getY();
+            if (Math.abs(y - removedY) <= 1) {
+                return false;
+            }
+            if (y < removedY) {
+                previousRowY = Math.max(previousRowY, y);
+            } else if (y > removedY) {
+                nextRowY = Math.min(nextRowY, y);
+            }
+        }
+        if (nextRowY == Integer.MAX_VALUE) {
+            return false;
+        }
+        int targetNextY = previousRowY != Integer.MIN_VALUE ? previousRowY + ROW_SPACING : removedY;
+        int shift = targetNextY - nextRowY;
+        if (shift == 0) {
+            return false;
+        }
+        for (Widget widget : widgets) {
+            if (widget != null && widget.getWidth() > 0 && widget.getHeight() > 0 && widget.getY() >= nextRowY) {
+                widget.setY(widget.getY() + shift);
+            }
+        }
+        return true;
+    }
+
     /**
      * Левое выравнивание и вертикальное центрирование кнопок главного меню.
      * Раскладка идемпотентна: повторное применение на уже выровненных кнопках

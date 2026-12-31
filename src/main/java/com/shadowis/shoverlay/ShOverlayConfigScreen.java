@@ -158,6 +158,8 @@ public class ShOverlayConfigScreen extends Screen {
                 () -> this.config.autoHideFpsOnZakoOpt, value -> this.config.autoHideFpsOnZakoOpt = value));
         list.add(toggle(tr("shoverlay.option.hide_hud_on_ok_zoomer"),
                 () -> this.config.hideHudOnOkZoomer, value -> this.config.hideHudOnOkZoomer = value));
+        list.add(toggle(tr("shoverlay.option.hide_hud_on_zoomify"),
+                () -> this.config.hideHudOnZoomify, value -> this.config.hideHudOnZoomify = value));
         list.add(toggle(tr("shoverlay.option.grid_snap"),
                 () -> this.config.gridSnap, value -> this.config.gridSnap = value));
         list.add(choice(tr("shoverlay.option.grid_step"),
@@ -224,6 +226,8 @@ public class ShOverlayConfigScreen extends Screen {
                 () -> mainMenu.hideVersion, value -> mainMenu.hideVersion = value));
         list.add(toggle(tr("shoverlay.option.main_menu_hide_copyright"),
                 () -> mainMenu.hideCopyright, value -> mainMenu.hideCopyright = value));
+        list.add(toggle(tr("shoverlay.option.main_menu_hide_realms"),
+                () -> mainMenu.hideRealms, value -> mainMenu.hideRealms = value));
         list.add(choice(tr("shoverlay.option.main_menu_block_background"),
                 () -> Component.translatable((mainMenu.blockBackground == null
                         ? ShOverlayMainMenuBackground.RANDOM : mainMenu.blockBackground).translationKey()),

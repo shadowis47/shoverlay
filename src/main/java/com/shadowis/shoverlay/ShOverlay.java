@@ -1,9 +1,11 @@
 package com.shadowis.shoverlay;
 
+import com.shadowis.shoverlay.compat.AppleSkinCompat;
 import com.shadowis.shoverlay.compat.OkZoomerCompat;
 import com.shadowis.shoverlay.compat.OptimizationStackCompat;
 import com.shadowis.shoverlay.compat.SodiumCompat;
 import com.shadowis.shoverlay.compat.ZakoOptCompat;
+import com.shadowis.shoverlay.compat.ZoomifyCompat;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -34,7 +36,8 @@ import java.util.List;
  * в «Управлении») открывает экран настроек, совместимость с Sodium
  * (опционально, настройки также на экране Sodium 0.8.12+), ZakoOpt 2.1.12+
  * (кэширование HUD и авто-скрытие FPS при оверлее F6), ImmediatelyFast,
- * Ok Zoomer 16.0.0+ (скрытие HUD при зуме, с fallback для 10.x), JEI,
+ * Ok Zoomer 16.0.0+ и Zoomify 2.15.2+ (скрытие HUD при зуме), AppleSkin
+ * (строка прочности перед FoodOverlay), Iris Shaders, Xaero's Minimap, JEI,
  * MezzConfig и Fabric Language Kotlin.
  */
 public class ShOverlay implements ClientModInitializer {
@@ -107,6 +110,8 @@ public class ShOverlay implements ClientModInitializer {
         SodiumCompat.logStatus(LOGGER);
         ZakoOptCompat.logStatus(LOGGER);
         OkZoomerCompat.logStatus(LOGGER);
+        ZoomifyCompat.logStatus(LOGGER);
+        AppleSkinCompat.logStatus(LOGGER);
         OptimizationStackCompat.logStatus(LOGGER);
     }
 
@@ -196,10 +201,11 @@ public class ShOverlay implements ClientModInitializer {
         ShOverlayConfig config = ShOverlayConfig.get();
         Font font = client.font;
 
-        // Ручное скрытие клавишей или активный зум Ok Zoomer скрывают весь оверлей ShOverlay.
+        // Ручное скрытие клавишей или активный зум Ok Zoomer / Zoomify скрывают весь оверлей ShOverlay.
         if (ShOverlayHudVisibility.shouldHide(
                 ShOverlayHudVisibility.isHidden(),
-                OkZoomerCompat.isHudHidden(config.hideHudOnOkZoomer))) {
+                OkZoomerCompat.isHudHidden(config.hideHudOnOkZoomer)
+                        || ZoomifyCompat.isHudHidden(config.hideHudOnZoomify))) {
             return;
         }
 

@@ -23,6 +23,10 @@ class OptimizationStackCompatTest {
                 "modmenu",
                 "placeholder-api",
                 "ok_zoomer",
+                "zoomify",
+                "appleskin",
+                "iris",
+                "xaerominimap",
                 "resourcify",
                 "jei",
                 "mezzconfig",
@@ -40,6 +44,14 @@ class OptimizationStackCompatTest {
         assertEquals("17.1.0", minimumVersion("modmenu"));
         assertEquals("2.8.2", minimumVersion("placeholder-api"));
         assertEquals("16.0.0", minimumVersion("ok_zoomer"));
+        assertEquals("2.15.2", minimumVersion("zoomify"));
+        assertEquals("Zoomify", displayName("zoomify"));
+        assertEquals("3.0.8", minimumVersion("appleskin"));
+        assertEquals("AppleSkin", displayName("appleskin"));
+        assertEquals("1.10.8", minimumVersion("iris"));
+        assertEquals("Iris Shaders", displayName("iris"));
+        assertEquals("26.6.2", minimumVersion("xaerominimap"));
+        assertEquals("Xaero's Minimap", displayName("xaerominimap"));
         assertEquals("*", minimumVersion("resourcify"));
         assertEquals("Resourcify", displayName("resourcify"));
         assertEquals("27.55.0.122", minimumVersion("jei"));

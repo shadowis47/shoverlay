@@ -1,5 +1,6 @@
 package com.shadowis.shoverlay;
 
+import com.shadowis.shoverlay.compat.AppleSkinCompat;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -27,7 +28,10 @@ public final class ShOverlayDurability {
         }
         Component line = durabilityLine(stack);
         if (line != null) {
-            lines.add(line);
+            int index = AppleSkinCompat.isLoaded()
+                    ? AppleSkinCompat.insertionIndex(lines, AppleSkinCompat::isAppleSkinFoodLine)
+                    : lines.size();
+            lines.add(index, line);
         }
     }
 

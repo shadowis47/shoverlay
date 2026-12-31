@@ -5,6 +5,29 @@
 
 ## [Unreleased]
 
+## [0.1.0-pre3] — 2026-12-31
+
+Пре-релиз ветки `0.1.0`: скрытие кнопки Realms в главном меню с перестройкой сетки и опциональные интеграции с Zoomify, AppleSkin, Iris Shaders и Xaero's Minimap.
+
+### Добавлено
+
+- **Скрытие кнопки Realms** — опция `mainMenu.hideRealms` (по умолчанию `true`, работает при `mainMenu.enabled: true`): кнопка Realms (`menu.online`) удаляется из `TitleScreen` на первом `render`/`mouseClicked` после всех событий инициализации (включая Mod Menu), уведомления Realms отключаются, а нижние ряды кнопок компактно сдвигаются вверх без пустого места. Если ряд Realms занят кнопкой Mods (режимы SHRINK/ICON) или других кнопок ниже нет, сдвиг не выполняется. Переключатель «Скрыть кнопку Realms» в разделе «Экспериментальное» и на странице Sodium «ShOverlay: Экспериментальное».
+- **Zoomify** — опция `hideHudOnZoomify` (по умолчанию `true`) скрывает весь HUD ShOverlay на время основного или дополнительного зума (`ZoomifyCompat`, безопасная кэшированная рефлексия `dev.isxander.zoomify.Zoomify`, fallback-поиск `Zoomify.class`) с переключателем «Скрывать HUD при зуме (Zoomify)» в разделе «Виджеты» и на странице Sodium «ShOverlay: HUD».
+- **AppleSkin** — строка прочности ShOverlay вставляется перед специальной строкой FoodOverlay AppleSkin (`FoodOverlayTextComponent`) в подсказке предмета, иначе добавляется в конец (`AppleSkinCompat`, определение по имени класса без жёстких ссылок).
+- **Iris Shaders и Xaero's Minimap** — проверка через `FabricLoader` и логирование версий/статуса в `OptimizationStackCompat`, записи в `suggests`.
+- **Чистые проверки** — `ShOverlayMainMenu.shouldHideRealms(...)`, `ShOverlayMainMenu.compactRowsAfterRemoval(...)`, `AppleSkinCompat.insertionIndex(...)`, `ZoomifyCompat.shouldHideHud(...)` и JUnit 5-тесты.
+
+### Изменено
+
+- **Список интеграций** — в `OptimizationStackCompat.INTEGRATIONS` и `fabric.mod.json` (`suggests`) добавлены `zoomify`, `appleskin`, `iris`, `xaerominimap`.
+- **Локализации** — добавлены синхронные ключи RU/EN `shoverlay.option.main_menu_hide_realms[.tooltip]` и `shoverlay.option.hide_hud_on_zoomify[.tooltip]`.
+- **Документация** — обновлены `README.md`, `README.en.md`, `CHANGELOG.md`, `docs/CONFIGURATION.md`, `docs/FAQ.md`, `docs/DEVELOPMENT.md`, `IDEAS.md` и `forAI/RULES.md`; из `IDEAS.md` удалена устаревшая строка «Гамма (ночное зрение)» (клиентское ночное зрение реализовано в 0.0.6 как эффект Night Vision).
+- Версия мода поднята до `0.1.0-pre3`.
+
+### Тесты
+
+- Добавлены `ZoomifyCompatTest`, `AppleSkinCompatTest`, тесты `hideRealms` и компактного сдвига рядов, обновлены тесты интеграций и локализаций; всего 21 набор, 128 тестов.
+
 ## [0.1.0-pre2] — 2026-12-31
 
 Пре-релиз ветки `0.1.0`: опциональное скрытие индикатора версии/загрузчика и уведомления об авторских правах в главном меню и очистка вкладки «О моде».
@@ -504,7 +527,8 @@
 ### Added
 - Визуальная оболочка ShOverlay: имя, иконка и экран-заглушка.
 
-[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.1.0-pre2...HEAD
+[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.1.0-pre3...HEAD
+[0.1.0-pre3]: https://github.com/shadowis47/shoverlay/releases/tag/v0.1.0-pre3
 [0.1.0-pre2]: https://github.com/shadowis47/shoverlay/releases/tag/v0.1.0-pre2
 [0.1.0-pre1]: https://github.com/shadowis47/shoverlay/releases/tag/v0.1.0-pre1
 [0.0.8]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.8
