@@ -50,6 +50,9 @@ public class ShOverlay implements ClientModInitializer {
 
     private static final ShOverlayItemCounter[] COUNTERS = ShOverlayItemCounter.values();
 
+    /** Клавиша временного скрытия/показа HUD (по умолчанию F8). */
+    public static final int DEFAULT_TOGGLE_HUD_KEY = GLFW.GLFW_KEY_F8;
+
     @Override
     public void onInitializeClient() {
         // Загружаем конфиг при старте (создаёт config/shoverlay.json при первом запуске)
@@ -70,14 +73,26 @@ public class ShOverlay implements ClientModInitializer {
                 InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_H,
                 keyCategory));
+        KeyMapping toggleHudKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.shoverlay.toggle_hud",
+                InputConstants.Type.KEYSYM,
+                DEFAULT_TOGGLE_HUD_KEY,
+                keyCategory));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            if (client.player == null || client.level == null) {
-                // При выходе из мира сбрасываем окна CPS, чтобы клики не переносились в новую сессию.
+            boolean inWorld = client.player != null && client.level != null;
+            if (!inWorld) {
+                // При выходе из мира сбрасываем окна CPS и ручное скрытие HUD в новую сессию.
                 ShOverlayCpsTracker.reset();
+                ShOverlayHudVisibility.reset();
             }
             while (openSettingsKey.consumeClick()) {
-                if (client.screen == null && client.player != null) {
+                if (client.screen == null && inWorld) {
                     client.setScreen(new ShOverlayConfigScreen(null));
+                }
+            }
+            while (toggleHudKey.consumeClick()) {
+                if (client.screen == null && inWorld) {
+                    ShOverlayHudVisibility.toggle();
                 }
             }
         });
@@ -181,8 +196,10 @@ public class ShOverlay implements ClientModInitializer {
         ShOverlayConfig config = ShOverlayConfig.get();
         Font font = client.font;
 
-        // При активном зуме Ok Zoomer скрываем весь оверлей ShOverlay (опционально).
-        if (OkZoomerCompat.isHudHidden(config.hideHudOnOkZoomer)) {
+        // Ручное скрытие клавишей или активный зум Ok Zoomer скрывают весь оверлей ShOverlay.
+        if (ShOverlayHudVisibility.shouldHide(
+                ShOverlayHudVisibility.isHidden(),
+                OkZoomerCompat.isHudHidden(config.hideHudOnOkZoomer))) {
             return;
         }
 

@@ -140,15 +140,96 @@ public final class ShOverlayMainMenu {
         }
         rows.add(currentRow);
 
-        int blockHeight = (rows.size() - 1) * ROW_SPACING + BUTTON_HEIGHT;
+        List<List<Widget>> visualRows = new ArrayList<>();
+        for (List<Widget> row : rows) {
+            visualRows.addAll(expandRow(row));
+        }
+        int blockHeight = (visualRows.size() - 1) * ROW_SPACING + BUTTON_HEIGHT;
         int startY = Math.max(0, (screenHeight - blockHeight) / 2);
 
-        for (int rowIndex = 0; rowIndex < rows.size(); rowIndex++) {
-            List<Widget> row = rows.get(rowIndex);
+        for (int rowIndex = 0; rowIndex < visualRows.size(); rowIndex++) {
+            List<Widget> row = visualRows.get(rowIndex);
             row.sort(Comparator.comparingInt(Widget::getX).thenComparingInt(Widget::getWidth));
             int targetY = startY + rowIndex * ROW_SPACING;
             layoutRow(row, targetY);
         }
+    }
+
+    /**
+     * Разбивает исходный ряд на визуальные строки, чтобы дополнительные широкие кнопки
+     * и лишние левые квадратные кнопки не накладывались на основную кнопку.
+     */
+    private static List<List<Widget>> expandRow(List<Widget> row) {
+        row.sort(Comparator.comparingInt(Widget::getX).thenComparingInt(Widget::getWidth));
+        List<Widget> full = new ArrayList<>();
+        List<Widget> half = new ArrayList<>();
+        List<Widget> squares = new ArrayList<>();
+        for (Widget widget : row) {
+            int width = widget.getWidth();
+            int height = widget.getHeight();
+            if (width <= 24 && height <= 24) {
+                squares.add(widget);
+            } else if (width >= 150) {
+                full.add(widget);
+            } else {
+                half.add(widget);
+            }
+        }
+
+        List<List<Widget>> result = new ArrayList<>();
+        if (!full.isEmpty()) {
+            Widget main = full.get(0);
+            int mainX = main.getX();
+            List<Widget> leftSquares = new ArrayList<>();
+            List<Widget> rightSquares = new ArrayList<>();
+            for (Widget square : squares) {
+                if (square.getX() < mainX) {
+                    leftSquares.add(square);
+                } else {
+                    rightSquares.add(square);
+                }
+            }
+            List<Widget> mainRow = new ArrayList<>();
+            mainRow.add(main);
+            mainRow.addAll(rightSquares);
+            if (!leftSquares.isEmpty()) {
+                mainRow.add(leftSquares.get(0));
+            }
+            result.add(mainRow);
+            for (int i = 1; i < full.size(); i++) {
+                List<Widget> extraFullRow = new ArrayList<>();
+                extraFullRow.add(full.get(i));
+                result.add(extraFullRow);
+            }
+            if (leftSquares.size() > 1) {
+                result.add(new ArrayList<>(leftSquares.subList(1, leftSquares.size())));
+            }
+            return result;
+        }
+        if (!half.isEmpty()) {
+            int firstOriginalX = half.get(0).getX();
+            List<Widget> leftSquares = new ArrayList<>();
+            List<Widget> rightSquares = new ArrayList<>();
+            for (Widget square : squares) {
+                if (square.getX() < firstOriginalX) {
+                    leftSquares.add(square);
+                } else {
+                    rightSquares.add(square);
+                }
+            }
+            List<Widget> mainRow = new ArrayList<>(half);
+            mainRow.addAll(rightSquares);
+            if (!leftSquares.isEmpty()) {
+                mainRow.add(leftSquares.get(0));
+            }
+            result.add(mainRow);
+            if (leftSquares.size() > 1) {
+                result.add(new ArrayList<>(leftSquares.subList(1, leftSquares.size())));
+            }
+            return result;
+        }
+        result.add(new ArrayList<>(row));
+        return result;
     }
 
     private static void layoutRow(List<Widget> row, int targetY) {
@@ -178,18 +259,19 @@ public final class ShOverlayMainMenu {
             main.setX(targetX);
             main.setY(targetY);
 
-            // Дополнительные широкие кнопки в том же ряду (если появятся) ставим ниже/правее без наложения.
-            for (int i = 1; i < full.size(); i++) {
-                Widget extra = full.get(i);
-                extra.setX(targetX);
-                extra.setY(targetY);
-            }
-
             int squareRightX = targetX + main.getWidth() + FULL_BUTTON_SIDE_GAP;
             int squareLeftX = Math.max(0, targetX - LEFT_ICON_OFFSET);
+            int rightCursorX = squareRightX;
+            int leftCursorX = squareLeftX;
             for (Widget square : squaresByOriginalX) {
                 boolean rightSide = square.getX() >= mainOriginalX;
-                square.setX(rightSide ? squareRightX : squareLeftX);
+                if (rightSide) {
+                    square.setX(rightCursorX);
+                    rightCursorX += square.getWidth() + HALF_BUTTON_GAP;
+                } else {
+                    square.setX(leftCursorX);
+                    leftCursorX += square.getWidth() + HALF_BUTTON_GAP;
+                }
                 square.setY(targetY);
             }
         } else if (!half.isEmpty()) {
@@ -203,9 +285,15 @@ public final class ShOverlayMainMenu {
             int rightEdge = cursorX - HALF_BUTTON_GAP;
             int leftWingX = Math.max(0, LEFT_MARGIN - LEFT_ICON_OFFSET);
             int rightWingX = rightEdge + RIGHT_ICON_GAP;
+            int rightCursorX = rightWingX;
             for (Widget square : squaresByOriginalX) {
                 boolean leftSide = square.getX() < firstOriginalX;
-                square.setX(leftSide ? leftWingX : rightWingX);
+                if (leftSide) {
+                    square.setX(leftWingX);
+                } else {
+                    square.setX(rightCursorX);
+                    rightCursorX += square.getWidth() + HALF_BUTTON_GAP;
+                }
                 square.setY(targetY);
             }
         } else {

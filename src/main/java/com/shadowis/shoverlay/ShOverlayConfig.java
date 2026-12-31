@@ -128,6 +128,9 @@ public final class ShOverlayConfig {
     /** Служебный флаг миграции: в старом shoverlay.json не было блока mainMenu. */
     private transient boolean mainMenuMissingInFile;
 
+    /** Запрет записи, если повреждённый конфиг не удалось сохранить в резервную копию. */
+    private transient boolean saveDisabled;
+
     /** Настройки оформления главного меню. */
     public static final class MainMenu {
         public boolean enabled = false;
@@ -597,7 +600,7 @@ public final class ShOverlayConfig {
     }
 
     /** Поля старого fpsmod.json, которые переносим в shoverlay.json (null — поля не было). */
-    private static final class LegacyConfig {
+    static final class LegacyConfig {
         Boolean enabled;
         Double posX;
         Double posY;
@@ -636,49 +639,64 @@ public final class ShOverlayConfig {
             canOverwrite = backupBrokenConfig();
         }
 
-        ShOverlayConfig cfg = new ShOverlayConfig();
-
         Path legacyFile = legacyPath();
-        if (!fileExists && Files.exists(legacyFile)) {
-            LegacyConfig legacy = read(legacyFile, LegacyConfig.class);
-            if (legacy != null) {
-                if (legacy.enabled != null) {
-                    cfg.enabled = legacy.enabled;
-                }
-                if (legacy.posX != null) {
-                    cfg.posX = legacy.posX;
-                }
-                if (legacy.posY != null) {
-                    cfg.posY = legacy.posY;
-                }
-                if (legacy.shadow != null) {
-                    cfg.shadow = legacy.shadow;
-                }
-                if (legacy.background != null) {
-                    cfg.background = legacy.background;
-                }
-                if (legacy.showLabel != null) {
-                    cfg.showLabel = legacy.showLabel;
-                }
-                if (legacy.color != null) {
-                    cfg.color = legacy.color;
-                }
-                if (legacy.scalePercent != null) {
-                    cfg.scalePercent = legacy.scalePercent;
-                }
-                ShOverlay.LOGGER.info("Migrated FPS settings from {} to {}", legacyFile.getFileName(), file.getFileName());
-            }
+        LegacyConfig legacy = null;
+        if (Files.exists(legacyFile)) {
+            legacy = read(legacyFile, LegacyConfig.class);
         }
-
-        cfg.initDefaultProfiles();
-        cfg.applyProfile(ShOverlayProfile.PVP);
-        cfg.clamp();
+        ShOverlayConfig cfg = createFromLegacy(legacy);
+        if (legacy != null) {
+            ShOverlay.LOGGER.info("Migrated FPS settings from {} to {}", legacyFile.getFileName(), file.getFileName());
+        }
         if (canOverwrite) {
             cfg.save();
         } else {
-            ShOverlay.LOGGER.warn("Using default settings in memory; {} was left untouched", file.getFileName());
+            cfg.saveDisabled = true;
+            ShOverlay.LOGGER.warn("Using fallback settings in memory; {} was left untouched", file.getFileName());
         }
         return cfg;
+    }
+
+    /** Создаёт конфиг с дефолтными профилями и переносит в PvP поля старого fpsmod.json. */
+    static ShOverlayConfig createFromLegacy(LegacyConfig legacy) {
+        ShOverlayConfig cfg = new ShOverlayConfig();
+        cfg.initDefaultProfiles();
+        cfg.applyProfile(ShOverlayProfile.PVP);
+        if (legacy != null) {
+            applyLegacy(cfg, legacy);
+        }
+        cfg.clamp();
+        if (legacy != null) {
+            cfg.captureActiveProfile();
+        }
+        return cfg;
+    }
+
+    private static void applyLegacy(ShOverlayConfig cfg, LegacyConfig legacy) {
+        if (legacy.enabled != null) {
+            cfg.enabled = legacy.enabled;
+        }
+        if (legacy.posX != null) {
+            cfg.posX = legacy.posX;
+        }
+        if (legacy.posY != null) {
+            cfg.posY = legacy.posY;
+        }
+        if (legacy.shadow != null) {
+            cfg.shadow = legacy.shadow;
+        }
+        if (legacy.background != null) {
+            cfg.background = legacy.background;
+        }
+        if (legacy.showLabel != null) {
+            cfg.showLabel = legacy.showLabel;
+        }
+        if (legacy.color != null) {
+            cfg.color = legacy.color;
+        }
+        if (legacy.scalePercent != null) {
+            cfg.scalePercent = legacy.scalePercent;
+        }
     }
 
     /**
@@ -686,7 +704,7 @@ public final class ShOverlayConfig {
      * FPS/счётчики предметов сохраняются как профиль PvP, остальные профили
      * получают стандартные раскладки, а активным становится PvP.
      */
-    private boolean migrateLegacyProfiles() {
+    boolean migrateLegacyProfiles() {
         boolean changed = false;
         if (profiles == null) {
             profiles = new Profiles();
@@ -767,9 +785,17 @@ public final class ShOverlayConfig {
             Files.move(current, backup);
             ShOverlay.LOGGER.warn("Broken config {} moved to {}; defaults will be created", current.getFileName(), backup.getFileName());
             return true;
-        } catch (IOException e) {
-            ShOverlay.LOGGER.warn("Failed to back up broken config {}", current, e);
-            return false;
+        } catch (IOException moveError) {
+            try {
+                Files.copy(current, backup);
+                ShOverlay.LOGGER.warn("Broken config {} copied to {}; defaults will be created",
+                        current.getFileName(), backup.getFileName());
+                return true;
+            } catch (IOException copyError) {
+                moveError.addSuppressed(copyError);
+                ShOverlay.LOGGER.warn("Failed to back up broken config {}", current, moveError);
+                return false;
+            }
         }
     }
 
@@ -784,39 +810,36 @@ public final class ShOverlayConfig {
 
     public void resetToDefaults() {
         ShOverlayConfig defaults = new ShOverlayConfig();
-        defaults.durabilityTooltip = true;
-        defaults.autoHideFpsOnZakoOpt = true;
-        defaults.hideHudOnOkZoomer = true;
-        defaults.nightVision = false;
-        defaults.gridSnap = true;
-        defaults.gridStep = DEFAULT_GRID_STEP;
         defaults.initDefaultProfiles();
         defaults.applyProfile(ShOverlayProfile.PVP);
         defaults.clamp();
-
-        enabled = defaults.enabled;
-        posX = defaults.posX;
-        posY = defaults.posY;
-        shadow = defaults.shadow;
-        background = defaults.background;
-        showLabel = defaults.showLabel;
-        compactLabels = defaults.compactLabels;
-        durabilityTooltip = defaults.durabilityTooltip;
-        autoHideFpsOnZakoOpt = defaults.autoHideFpsOnZakoOpt;
-        hideHudOnOkZoomer = defaults.hideHudOnOkZoomer;
-        nightVision = defaults.nightVision;
-        color = defaults.color;
-        scalePercent = defaults.scalePercent;
-        itemCounters = defaults.counters().copy();
-        cps = defaults.cps().copy();
-        coordinates = defaults.coordinates().copy();
-        hudStyle = defaults.hudStyle().copy();
-        gridSnap = defaults.gridSnap;
-        gridStep = defaults.gridStep;
-        activeProfile = defaults.activeProfile;
-        profiles = defaults.profiles;
-        mainMenu = defaults.mainMenu().copy();
+        copyFrom(defaults);
         clamp();
+    }
+
+    private void copyFrom(ShOverlayConfig other) {
+        enabled = other.enabled;
+        posX = other.posX;
+        posY = other.posY;
+        shadow = other.shadow;
+        background = other.background;
+        showLabel = other.showLabel;
+        compactLabels = other.compactLabels;
+        durabilityTooltip = other.durabilityTooltip;
+        autoHideFpsOnZakoOpt = other.autoHideFpsOnZakoOpt;
+        hideHudOnOkZoomer = other.hideHudOnOkZoomer;
+        nightVision = other.nightVision;
+        color = other.color;
+        scalePercent = other.scalePercent;
+        itemCounters = other.counters().copy();
+        cps = other.cps().copy();
+        coordinates = other.coordinates().copy();
+        hudStyle = other.hudStyle().copy();
+        gridSnap = other.gridSnap;
+        gridStep = other.gridStep;
+        activeProfile = other.activeProfile;
+        profiles = other.profiles;
+        mainMenu = other.mainMenu().copy();
     }
 
     public void clamp() {
@@ -920,6 +943,10 @@ public final class ShOverlayConfig {
     }
 
     public void save() {
+        if (saveDisabled) {
+            ShOverlay.LOGGER.warn("Saving skipped: broken config could not be backed up");
+            return;
+        }
         clamp();
         captureActiveProfile();
         // Атомарная запись: сначала во временный файл рядом, затем переименование поверх shoverlay.json.

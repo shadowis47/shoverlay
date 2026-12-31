@@ -26,6 +26,8 @@ class ShOverlayLayoutTest {
         assertEquals(50, ShOverlayLayout.snapScale(49));
         assertEquals(200, ShOverlayLayout.snapScale(213));
         assertEquals(200, ShOverlayLayout.snapScale(1000));
+        assertEquals(50, ShOverlayLayout.snapScale(Integer.MIN_VALUE));
+        assertEquals(200, ShOverlayLayout.snapScale(Integer.MAX_VALUE));
     }
 
     @Test

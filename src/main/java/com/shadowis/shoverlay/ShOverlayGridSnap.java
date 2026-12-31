@@ -52,10 +52,17 @@ public final class ShOverlayGridSnap {
 
     /** Приводит шаг сетки к ближайшему допустимому значению (4, 8 или 16). */
     public static int normalizeStep(int step) {
+        if (step <= GRID_STEP_VALUES[0]) {
+            return GRID_STEP_VALUES[0];
+        }
+        int last = GRID_STEP_VALUES[GRID_STEP_VALUES.length - 1];
+        if (step >= last) {
+            return last;
+        }
         int best = DEFAULT_GRID_STEP;
-        int bestDistance = Integer.MAX_VALUE;
+        long bestDistance = Long.MAX_VALUE;
         for (int value : GRID_STEP_VALUES) {
-            int distance = Math.abs(step - value);
+            long distance = Math.abs((long) step - value);
             if (distance < bestDistance) {
                 best = value;
                 bestDistance = distance;

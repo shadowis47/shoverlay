@@ -67,15 +67,17 @@ public class ShOverlayConfigScreen extends Screen {
         final Runnable action;
         final DoubleSupplier slider;
         final DoubleConsumer sliderSetter;
+        final BooleanSupplier isOn;
 
         Row(RowKind kind, Component label, Supplier<Component> value, Runnable action,
-            DoubleSupplier slider, DoubleConsumer sliderSetter) {
+            DoubleSupplier slider, DoubleConsumer sliderSetter, BooleanSupplier isOn) {
             this.kind = kind;
             this.label = label;
             this.value = value;
             this.action = action;
             this.slider = slider;
             this.sliderSetter = sliderSetter;
+            this.isOn = isOn;
         }
     }
 
@@ -233,10 +235,16 @@ public class ShOverlayConfigScreen extends Screen {
     private void buildGraphicsRows(List<Row> list) {
         list.add(toggle(tr("shoverlay.option.night_vision"),
                 () -> this.config.nightVision, value -> this.config.nightVision = value));
+        list.add(staticRow(tr("shoverlay.graphics.currentPreset"),
+                () -> ShOverlayGraphics.currentPreset(this.minecraft)
+                        .<Component>map(preset -> Component.translatable(preset.translationKey()))
+                        .orElseGet(() -> tr("shoverlay.graphics.custom"))));
         for (ShOverlayGraphicsPreset preset : ShOverlayGraphicsPreset.values()) {
             list.add(new Row(RowKind.CHOICE,
                     Component.translatable(preset.translationKey()),
-                    () -> ShOverlayGraphics.currentPreset(this.minecraft) == preset
+                    () -> ShOverlayGraphics.currentPreset(this.minecraft)
+                                    .map(current -> current == preset)
+                                    .orElse(false)
                             ? tr("shoverlay.graphics.active")
                             : tr("shoverlay.graphics.apply"),
                     () -> {
@@ -244,7 +252,7 @@ public class ShOverlayConfigScreen extends Screen {
                             ShOverlayGraphics.apply(this.minecraft, preset);
                         }
                         rebuildRows();
-                    }, null, null));
+                    }, null, null, null));
         }
         Component languageValue = Component.translatable(
                 ShOverlayLanguage.Option.fromCode(
@@ -276,7 +284,7 @@ public class ShOverlayConfigScreen extends Screen {
                     setter.accept(!getter.getAsBoolean());
                     this.config.save();
                     rebuildRows();
-                }, null, null);
+                }, null, null, getter);
     }
 
     private Row choice(Component label, Supplier<Component> value, Runnable apply) {
@@ -285,11 +293,11 @@ public class ShOverlayConfigScreen extends Screen {
                     apply.run();
                     this.config.save();
                     rebuildRows();
-                }, null, null);
+                }, null, null, null);
     }
 
     private Row staticRow(Component label, Supplier<Component> value) {
-        return new Row(RowKind.STATIC, label, value, null, null, null);
+        return new Row(RowKind.STATIC, label, value, null, null, null, null);
     }
 
     private Row colorChoice(String labelKey, Supplier<ShOverlayColor> getter, Consumer<ShOverlayColor> setter) {
@@ -314,7 +322,8 @@ public class ShOverlayConfigScreen extends Screen {
                 () -> Component.literal(ShOverlayLayout.snapScale(getter.getAsInt()) + "%"),
                 null,
                 () -> (getter.getAsInt() - min) / (double) range,
-                fraction -> setter.accept(ShOverlayLayout.snapScale(min + (int) Math.round(fraction * range))));
+                fraction -> setter.accept(ShOverlayLayout.snapScale(min + (int) Math.round(fraction * range))),
+                null);
     }
 
     private Component profileButtonLabel() {
@@ -419,7 +428,10 @@ public class ShOverlayConfigScreen extends Screen {
 
     private void renderRow(GuiGraphics guiGraphics, Row row, ShOverlayConfigLayout.Rect rowRect,
                            int mouseX, int mouseY) {
-        boolean hovered = row.kind != RowKind.STATIC && rowRect.contains(mouseX, mouseY);
+        ShOverlayConfigLayout.Rect viewport = ShOverlayConfigLayout.rowsViewport(this.width, this.height);
+        boolean hovered = row.kind != RowKind.STATIC
+                && viewport.contains(mouseX, mouseY)
+                && rowRect.contains(mouseX, mouseY);
         if (hovered) {
             guiGraphics.fill(rowRect.x(), rowRect.y(), rowRect.right(), rowRect.bottom(), ROW_HOVER_COLOR);
         }
@@ -438,8 +450,15 @@ public class ShOverlayConfigScreen extends Screen {
             value = Component.empty();
         }
         if (row.kind == RowKind.STATIC) {
-            int valueX = rowRect.right() - ShOverlayConfigLayout.ROW_CONTROL_INSET - this.font.width(value);
-            guiGraphics.drawString(this.font, value, Math.max(rowRect.x() + 4, valueX), textY, MUTED_COLOR, false);
+            int valueRight = rowRect.right() - ShOverlayConfigLayout.ROW_CONTROL_INSET;
+            int valueLeftLimit = rowRect.x() + ShOverlayConfigLayout.ROW_CONTROL_INSET
+                    + this.font.width(labelText) + 6;
+            String valueText = this.font.plainSubstrByWidth(
+                    value.getString(), Math.max(0, valueRight - valueLeftLimit));
+            if (!valueText.isEmpty()) {
+                int valueX = Math.max(valueLeftLimit, valueRight - this.font.width(valueText));
+                guiGraphics.drawString(this.font, valueText, valueX, textY, MUTED_COLOR, false);
+            }
             return;
         }
 
@@ -472,7 +491,7 @@ public class ShOverlayConfigScreen extends Screen {
                 active ? CONTROL_ACTIVE_BORDER : CONTROL_BORDER_COLOR);
         int valueColor = TEXT_COLOR;
         if (row.kind == RowKind.TOGGLE) {
-            boolean on = value.getString().equals(tr("shoverlay.config.on").getString());
+            boolean on = row.isOn != null && row.isOn.getAsBoolean();
             valueColor = on ? ON_COLOR : MUTED_COLOR;
         }
         guiGraphics.drawCenteredString(this.font, value,
@@ -591,8 +610,9 @@ public class ShOverlayConfigScreen extends Screen {
                 if (ShOverlayConfigLayout.controlRect(rowRect).contains(event.x(), event.y())) {
                     updateSlider(index, event.x());
                     this.draggingSliderIndex = index;
+                    return true;
                 }
-                return true;
+                return super.mouseClicked(event, doubleClick);
             }
             if (row.kind == RowKind.TOGGLE || row.kind == RowKind.CHOICE) {
                 if (row.action != null) {

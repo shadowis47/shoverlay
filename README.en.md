@@ -99,6 +99,7 @@ All integrations are optional: ShOverlay works normally without them. In `fabric
 ## Usage
 
 - **H** (default) opens the ShOverlay settings screen. Rebind it in Controls → ShOverlay.
+- **F8** (default) temporarily hides or shows the entire ShOverlay HUD. Rebind it in Controls → ShOverlay; the hidden state lasts until you press it again or leave the world and is not saved to the config.
 - The left sidebar has **Widgets**, **Appearance**, **Graphics**, **Experimental** and **About** sections; the right side shows scrollable setting rows (label on the left, toggle, value choice or slider on the right). The bottom bar has **Edit HUD**, **Profile: PvP / Building / Minimal** and **Done** buttons.
 - The **Widgets** section configures the FPS counter and label, CPS, coordinates, item counters, durability tooltip, ZakoOpt FPS auto-hide, hiding the whole HUD while Ok Zoomer zooms, magnetic grid, grid step and position/profile reset actions.
 - The **Appearance** section configures compact labels (`compactLabels`), color, size (50–200%, step 25), text shadow and background for FPS, the widgets (CPS, coordinates) and item counters.

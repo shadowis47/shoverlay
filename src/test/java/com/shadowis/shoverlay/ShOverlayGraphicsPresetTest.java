@@ -129,6 +129,24 @@ class ShOverlayGraphicsPresetTest {
     }
 
     @Test
+    void matchesCoreRequiresAllDirectParametersToMatch() {
+        ShOverlayGraphicsPreset preset = ShOverlayGraphicsPreset.MEDIUM;
+        assertTrue(preset.matchesCore(12, 8, true, true,
+                ShOverlayGraphicsPreset.ParticleMode.DECREASED, true, 2, 2, true, true));
+
+        assertFalse(preset.matchesCore(10, 8, true, true,
+                ShOverlayGraphicsPreset.ParticleMode.DECREASED, true, 2, 2, true, true));
+        assertFalse(preset.matchesCore(12, 8, true, false,
+                ShOverlayGraphicsPreset.ParticleMode.DECREASED, true, 2, 2, true, true));
+        assertFalse(preset.matchesCore(12, 8, true, true,
+                ShOverlayGraphicsPreset.ParticleMode.ALL, true, 2, 2, true, true));
+        assertFalse(preset.matchesCore(12, 8, true, true,
+                ShOverlayGraphicsPreset.ParticleMode.DECREASED, true, 2, 2, true, false));
+        assertFalse(preset.matchesCore(12, 8, true, true,
+                ShOverlayGraphicsPreset.ParticleMode.DECREASED, true, 2, 2, false, true));
+    }
+
+    @Test
     void translationKeysAreUniqueAndPrefixed() {
         for (ShOverlayGraphicsPreset preset : ShOverlayGraphicsPreset.values()) {
             assertTrue(preset.translationKey().startsWith("shoverlay.graphics.preset."));

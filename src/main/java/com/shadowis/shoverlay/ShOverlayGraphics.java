@@ -1,11 +1,17 @@
 package com.shadowis.shoverlay;
 
+import com.mojang.blaze3d.GraphicsWorkarounds;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.GraphicsPreset;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
+import net.minecraft.client.PrioritizeChunkUpdates;
 import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.server.level.ParticleStatus;
+import net.minecraft.util.Util;
+
+import java.util.Optional;
 
 /**
  * Применение пресетов графики ShOverlay к стандартным настройкам Minecraft
@@ -69,37 +75,91 @@ public final class ShOverlayGraphics {
                 preset.id(), preset.renderDistance(), preset.simulationDistance(), preset.graphicsMode());
     }
 
-    /** Текущий пресет по настройкам Minecraft (точное совпадение или ближайший по дальности прорисовки). */
-    public static ShOverlayGraphicsPreset currentPreset(Minecraft client) {
+    /**
+     * Текущий пресет по настройкам Minecraft.
+     * Возвращает пустой результат, если настройки не совпадают ни с одним пресетом ShOverlay
+     * (пользовательский режим), чтобы UI не помечал пресет активным ошибочно.
+     */
+    public static Optional<ShOverlayGraphicsPreset> currentPreset(Minecraft client) {
         if (client != null && client.options != null) {
             Options options = client.options;
             for (ShOverlayGraphicsPreset preset : ShOverlayGraphicsPreset.values()) {
                 if (matches(options, preset)) {
-                    return preset;
+                    return Optional.of(preset);
                 }
             }
-            int renderDistance = options.renderDistance().get();
-            for (ShOverlayGraphicsPreset preset : ShOverlayGraphicsPreset.values()) {
-                if (renderDistance <= preset.renderDistance()) {
-                    return preset;
-                }
-            }
-            return ShOverlayGraphicsPreset.MAX;
         }
-        return ShOverlayGraphicsPreset.MEDIUM;
+        return Optional.empty();
     }
 
     private static boolean matches(Options options, ShOverlayGraphicsPreset preset) {
-        return options.renderDistance().get() == preset.renderDistance()
-                && options.simulationDistance().get() == preset.simulationDistance()
-                && options.ambientOcclusion().get() == preset.ambientOcclusion()
-                && options.cloudStatus().get() == CloudStatus.OFF
-                && options.particles().get() == toParticleStatus(preset.particles())
-                && options.entityShadows().get() == preset.entityShadows()
-                && options.biomeBlendRadius().get() == preset.biomeBlendRadius()
-                && options.mipmapLevels().get() == preset.mipmapLevels()
-                && (preset.enableVsync() == null || options.enableVsync().get() == preset.enableVsync())
-                && (preset.framerateLimit() == null || options.framerateLimit().get() == preset.framerateLimit());
+        boolean vsyncMatches = preset.enableVsync() == null
+                || options.enableVsync().get().equals(preset.enableVsync());
+        boolean framerateLimitMatches = preset.framerateLimit() == null
+                || options.framerateLimit().get().equals(preset.framerateLimit());
+        boolean coreMatches = preset.matchesCore(
+                options.renderDistance().get(),
+                options.simulationDistance().get(),
+                options.ambientOcclusion().get(),
+                options.cloudStatus().get() == CloudStatus.OFF,
+                toParticleMode(options.particles().get()),
+                options.entityShadows().get(),
+                options.biomeBlendRadius().get(),
+                options.mipmapLevels().get(),
+                vsyncMatches,
+                framerateLimitMatches);
+        return coreMatches && matchesBaseOptions(options, preset.graphicsMode());
+    }
+
+    /** Проверяет дополнительные параметры, которые выставляет встроенный пресет Minecraft. */
+    private static boolean matchesBaseOptions(Options options, ShOverlayGraphicsPreset.GraphicsMode mode) {
+        return switch (mode) {
+            case FAST -> near(options.entityDistanceScaling().get(), 0.75)
+                    && options.weatherRadius().get() == 5
+                    && options.prioritizeChunkUpdates().get() == PrioritizeChunkUpdates.NONE
+                    && !options.cutoutLeaves().get()
+                    && options.cloudRange().get() == 32
+                    && !options.improvedTransparency().get()
+                    && options.maxAnisotropyBit().get() == 1
+                    && options.textureFiltering().get() == TextureFilteringMethod.NONE
+                    && options.menuBackgroundBlurriness().get() == 2;
+            case FANCY -> near(options.entityDistanceScaling().get(), 1.0)
+                    && options.weatherRadius().get() == 10
+                    && options.prioritizeChunkUpdates().get() == PrioritizeChunkUpdates.PLAYER_AFFECTED
+                    && options.cutoutLeaves().get()
+                    && options.cloudRange().get() == 64
+                    && !options.improvedTransparency().get()
+                    && options.maxAnisotropyBit().get() == 1
+                    && options.textureFiltering().get() == TextureFilteringMethod.RGSS
+                    && options.menuBackgroundBlurriness().get() == 5;
+            case FABULOUS -> near(options.entityDistanceScaling().get(), 1.25)
+                    && options.weatherRadius().get() == 10
+                    && options.prioritizeChunkUpdates().get() == PrioritizeChunkUpdates.PLAYER_AFFECTED
+                    && options.cutoutLeaves().get()
+                    && options.cloudRange().get() == 128
+                    && options.improvedTransparency().get() == (Util.getPlatform() != Util.OS.OSX)
+                    && options.maxAnisotropyBit().get() == 2
+                    && options.textureFiltering().get() == expectedFabulousFiltering()
+                    && options.menuBackgroundBlurriness().get() == 5;
+        };
+    }
+
+    private static TextureFilteringMethod expectedFabulousFiltering() {
+        var device = RenderSystem.getDevice();
+        boolean amd = device != null && GraphicsWorkarounds.get(device).isAmd();
+        return amd ? TextureFilteringMethod.RGSS : TextureFilteringMethod.ANISOTROPIC;
+    }
+
+    private static boolean near(double value, double expected) {
+        return Math.abs(value - expected) < 1.0e-9;
+    }
+
+    private static ShOverlayGraphicsPreset.ParticleMode toParticleMode(ParticleStatus status) {
+        return switch (status) {
+            case MINIMAL -> ShOverlayGraphicsPreset.ParticleMode.MINIMAL;
+            case DECREASED -> ShOverlayGraphicsPreset.ParticleMode.DECREASED;
+            case ALL -> ShOverlayGraphicsPreset.ParticleMode.ALL;
+        };
     }
 
     private static GraphicsPreset toGraphicsPreset(ShOverlayGraphicsPreset.GraphicsMode mode) {

@@ -400,6 +400,83 @@ class ShOverlayMainMenuTest {
         assertNoOverlap(List.of(single, multi, online, modsIcon, language, options, quit, accessibility));
     }
 
+    @Test
+    void multipleFullButtonsAndSideSquaresDoNotOverlapAndStayIdempotent() {
+        int height = 480;
+        int y0 = 100;
+        TestWidget full1 = new TestWidget(100, y0, 200, 20);
+        TestWidget full2 = new TestWidget(100, y0, 200, 20);
+        TestWidget left1 = new TestWidget(76, y0, 20, 20);
+        TestWidget left2 = new TestWidget(76, y0, 20, 20);
+        TestWidget right1 = new TestWidget(304, y0, 20, 20);
+        TestWidget right2 = new TestWidget(304, y0, 20, 20);
+        List<TestWidget> widgets = List.of(full1, full2, left1, left2, right1, right2);
+
+        ShOverlayMainMenu.layoutLeftAligned(new ArrayList<>(widgets), height);
+        assertNoOverlap(widgets);
+        assertEquals(ShOverlayMainMenu.LEFT_MARGIN, full1.x);
+        assertEquals(ShOverlayMainMenu.LEFT_MARGIN, full2.x);
+        assertEquals(full1.y + ShOverlayMainMenu.ROW_SPACING, full2.y);
+        assertTrue(right2.x > right1.x);
+
+        int full1X = full1.x;
+        int full1Y = full1.y;
+        int full2X = full2.x;
+        int full2Y = full2.y;
+        int left1X = left1.x;
+        int left1Y = left1.y;
+        int left2X = left2.x;
+        int left2Y = left2.y;
+        int right1X = right1.x;
+        int right1Y = right1.y;
+        int right2X = right2.x;
+        int right2Y = right2.y;
+
+        ShOverlayMainMenu.layoutLeftAligned(new ArrayList<>(widgets), height);
+        assertNoOverlap(widgets);
+        assertEquals(full1X, full1.x);
+        assertEquals(full1Y, full1.y);
+        assertEquals(full2X, full2.x);
+        assertEquals(full2Y, full2.y);
+        assertEquals(left1X, left1.x);
+        assertEquals(left1Y, left1.y);
+        assertEquals(left2X, left2.x);
+        assertEquals(left2Y, left2.y);
+        assertEquals(right1X, right1.x);
+        assertEquals(right1Y, right1.y);
+        assertEquals(right2X, right2.x);
+        assertEquals(right2Y, right2.y);
+    }
+
+    @Test
+    void multipleSquareButtonsAroundHalfRowDoNotOverlapAndStayIdempotent() {
+        int height = 480;
+        int y0 = 100;
+        TestWidget language1 = new TestWidget(76, y0, 20, 20);
+        TestWidget language2 = new TestWidget(76, y0, 20, 20);
+        TestWidget options = new TestWidget(100, y0, 98, 20);
+        TestWidget quit = new TestWidget(202, y0, 98, 20);
+        TestWidget accessibility1 = new TestWidget(304, y0, 20, 20);
+        TestWidget accessibility2 = new TestWidget(304, y0, 20, 20);
+        List<TestWidget> widgets = List.of(
+                language1, language2, options, quit, accessibility1, accessibility2);
+
+        ShOverlayMainMenu.layoutLeftAligned(new ArrayList<>(widgets), height);
+        assertNoOverlap(widgets);
+        assertTrue(accessibility2.x > accessibility1.x);
+        assertEquals(ShOverlayMainMenu.LEFT_MARGIN, options.x);
+
+        int[] before = widgets.stream()
+                .flatMapToInt(w -> java.util.stream.IntStream.of(w.x, w.y))
+                .toArray();
+        ShOverlayMainMenu.layoutLeftAligned(new ArrayList<>(widgets), height);
+        assertNoOverlap(widgets);
+        int[] after = widgets.stream()
+                .flatMapToInt(w -> java.util.stream.IntStream.of(w.x, w.y))
+                .toArray();
+        org.junit.jupiter.api.Assertions.assertArrayEquals(before, after);
+    }
+
     private static void assertNoOverlap(List<? extends TestWidget> widgets) {
         for (int i = 0; i < widgets.size(); i++) {
             TestWidget a = widgets.get(i);

@@ -25,6 +25,8 @@ class ShOverlayGridSnapTest {
         assertEquals(4, ShOverlayGridSnap.normalizeStep(5));
         assertEquals(8, ShOverlayGridSnap.normalizeStep(8));
         assertEquals(16, ShOverlayGridSnap.normalizeStep(14));
+        assertEquals(4, ShOverlayGridSnap.normalizeStep(Integer.MIN_VALUE));
+        assertEquals(16, ShOverlayGridSnap.normalizeStep(Integer.MAX_VALUE));
         assertEquals(List.of(4, 8, 16), ShOverlayGridSnap.gridStepOptions());
     }
 

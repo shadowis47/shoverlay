@@ -29,6 +29,39 @@ import net.minecraft.resources.Identifier;
  * так что значения везде общие (config/shoverlay.json).
  */
 public class SodiumConfigIntegration implements ConfigEntryPoint {
+    /** Варианты выбора пресета в Sodium: пять пресетов ShOverlay и режим «Пользовательский». */
+    public enum GraphicsPresetOption {
+        MINIMAL(ShOverlayGraphicsPreset.MINIMAL),
+        LOW(ShOverlayGraphicsPreset.LOW),
+        MEDIUM(ShOverlayGraphicsPreset.MEDIUM),
+        HIGH(ShOverlayGraphicsPreset.HIGH),
+        MAX(ShOverlayGraphicsPreset.MAX),
+        CUSTOM(null);
+
+        final ShOverlayGraphicsPreset preset;
+
+        GraphicsPresetOption(ShOverlayGraphicsPreset preset) {
+            this.preset = preset;
+        }
+
+        String translationKey() {
+            return preset == null ? "shoverlay.graphics.custom" : preset.translationKey();
+        }
+
+        String descriptionKey() {
+            return preset == null ? "shoverlay.graphics.custom.desc" : preset.descriptionKey();
+        }
+
+        static GraphicsPresetOption from(ShOverlayGraphicsPreset preset) {
+            for (GraphicsPresetOption option : values()) {
+                if (option.preset == preset) {
+                    return option;
+                }
+            }
+            return CUSTOM;
+        }
+    }
+
     /** Допустимые шаги сетки для Sodium: только 4, 8 и 16 px (без промежуточного 12). */
     public enum GridStepOption {
         PX4(4), PX8(8), PX16(16);
@@ -454,16 +487,22 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                         () -> ShOverlayConfig.get().nightVision)
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig))
                 .addOption(
-                        builder.createEnumOption(optionId("graphics_preset"), ShOverlayGraphicsPreset.class)
+                        builder.createEnumOption(optionId("graphics_preset"), GraphicsPresetOption.class)
                                 .setName(Component.translatable("shoverlay.option.graphics_preset"))
-                                .setTooltip(preset -> Component.translatable("shoverlay.option.graphics_preset.tooltip")
+                                .setTooltip(option -> Component.translatable("shoverlay.option.graphics_preset.tooltip")
                                         .append(Component.literal(" "))
-                                        .append(Component.translatable(preset.descriptionKey())))
-                                .setElementNameProvider(preset -> Component.translatable(preset.translationKey()))
-                                .setDefaultValue(ShOverlayGraphicsPreset.MEDIUM)
+                                        .append(Component.translatable(option.descriptionKey())))
+                                .setElementNameProvider(option -> Component.translatable(option.translationKey()))
+                                .setDefaultValue(GraphicsPresetOption.MEDIUM)
                                 .setBinding(
-                                        value -> ShOverlayGraphics.apply(Minecraft.getInstance(), value),
-                                        () -> ShOverlayGraphics.currentPreset(Minecraft.getInstance()))
+                                        option -> {
+                                            if (option.preset != null) {
+                                                ShOverlayGraphics.apply(Minecraft.getInstance(), option.preset);
+                                            }
+                                        },
+                                        () -> ShOverlayGraphics.currentPreset(Minecraft.getInstance())
+                                                .map(GraphicsPresetOption::from)
+                                                .orElse(GraphicsPresetOption.CUSTOM))
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig))
                 .addOption(
                         builder.createEnumOption(optionId("game_language"), ShOverlayLanguage.Option.class)

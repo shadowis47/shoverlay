@@ -43,9 +43,10 @@ public final class ShOverlayLayout {
 
     /** Округляет размер к ближайшему допустимому значению (50..200, шаг 25). */
     public static int snapScale(int percent) {
-        int steps = Math.round((percent - MIN_SCALE_PERCENT) / (float) SCALE_STEP);
-        int snapped = MIN_SCALE_PERCENT + steps * SCALE_STEP;
-        return Math.max(MIN_SCALE_PERCENT, Math.min(MAX_SCALE_PERCENT, snapped));
+        int clamped = Math.max(MIN_SCALE_PERCENT, Math.min(MAX_SCALE_PERCENT, percent));
+        long steps = Math.round((clamped - MIN_SCALE_PERCENT) / (double) SCALE_STEP);
+        long snapped = MIN_SCALE_PERCENT + steps * SCALE_STEP;
+        return (int) Math.max(MIN_SCALE_PERCENT, Math.min(MAX_SCALE_PERCENT, snapped));
     }
 
     /** Доступные значения размера для кнопки-переключателя. */

@@ -122,4 +122,24 @@ public enum ShOverlayGraphicsPreset {
     public int mipmapLevels() {
         return mipmapLevels;
     }
+
+    /**
+     * Проверяет совпадение всех параметров, которые ShOverlay задаёт пресету напрямую.
+     * Чистая функция без зависимостей от Minecraft, чтобы её можно было проверить тестами.
+     */
+    public boolean matchesCore(int renderDistance, int simulationDistance, boolean ambientOcclusion,
+                               boolean cloudsOff, ParticleMode particles, boolean entityShadows,
+                               int biomeBlendRadius, int mipmapLevels,
+                               boolean vsyncMatches, boolean framerateLimitMatches) {
+        return this.renderDistance == renderDistance
+                && this.simulationDistance == simulationDistance
+                && this.ambientOcclusion == ambientOcclusion
+                && cloudsOff
+                && this.particles == particles
+                && this.entityShadows == entityShadows
+                && this.biomeBlendRadius == biomeBlendRadius
+                && this.mipmapLevels == mipmapLevels
+                && vsyncMatches
+                && framerateLimitMatches;
+    }
 }

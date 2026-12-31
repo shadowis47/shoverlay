@@ -141,6 +141,17 @@ class ShOverlayLangSyncTest {
     }
 
     @Test
+    void toggleHudKeyTranslationIsPresentInBothLocales() throws IOException {
+        String ru = Files.readString(LANG_DIR.resolve("ru_ru.json"), StandardCharsets.UTF_8);
+        String en = Files.readString(LANG_DIR.resolve("en_us.json"), StandardCharsets.UTF_8);
+        String key = "key.shoverlay.toggle_hud";
+        assertTrue(ru.contains("\"" + key + "\""), "ru_ru.json is missing " + key);
+        assertTrue(en.contains("\"" + key + "\""), "en_us.json is missing " + key);
+        assertTrue(ru.contains("Скрыть или показать HUD ShOverlay"));
+        assertTrue(en.contains("Hide or show the ShOverlay HUD"));
+    }
+
+    @Test
     void okZoomerTranslationsArePresentAndNonEmptyInBothLocales() throws IOException {
         String[][] keys = {
                 {"shoverlay.option.hide_hud_on_ok_zoomer",
