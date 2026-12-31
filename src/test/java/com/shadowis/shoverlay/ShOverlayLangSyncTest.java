@@ -53,7 +53,9 @@ class ShOverlayLangSyncTest {
                 "shoverlay.option.compact_labels",
                 "shoverlay.option.compact_labels.tooltip",
                 "shoverlay.option.hide_hud_on_ok_zoomer",
-                "shoverlay.option.hide_hud_on_ok_zoomer.tooltip"
+                "shoverlay.option.hide_hud_on_ok_zoomer.tooltip",
+                "shoverlay.option.night_vision",
+                "shoverlay.option.night_vision.tooltip"
         };
         for (String key : required) {
             assertTrue(ru.contains(key), "ru_ru.json is missing " + key);
@@ -108,6 +110,26 @@ class ShOverlayLangSyncTest {
         assertTrue(enText.contains("Main menu"));
         assertTrue(ruText.contains("Ванильная панорама"));
         assertTrue(enText.contains("Vanilla panorama"));
+    }
+
+    @Test
+    void nightVisionTranslationsArePresentAndNonEmptyInBothLocales() throws IOException {
+        String[][] keys = {
+                {"shoverlay.option.night_vision",
+                        "Ночное зрение (клиентское)",
+                        "Client-side night vision"},
+                {"shoverlay.option.night_vision.tooltip",
+                        "без изменения гаммы",
+                        "without changing gamma"}
+        };
+        for (String[] entry : keys) {
+            String ru = Files.readString(LANG_DIR.resolve("ru_ru.json"), StandardCharsets.UTF_8);
+            String en = Files.readString(LANG_DIR.resolve("en_us.json"), StandardCharsets.UTF_8);
+            assertTrue(ru.contains("\"" + entry[0] + "\""), "ru_ru.json is missing " + entry[0]);
+            assertTrue(en.contains("\"" + entry[0] + "\""), "en_us.json is missing " + entry[0]);
+            assertTrue(ru.contains(entry[1]), "ru_ru.json should contain " + entry[1]);
+            assertTrue(en.contains(entry[2]), "en_us.json should contain " + entry[2]);
+        }
     }
 
     @Test

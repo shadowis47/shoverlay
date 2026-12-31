@@ -5,6 +5,26 @@
 
 ## [Unreleased]
 
+## [0.0.6] — 2026-12-31
+
+Стабильный релиз с клиентским ночным зрением (эффект Night Vision, не гамма).
+
+### Добавлено
+
+- **Клиентское ночное зрение** — опция `nightVision` (по умолчанию `false`) в разделе «Графика» экрана настроек и на странице Sodium «ShOverlay: Графика». Включает эффект ночного зрения только на клиенте без зелья, без изменения гаммы и без записи в `options.txt`: мир становится ярким в темноте и пещерах, другие игроки и сервер ничего не замечают. Переключатель «Ночное зрение (клиентское): Вкл/Выкл».
+- **Чистая логика `ShOverlayNightVision`** — `shouldOverride`, `overridesHasEffect`, `nightVisionScale` и `FULL_SCALE = 1.0F` без зависимостей от Minecraft/Fabric; покрыта JUnit 5-тестами `ShOverlayNightVisionTest`.
+- **Клиентские mixin'ы** — `LivingEntityMixin` подменяет `hasEffect(NIGHT_VISION)` только для локального игрока при включённой опции, `GameRendererMixin` возвращает полную шкалу `getNightVisionScale` (1.0) без мигания в конце эффекта; оба зарегистрированы в `shoverlay.mixins.json` (`client`).
+- **Локализации** — синхронные ключи `shoverlay.option.night_vision` и `shoverlay.option.night_vision.tooltip` в `ru_ru.json` и `en_us.json`, упоминание ночного зрения в описании мода.
+
+### Изменено
+
+- Версия мода поднята до `0.0.6`.
+- Обновлены `README.md`, `README.en.md`, `docs/CONFIGURATION.md`, `docs/FAQ.md`, `docs/DEVELOPMENT.md`, `IDEAS.md`, `forAI/RULES.md` и описание мода в `fabric.mod.json`.
+
+### Тесты
+
+- Добавлен набор `ShOverlayNightVisionTest` (3 теста) и проверка новых ключей локализации в `ShOverlayLangSyncTest`; всего 17 наборов, 101 тест.
+
 ## [0.0.5] — 2026-12-30
 
 Стабильный релиз с опциональной настройкой главного меню Minecraft (`TitleScreen`).
@@ -400,7 +420,10 @@
 ### Added
 - Визуальная оболочка ShOverlay: имя, иконка и экран-заглушка.
 
-[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.3...HEAD
+[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.6...HEAD
+[0.0.6]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.6
+[0.0.5]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.5
+[0.0.4]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.4
 [0.0.3]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.3
 [0.0.2]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.2
 [0.0.2-pre2.4]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.2-pre2.4

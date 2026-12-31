@@ -3,7 +3,7 @@
   "id": "shoverlay",
   "version": "${version}",
   "name": "ShOverlay",
-  "description": "Client-side HUD overlay with an FPS counter, CPS, coordinates and item counters, durability tooltips, HUD layout profiles, grid snapping, five graphics presets, optional main menu customization and optional optimization mod compatibility.",
+  "description": "Client-side HUD overlay with an FPS counter, CPS, coordinates and item counters, durability tooltips, HUD layout profiles, grid snapping, five graphics presets, client-side night vision, optional main menu customization and optional optimization mod compatibility.",
   "authors": [
     "shadowis47"
   ],

@@ -86,7 +86,7 @@ public class ShOverlay implements ClientModInitializer {
                 .getModContainer(MOD_ID)
                 .map(container -> container.getMetadata().getVersion().getFriendlyString())
                 .orElse("unknown");
-        LOGGER.info("ShOverlay loaded ({}): FPS, item counters, durability tooltip and graphics presets are available.", version);
+        LOGGER.info("ShOverlay loaded ({}): FPS, item counters, durability tooltip, graphics presets and client night vision are available.", version);
 
         // Опциональная совместимость: логируем версии соседних модов и готовим рефлексию ZakoOpt
         SodiumCompat.logStatus(LOGGER);

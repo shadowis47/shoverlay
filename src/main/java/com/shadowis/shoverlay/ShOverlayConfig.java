@@ -86,6 +86,12 @@ public final class ShOverlayConfig {
     /** Скрывать весь HUD ShOverlay, пока активен зум Ok Zoomer. */
     public boolean hideHudOnOkZoomer = true;
 
+    /**
+     * Клиентское ночное зрение (эффект Night Vision, не гамма): включает яркость
+     * ночного зрения только на этом клиенте без зелья и без изменения настроек игры.
+     */
+    public boolean nightVision = false;
+
     /** Цвет текста FPS. */
     public ShOverlayColor color = ShOverlayColor.WHITE;
 
@@ -779,6 +785,7 @@ public final class ShOverlayConfig {
         defaults.durabilityTooltip = true;
         defaults.autoHideFpsOnZakoOpt = true;
         defaults.hideHudOnOkZoomer = true;
+        defaults.nightVision = false;
         defaults.gridSnap = true;
         defaults.gridStep = DEFAULT_GRID_STEP;
         defaults.initDefaultProfiles();
@@ -795,6 +802,7 @@ public final class ShOverlayConfig {
         durabilityTooltip = defaults.durabilityTooltip;
         autoHideFpsOnZakoOpt = defaults.autoHideFpsOnZakoOpt;
         hideHudOnOkZoomer = defaults.hideHudOnOkZoomer;
+        nightVision = defaults.nightVision;
         color = defaults.color;
         scalePercent = defaults.scalePercent;
         itemCounters = defaults.counters().copy();

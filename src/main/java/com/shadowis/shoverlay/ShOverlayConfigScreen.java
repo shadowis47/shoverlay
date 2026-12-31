@@ -224,6 +224,8 @@ public class ShOverlayConfigScreen extends Screen {
     }
 
     private void buildGraphicsRows(List<Row> list) {
+        list.add(toggle(tr("shoverlay.option.night_vision"),
+                () -> this.config.nightVision, value -> this.config.nightVision = value));
         for (ShOverlayGraphicsPreset preset : ShOverlayGraphicsPreset.values()) {
             list.add(new Row(RowKind.CHOICE,
                     Component.translatable(preset.translationKey()),

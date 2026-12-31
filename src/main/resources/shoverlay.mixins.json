@@ -3,6 +3,8 @@
   "package": "com.shadowis.shoverlay.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "GameRendererMixin",
+    "LivingEntityMixin",
     "LogoRendererMixin",
     "MouseHandlerMixin",
     "ScreenMixin",

@@ -445,6 +445,15 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
         return builder.createOptionPage()
                 .setName(Component.translatable("shoverlay.page.graphics"))
                 .addOption(
+                        builder.createBooleanOption(optionId("night_vision"))
+                                .setName(Component.translatable("shoverlay.option.night_vision"))
+                                .setTooltip(Component.translatable("shoverlay.option.night_vision.tooltip"))
+                                .setDefaultValue(false)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().nightVision = value,
+                                        () -> ShOverlayConfig.get().nightVision)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
                         builder.createEnumOption(optionId("graphics_preset"), ShOverlayGraphicsPreset.class)
                                 .setName(Component.translatable("shoverlay.option.graphics_preset"))
                                 .setTooltip(preset -> Component.translatable("shoverlay.option.graphics_preset.tooltip")
