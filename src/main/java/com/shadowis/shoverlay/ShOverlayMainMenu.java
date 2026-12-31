@@ -94,6 +94,16 @@ public final class ShOverlayMainMenu {
         return normalized != ShOverlayMainMenuBackground.VANILLA;
     }
 
+    /** Скрывать ли логотип MINECRAFT и подзаголовок Edition при текущих настройках. */
+    public static boolean shouldHideLogo(ShOverlayConfig.MainMenu menu) {
+        return menu != null && menu.enabled && menu.hideLogo;
+    }
+
+    /** Скрывать ли жёлтый текст сплэша независимо от логотипа. */
+    public static boolean shouldHideSplash(ShOverlayConfig.MainMenu menu) {
+        return menu != null && menu.enabled && menu.hideSplash;
+    }
+
     /**
      * Левое выравнивание и вертикальное центрирование кнопок главного меню.
      * Раскладка идемпотентна: повторное применение на уже выровненных кнопках

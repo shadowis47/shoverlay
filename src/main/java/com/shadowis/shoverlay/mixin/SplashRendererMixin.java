@@ -1,6 +1,7 @@
 package com.shadowis.shoverlay.mixin;
 
 import com.shadowis.shoverlay.ShOverlayConfig;
+import com.shadowis.shoverlay.ShOverlayMainMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -12,8 +13,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Скрывает жёлтый текст сплэша на TitleScreen вместе с логотипом,
- * когда включены {@code mainMenu.enabled} и {@code mainMenu.hideLogo}.
+ * Скрывает жёлтый текст сплэша на TitleScreen, когда включены
+ * {@code mainMenu.enabled} и {@code mainMenu.hideSplash} (независимо от логотипа).
  */
 @Mixin(SplashRenderer.class)
 public abstract class SplashRendererMixin {
@@ -23,8 +24,7 @@ public abstract class SplashRendererMixin {
         if (minecraft == null || !(minecraft.screen instanceof TitleScreen)) {
             return;
         }
-        ShOverlayConfig.MainMenu menu = ShOverlayConfig.get().mainMenu();
-        if (menu.enabled && menu.hideLogo) {
+        if (ShOverlayMainMenu.shouldHideSplash(ShOverlayConfig.get().mainMenu())) {
             ci.cancel();
         }
     }

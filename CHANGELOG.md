@@ -1,9 +1,28 @@
 # История изменений
 
 Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/).
-Нумерация: пре-релизы `0.0.1-preN`, первый стабильный релиз — `0.0.1`, далее `0.0.2` / `0.0.3` / `0.0.4` / `0.0.5` / `0.0.6` / `0.0.7` / `0.1.0` / `1.0.0`.
+Нумерация: пре-релизы `0.0.1-preN`, первый стабильный релиз — `0.0.1`, далее `0.0.2` / `0.0.3` / `0.0.4` / `0.0.5` / `0.0.6` / `0.0.7` / `0.0.8` / `0.1.0` / `1.0.0`.
 
 ## [Unreleased]
+
+## [0.0.8] — 2026-12-31
+
+Стабильный релиз: отдельная опция удаления сплэш-надписи на главном меню.
+
+### Добавлено
+
+- **Отдельное скрытие сплэш-надписи** — новая опция `mainMenu.hideSplash` (по умолчанию `true`) в разделе «Экспериментальное» и на странице Sodium «ShOverlay: Экспериментальное». Позволяет убрать только жёлтый текст сплэша, оставив логотип MINECRAFT и подзаголовок Edition (`hideLogo: false`, `hideSplash: true`), или наоборот.
+- **Чистые проверки** — `ShOverlayMainMenu.shouldHideLogo(...)` и `shouldHideSplash(...)` (JUnit 5-тест на независимое скрытие логотипа и сплэша).
+
+### Изменено
+
+- `mainMenu.hideLogo` теперь отвечает только за логотип MINECRAFT и подзаголовок Edition; сплэш управляется отдельной опцией `hideSplash`. В старых конфигах без поля `hideSplash` оно получает значение по умолчанию `true`, сохраняя прежний вид.
+- Опция «Скрыть логотип и сплэш» переименована в «Скрыть логотип» (`Hide logo`), добавлена опция «Скрыть сплэш» (`Hide splash`) в `ru_ru.json` и `en_us.json`.
+- Версия мода поднята до `0.0.8`; обновлены `README.md`, `README.en.md`, `docs/CONFIGURATION.md`, `docs/FAQ.md`, `docs/DEVELOPMENT.md`, `IDEAS.md` и `forAI/RULES.md`.
+
+### Тесты
+
+- Добавлен тест независимого скрытия логотипа и сплэша; всего 17 наборов, 102 теста.
 
 ## [0.0.7] — 2026-12-31
 
@@ -437,7 +456,8 @@
 ### Added
 - Визуальная оболочка ShOverlay: имя, иконка и экран-заглушка.
 
-[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.7...HEAD
+[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.0.8...HEAD
+[0.0.8]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.8
 [0.0.7]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.7
 [0.0.6]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.6
 [0.0.5]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.5

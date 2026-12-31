@@ -72,6 +72,7 @@ class ShOverlayMainMenuTest {
         assertFalse(menu.enabled);
         assertTrue(menu.leftAlignButtons);
         assertTrue(menu.hideLogo);
+        assertTrue(menu.hideSplash);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, menu.blockBackground);
     }
 
@@ -86,6 +87,7 @@ class ShOverlayMainMenuTest {
         assertFalse(config.mainMenu().enabled);
         assertTrue(config.mainMenu().leftAlignButtons);
         assertTrue(config.mainMenu().hideLogo);
+        assertTrue(config.mainMenu().hideSplash);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, config.mainMenu().blockBackground);
     }
 
@@ -102,6 +104,7 @@ class ShOverlayMainMenuTest {
         assertFalse(config.mainMenu().enabled);
         assertTrue(config.mainMenu().leftAlignButtons);
         assertTrue(config.mainMenu().hideLogo);
+        assertTrue(config.mainMenu().hideSplash);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, config.mainMenu().blockBackground);
         assertFalse(config.enabled);
         assertEquals(0.25, config.posX, 0.0001);
@@ -128,6 +131,7 @@ class ShOverlayMainMenuTest {
         assertFalse(partial.mainMenu().enabled);
         assertTrue(partial.mainMenu().leftAlignButtons);
         assertTrue(partial.mainMenu().hideLogo);
+        assertTrue(partial.mainMenu().hideSplash);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, partial.mainMenu().blockBackground);
     }
 
@@ -137,6 +141,7 @@ class ShOverlayMainMenuTest {
         config.mainMenu().enabled = true;
         config.mainMenu().leftAlignButtons = false;
         config.mainMenu().hideLogo = false;
+        config.mainMenu().hideSplash = false;
         config.mainMenu().blockBackground = ShOverlayMainMenuBackground.END_STONE;
 
         String json = GSON.toJson(config);
@@ -149,6 +154,7 @@ class ShOverlayMainMenuTest {
         assertTrue(restored.mainMenu().enabled);
         assertFalse(restored.mainMenu().leftAlignButtons);
         assertFalse(restored.mainMenu().hideLogo);
+        assertFalse(restored.mainMenu().hideSplash);
         assertEquals(ShOverlayMainMenuBackground.END_STONE, restored.mainMenu().blockBackground);
 
         for (ShOverlayMainMenuBackground mode : ShOverlayMainMenuBackground.values()) {
@@ -166,19 +172,49 @@ class ShOverlayMainMenuTest {
         assertFalse(defaults.enabled);
         assertTrue(defaults.leftAlignButtons);
         assertTrue(defaults.hideLogo);
+        assertTrue(defaults.hideSplash);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, defaults.blockBackground);
 
         ShOverlayConfig.MainMenu custom = new ShOverlayConfig.MainMenu();
         custom.enabled = false;
         custom.leftAlignButtons = false;
         custom.hideLogo = false;
+        custom.hideSplash = false;
         custom.blockBackground = ShOverlayMainMenuBackground.NETHERRACK;
 
         ShOverlayConfig.MainMenu copy = defaults.copy().copyFrom(custom);
         assertFalse(copy.enabled);
         assertFalse(copy.leftAlignButtons);
         assertFalse(copy.hideLogo);
+        assertFalse(copy.hideSplash);
         assertEquals(ShOverlayMainMenuBackground.NETHERRACK, copy.blockBackground);
+    }
+
+    @Test
+    void splashAndLogoAreHiddenIndependently() {
+        ShOverlayConfig.MainMenu menu = new ShOverlayConfig.MainMenu();
+        assertFalse(ShOverlayMainMenu.shouldHideLogo(menu));
+        assertFalse(ShOverlayMainMenu.shouldHideSplash(menu));
+        assertFalse(ShOverlayMainMenu.shouldHideLogo(null));
+        assertFalse(ShOverlayMainMenu.shouldHideSplash(null));
+
+        menu.enabled = true;
+        assertTrue(ShOverlayMainMenu.shouldHideLogo(menu));
+        assertTrue(ShOverlayMainMenu.shouldHideSplash(menu));
+
+        menu.hideLogo = false;
+        assertFalse(ShOverlayMainMenu.shouldHideLogo(menu));
+        assertTrue(ShOverlayMainMenu.shouldHideSplash(menu));
+
+        menu.hideLogo = true;
+        menu.hideSplash = false;
+        assertTrue(ShOverlayMainMenu.shouldHideLogo(menu));
+        assertFalse(ShOverlayMainMenu.shouldHideSplash(menu));
+
+        menu.enabled = false;
+        menu.hideSplash = true;
+        assertFalse(ShOverlayMainMenu.shouldHideLogo(menu));
+        assertFalse(ShOverlayMainMenu.shouldHideSplash(menu));
     }
 
     @Test

@@ -93,6 +93,8 @@ class ShOverlayLangSyncTest {
                 "shoverlay.option.main_menu_left_align_buttons.tooltip",
                 "shoverlay.option.main_menu_hide_logo",
                 "shoverlay.option.main_menu_hide_logo.tooltip",
+                "shoverlay.option.main_menu_hide_splash",
+                "shoverlay.option.main_menu_hide_splash.tooltip",
                 "shoverlay.option.main_menu_block_background",
                 "shoverlay.option.main_menu_block_background.tooltip",
                 "shoverlay.main_menu.block.random",
@@ -114,6 +116,8 @@ class ShOverlayLangSyncTest {
         assertTrue(enText.contains("Experimental"));
         assertTrue(ruText.contains("Ванильная панорама"));
         assertTrue(enText.contains("Vanilla panorama"));
+        assertTrue(ruText.contains("Скрыть сплэш"));
+        assertTrue(enText.contains("Hide splash"));
     }
 
     @Test

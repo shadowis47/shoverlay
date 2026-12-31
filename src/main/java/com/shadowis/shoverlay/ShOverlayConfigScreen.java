@@ -217,6 +217,8 @@ public class ShOverlayConfigScreen extends Screen {
                 () -> mainMenu.leftAlignButtons, value -> mainMenu.leftAlignButtons = value));
         list.add(toggle(tr("shoverlay.option.main_menu_hide_logo"),
                 () -> mainMenu.hideLogo, value -> mainMenu.hideLogo = value));
+        list.add(toggle(tr("shoverlay.option.main_menu_hide_splash"),
+                () -> mainMenu.hideSplash, value -> mainMenu.hideSplash = value));
         list.add(choice(tr("shoverlay.option.main_menu_block_background"),
                 () -> Component.translatable((mainMenu.blockBackground == null
                         ? ShOverlayMainMenuBackground.RANDOM : mainMenu.blockBackground).translationKey()),

@@ -1,6 +1,7 @@
 package com.shadowis.shoverlay.mixin;
 
 import com.shadowis.shoverlay.ShOverlayConfig;
+import com.shadowis.shoverlay.ShOverlayMainMenu;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.LogoRenderer;
@@ -22,8 +23,7 @@ public abstract class LogoRendererMixin {
         if (minecraft == null || !(minecraft.screen instanceof TitleScreen)) {
             return;
         }
-        ShOverlayConfig.MainMenu menu = ShOverlayConfig.get().mainMenu();
-        if (menu.enabled && menu.hideLogo) {
+        if (ShOverlayMainMenu.shouldHideLogo(ShOverlayConfig.get().mainMenu())) {
             ci.cancel();
         }
     }

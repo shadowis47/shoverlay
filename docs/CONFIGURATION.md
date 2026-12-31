@@ -72,6 +72,7 @@
     "enabled": false,
     "leftAlignButtons": true,
     "hideLogo": true,
+    "hideSplash": true,
     "blockBackground": "RANDOM"
   },
   "activeProfile": "pvp",
@@ -181,7 +182,8 @@
 |------|-----|--------------|----------|
 | `enabled` | boolean | `false` | Включить оформление главного меню. По умолчанию выключено; при `false` главное меню полностью ванильное. |
 | `leftAlignButtons` | boolean | `true` | Сдвигать все основные кнопки главного меню (Singleplayer, Multiplayer, Mods, Options, Quit, язык, специальные возможности и др.) влево с отступом 28 px (в пределах 24–32 px) и центрировать блок кнопок по вертикали. |
-| `hideLogo` | boolean | `true` | Полностью скрывать логотип MINECRAFT, подзаголовок Edition и жёлтый текст сплэша. |
+| `hideLogo` | boolean | `true` | Полностью скрывать логотип MINECRAFT и подзаголовок Edition. |
+| `hideSplash` | boolean | `true` | Скрывать только жёлтый текст сплэша на главном меню; работает независимо от `hideLogo` (можно оставить логотип, но убрать сплэш). |
 | `blockBackground` | string | `"RANDOM"` | Фон главного меню: `RANDOM`, `DIRT`, `COBBLESTONE`, `END_STONE`, `NETHERRACK` или `VANILLA`. |
 
 Режимы `blockBackground`:

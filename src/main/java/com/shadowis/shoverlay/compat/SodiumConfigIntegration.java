@@ -510,6 +510,15 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                         () -> ShOverlayConfig.get().mainMenu().hideLogo)
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig))
                 .addOption(
+                        builder.createBooleanOption(optionId("main_menu_hide_splash"))
+                                .setName(Component.translatable("shoverlay.option.main_menu_hide_splash"))
+                                .setTooltip(Component.translatable("shoverlay.option.main_menu_hide_splash.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().mainMenu().hideSplash = value,
+                                        () -> ShOverlayConfig.get().mainMenu().hideSplash)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
                         builder.createEnumOption(optionId("main_menu_block_background"), ShOverlayMainMenuBackground.class)
                                 .setName(Component.translatable("shoverlay.option.main_menu_block_background"))
                                 .setTooltip(Component.translatable("shoverlay.option.main_menu_block_background.tooltip"))
