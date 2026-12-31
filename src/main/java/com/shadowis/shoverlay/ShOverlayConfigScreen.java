@@ -18,8 +18,8 @@ import java.util.function.Supplier;
 /**
  * Минималистичный двухколоночный экран настроек ShOverlay в духе Sodium и современного
  * ванильного Minecraft: тёмная полупрозрачная подложка, тонкие разделители 1 px,
- * левая панель навигации (~130 px) с разделами «Виджеты», «Внешний вид», «Графика»
- * и «О моде», справа — список строк высотой 24 px со скроллом (название слева,
+ * левая панель навигации (~140 px) с разделами «Виджеты», «Внешний вид», «Графика»,
+ * «Экспериментальное» и «О моде», справа — список строк высотой 24 px со скроллом (название слева,
  * переключатель ВКЛ/ВЫКЛ, ползунок или выбор значения справа).
  * Нижняя панель действий: «Редактировать HUD», переключатель профилей и «Готово».
  */
@@ -46,6 +46,7 @@ public class ShOverlayConfigScreen extends Screen {
         WIDGETS("shoverlay.tab.widgets"),
         APPEARANCE("shoverlay.tab.appearance"),
         GRAPHICS("shoverlay.tab.graphics"),
+        EXPERIMENTAL("shoverlay.tab.experimental"),
         ABOUT("shoverlay.tab.about");
 
         final String translationKey;
@@ -118,6 +119,7 @@ public class ShOverlayConfigScreen extends Screen {
             case WIDGETS -> buildWidgetRows(list);
             case APPEARANCE -> buildAppearanceRows(list);
             case GRAPHICS -> buildGraphicsRows(list);
+            case EXPERIMENTAL -> buildExperimentalRows(list);
             case ABOUT -> buildAboutRows(list);
         }
         this.rows = List.copyOf(list);
@@ -175,23 +177,6 @@ public class ShOverlayConfigScreen extends Screen {
     private void buildAppearanceRows(List<Row> list) {
         ShOverlayConfig.WidgetStyle style = this.config.hudStyle();
         ShOverlayConfig.ItemCounters counters = this.config.counters();
-        ShOverlayConfig.MainMenu mainMenu = this.config.mainMenu();
-
-        list.add(toggle(tr("shoverlay.option.main_menu_enabled"),
-                () -> mainMenu.enabled, value -> mainMenu.enabled = value));
-        list.add(toggle(tr("shoverlay.option.main_menu_left_align_buttons"),
-                () -> mainMenu.leftAlignButtons, value -> mainMenu.leftAlignButtons = value));
-        list.add(toggle(tr("shoverlay.option.main_menu_hide_logo"),
-                () -> mainMenu.hideLogo, value -> mainMenu.hideLogo = value));
-        list.add(choice(tr("shoverlay.option.main_menu_block_background"),
-                () -> Component.translatable((mainMenu.blockBackground == null
-                        ? ShOverlayMainMenuBackground.RANDOM : mainMenu.blockBackground).translationKey()),
-                () -> {
-                    ShOverlayMainMenuBackground[] values = ShOverlayMainMenuBackground.values();
-                    ShOverlayMainMenuBackground current = mainMenu.blockBackground;
-                    int next = (current == null ? 0 : current.ordinal() + 1) % values.length;
-                    mainMenu.blockBackground = values[next];
-                }));
 
         list.add(toggle(tr("shoverlay.option.compact_labels"),
                 () -> this.config.compactLabels, value -> this.config.compactLabels = value));
@@ -221,6 +206,26 @@ public class ShOverlayConfigScreen extends Screen {
                 () -> counters.shadow, value -> counters.shadow = value));
         list.add(toggle(tr("shoverlay.option.counter_background"),
                 () -> counters.background, value -> counters.background = value));
+    }
+
+    private void buildExperimentalRows(List<Row> list) {
+        ShOverlayConfig.MainMenu mainMenu = this.config.mainMenu();
+
+        list.add(toggle(tr("shoverlay.option.main_menu_enabled"),
+                () -> mainMenu.enabled, value -> mainMenu.enabled = value));
+        list.add(toggle(tr("shoverlay.option.main_menu_left_align_buttons"),
+                () -> mainMenu.leftAlignButtons, value -> mainMenu.leftAlignButtons = value));
+        list.add(toggle(tr("shoverlay.option.main_menu_hide_logo"),
+                () -> mainMenu.hideLogo, value -> mainMenu.hideLogo = value));
+        list.add(choice(tr("shoverlay.option.main_menu_block_background"),
+                () -> Component.translatable((mainMenu.blockBackground == null
+                        ? ShOverlayMainMenuBackground.RANDOM : mainMenu.blockBackground).translationKey()),
+                () -> {
+                    ShOverlayMainMenuBackground[] values = ShOverlayMainMenuBackground.values();
+                    ShOverlayMainMenuBackground current = mainMenu.blockBackground;
+                    int next = (current == null ? 0 : current.ordinal() + 1) % values.length;
+                    mainMenu.blockBackground = values[next];
+                }));
     }
 
     private void buildGraphicsRows(List<Row> list) {

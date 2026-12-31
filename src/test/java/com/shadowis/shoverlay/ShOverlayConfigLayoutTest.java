@@ -10,13 +10,13 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ShOverlayConfigLayoutTest {
     @Test
-    void sidebarKeepsAbout130PixelsOnNormalScreens() {
-        assertEquals(130, ShOverlayConfigLayout.sidebarWidth(480));
-        assertEquals(130, ShOverlayConfigLayout.sidebarWidth(854));
+    void sidebarKeepsAbout140PixelsOnNormalScreens() {
+        assertEquals(140, ShOverlayConfigLayout.sidebarWidth(480));
+        assertEquals(140, ShOverlayConfigLayout.sidebarWidth(854));
         ShOverlayConfigLayout.Rect sidebar = ShOverlayConfigLayout.sidebarRect(480, 270);
         assertEquals(0, sidebar.x());
         assertEquals(0, sidebar.y());
-        assertEquals(130, sidebar.width());
+        assertEquals(140, sidebar.width());
         assertEquals(270 - ShOverlayConfigLayout.BOTTOM_BAR_HEIGHT, sidebar.bottom());
     }
 
@@ -122,8 +122,9 @@ class ShOverlayConfigLayoutTest {
         assertTrue(first.x() >= sidebar.x());
         assertTrue(first.right() <= sidebar.right());
         assertEquals(24, first.height());
-        ShOverlayConfigLayout.Rect last = ShOverlayConfigLayout.navItemRect(3, 480, 270);
+        ShOverlayConfigLayout.Rect last = ShOverlayConfigLayout.navItemRect(4, 480, 270);
         assertTrue(last.bottom() <= sidebar.bottom());
+        assertEquals(24, last.height());
     }
 
     @Test

@@ -130,7 +130,7 @@ public final class ShOverlayConfig {
 
     /** Настройки оформления главного меню. */
     public static final class MainMenu {
-        public boolean enabled = true;
+        public boolean enabled = false;
         public boolean leftAlignButtons = true;
         public boolean hideLogo = true;
         public ShOverlayMainMenuBackground blockBackground = ShOverlayMainMenuBackground.RANDOM;

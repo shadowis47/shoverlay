@@ -5,12 +5,12 @@ import java.util.List;
 
 /**
  * Чистая геометрия минималистичного двухколоночного экрана настроек ShOverlay:
- * левая панель навигации (~130 px), правая область со скроллируемыми строками
+ * левая панель навигации (~140 px), правая область со скроллируемыми строками
  * высотой 24–26 px и нижняя панель действий. Не зависит от Minecraft/Fabric,
  * поэтому покрывается JUnit 5-тестами.
  */
 public final class ShOverlayConfigLayout {
-    public static final int SIDEBAR_WIDTH = 130;
+    public static final int SIDEBAR_WIDTH = 140;
     public static final int SIDEBAR_NAV_TOP = 40;
     public static final int NAV_ITEM_HEIGHT = 24;
     public static final int NAV_ITEM_GAP = 2;

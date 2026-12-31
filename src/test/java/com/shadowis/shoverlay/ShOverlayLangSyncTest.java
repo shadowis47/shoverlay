@@ -44,6 +44,7 @@ class ShOverlayLangSyncTest {
                 "shoverlay.tab.widgets",
                 "shoverlay.tab.appearance",
                 "shoverlay.tab.graphics",
+                "shoverlay.tab.experimental",
                 "shoverlay.tab.about",
                 "shoverlay.config.editHud",
                 "shoverlay.config.profileButton",
@@ -84,7 +85,8 @@ class ShOverlayLangSyncTest {
         Set<String> ru = keys("ru_ru.json");
         Set<String> en = keys("en_us.json");
         String[] required = {
-                "shoverlay.page.main_menu",
+                "shoverlay.page.experimental",
+                "shoverlay.tab.experimental",
                 "shoverlay.option.main_menu_enabled",
                 "shoverlay.option.main_menu_enabled.tooltip",
                 "shoverlay.option.main_menu_left_align_buttons",
@@ -106,8 +108,10 @@ class ShOverlayLangSyncTest {
         }
         String ruText = Files.readString(LANG_DIR.resolve("ru_ru.json"), StandardCharsets.UTF_8);
         String enText = Files.readString(LANG_DIR.resolve("en_us.json"), StandardCharsets.UTF_8);
-        assertTrue(ruText.contains("Главное меню"));
-        assertTrue(enText.contains("Main menu"));
+        assertTrue(ruText.contains("Настройка главного меню"));
+        assertTrue(enText.contains("Main menu customization"));
+        assertTrue(ruText.contains("Экспериментальное"));
+        assertTrue(enText.contains("Experimental"));
         assertTrue(ruText.contains("Ванильная панорама"));
         assertTrue(enText.contains("Vanilla panorama"));
     }

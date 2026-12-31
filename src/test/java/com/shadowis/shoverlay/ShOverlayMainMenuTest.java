@@ -69,7 +69,7 @@ class ShOverlayMainMenuTest {
     void mainMenuDefaultsMatchRequirements() {
         ShOverlayConfig.MainMenu menu = new ShOverlayConfig().mainMenu();
         assertNotNull(menu);
-        assertTrue(menu.enabled);
+        assertFalse(menu.enabled);
         assertTrue(menu.leftAlignButtons);
         assertTrue(menu.hideLogo);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, menu.blockBackground);
@@ -83,7 +83,7 @@ class ShOverlayMainMenuTest {
         assertFalse(config.enabled);
         assertEquals(0.25, config.posX, 0.0001);
         assertNotNull(config.mainMenu());
-        assertTrue(config.mainMenu().enabled);
+        assertFalse(config.mainMenu().enabled);
         assertTrue(config.mainMenu().leftAlignButtons);
         assertTrue(config.mainMenu().hideLogo);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, config.mainMenu().blockBackground);
@@ -99,7 +99,7 @@ class ShOverlayMainMenuTest {
         assertTrue(config.ensureMainMenuMigrated());
         assertFalse(config.ensureMainMenuMigrated());
         assertNotNull(config.mainMenu());
-        assertTrue(config.mainMenu().enabled);
+        assertFalse(config.mainMenu().enabled);
         assertTrue(config.mainMenu().leftAlignButtons);
         assertTrue(config.mainMenu().hideLogo);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, config.mainMenu().blockBackground);
@@ -118,7 +118,7 @@ class ShOverlayMainMenuTest {
         ShOverlayConfig nullMenu = GSON.fromJson("{\"mainMenu\":null}", ShOverlayConfig.class);
         assertNotNull(nullMenu);
         nullMenu.clamp();
-        assertTrue(nullMenu.mainMenu().enabled);
+        assertFalse(nullMenu.mainMenu().enabled);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, nullMenu.mainMenu().blockBackground);
 
         ShOverlayConfig partial = GSON.fromJson(
@@ -134,7 +134,7 @@ class ShOverlayMainMenuTest {
     @Test
     void mainMenuSerializesAndDeserializesRoundTrip() {
         ShOverlayConfig config = new ShOverlayConfig();
-        config.mainMenu().enabled = false;
+        config.mainMenu().enabled = true;
         config.mainMenu().leftAlignButtons = false;
         config.mainMenu().hideLogo = false;
         config.mainMenu().blockBackground = ShOverlayMainMenuBackground.END_STONE;
@@ -146,7 +146,7 @@ class ShOverlayMainMenuTest {
         ShOverlayConfig restored = GSON.fromJson(json, ShOverlayConfig.class);
         assertNotNull(restored);
         assertNotNull(restored.mainMenu());
-        assertFalse(restored.mainMenu().enabled);
+        assertTrue(restored.mainMenu().enabled);
         assertFalse(restored.mainMenu().leftAlignButtons);
         assertFalse(restored.mainMenu().hideLogo);
         assertEquals(ShOverlayMainMenuBackground.END_STONE, restored.mainMenu().blockBackground);
@@ -163,7 +163,7 @@ class ShOverlayMainMenuTest {
     @Test
     void mainMenuCopyRestoresDefaultsAndCopiesAllFields() {
         ShOverlayConfig.MainMenu defaults = new ShOverlayConfig.MainMenu();
-        assertTrue(defaults.enabled);
+        assertFalse(defaults.enabled);
         assertTrue(defaults.leftAlignButtons);
         assertTrue(defaults.hideLogo);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, defaults.blockBackground);

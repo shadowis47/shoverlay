@@ -59,7 +59,7 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
         OptionPageBuilder countersPage = buildCountersPage(builder);
         OptionPageBuilder tooltipsPage = buildTooltipsPage(builder);
         OptionPageBuilder graphicsPage = buildGraphicsPage(builder);
-        OptionPageBuilder mainMenuPage = buildMainMenuPage(builder);
+        OptionPageBuilder experimentalPage = buildExperimentalPage(builder);
 
         builder.registerOwnModOptions()
                 // Иконка мода лежит в assets/shoverlay/icon.png (тот же файл, что в fabric.mod.json)
@@ -69,7 +69,7 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                 .addPage(countersPage)
                 .addPage(tooltipsPage)
                 .addPage(graphicsPage)
-                .addPage(mainMenuPage);
+                .addPage(experimentalPage);
     }
 
     private static OptionPageBuilder buildFpsPage(ConfigBuilder builder) {
@@ -479,14 +479,14 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig));
     }
 
-    private static OptionPageBuilder buildMainMenuPage(ConfigBuilder builder) {
+    private static OptionPageBuilder buildExperimentalPage(ConfigBuilder builder) {
         return builder.createOptionPage()
-                .setName(Component.translatable("shoverlay.page.main_menu"))
+                .setName(Component.translatable("shoverlay.page.experimental"))
                 .addOption(
                         builder.createBooleanOption(optionId("main_menu_enabled"))
                                 .setName(Component.translatable("shoverlay.option.main_menu_enabled"))
                                 .setTooltip(Component.translatable("shoverlay.option.main_menu_enabled.tooltip"))
-                                .setDefaultValue(true)
+                                .setDefaultValue(false)
                                 .setBinding(
                                         value -> ShOverlayConfig.get().mainMenu().enabled = value,
                                         () -> ShOverlayConfig.get().mainMenu().enabled)
