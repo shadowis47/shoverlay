@@ -104,6 +104,16 @@ public final class ShOverlayMainMenu {
         return menu != null && menu.enabled && menu.hideSplash;
     }
 
+    /** Скрывать ли строку версии игры и загрузчика в левом нижнем углу. */
+    public static boolean shouldHideVersion(ShOverlayConfig.MainMenu menu) {
+        return menu != null && menu.enabled && menu.hideVersion;
+    }
+
+    /** Скрывать ли уведомление об авторских правах в правом нижнем углу. */
+    public static boolean shouldHideCopyright(ShOverlayConfig.MainMenu menu) {
+        return menu != null && menu.enabled && menu.hideCopyright;
+    }
+
     /**
      * Левое выравнивание и вертикальное центрирование кнопок главного меню.
      * Раскладка идемпотентна: повторное применение на уже выровненных кнопках

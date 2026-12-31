@@ -73,6 +73,8 @@ class ShOverlayMainMenuTest {
         assertTrue(menu.leftAlignButtons);
         assertTrue(menu.hideLogo);
         assertTrue(menu.hideSplash);
+        assertTrue(menu.hideVersion);
+        assertTrue(menu.hideCopyright);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, menu.blockBackground);
     }
 
@@ -88,6 +90,8 @@ class ShOverlayMainMenuTest {
         assertTrue(config.mainMenu().leftAlignButtons);
         assertTrue(config.mainMenu().hideLogo);
         assertTrue(config.mainMenu().hideSplash);
+        assertTrue(config.mainMenu().hideVersion);
+        assertTrue(config.mainMenu().hideCopyright);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, config.mainMenu().blockBackground);
     }
 
@@ -105,6 +109,8 @@ class ShOverlayMainMenuTest {
         assertTrue(config.mainMenu().leftAlignButtons);
         assertTrue(config.mainMenu().hideLogo);
         assertTrue(config.mainMenu().hideSplash);
+        assertTrue(config.mainMenu().hideVersion);
+        assertTrue(config.mainMenu().hideCopyright);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, config.mainMenu().blockBackground);
         assertFalse(config.enabled);
         assertEquals(0.25, config.posX, 0.0001);
@@ -132,7 +138,26 @@ class ShOverlayMainMenuTest {
         assertTrue(partial.mainMenu().leftAlignButtons);
         assertTrue(partial.mainMenu().hideLogo);
         assertTrue(partial.mainMenu().hideSplash);
+        assertTrue(partial.mainMenu().hideVersion);
+        assertTrue(partial.mainMenu().hideCopyright);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, partial.mainMenu().blockBackground);
+    }
+
+    @Test
+    void configsFromBeforeHideVersionAndCopyrightDefaultToTrue() {
+        ShOverlayConfig old = GSON.fromJson(
+                "{\"mainMenu\":{\"enabled\":true,\"leftAlignButtons\":false,\"hideLogo\":false,"
+                        + "\"hideSplash\":false,\"blockBackground\":\"DIRT\"}}",
+                ShOverlayConfig.class);
+        assertNotNull(old);
+        old.clamp();
+        assertTrue(old.mainMenu().enabled);
+        assertFalse(old.mainMenu().hideLogo);
+        assertFalse(old.mainMenu().hideSplash);
+        assertTrue(old.mainMenu().hideVersion);
+        assertTrue(old.mainMenu().hideCopyright);
+        assertTrue(ShOverlayMainMenu.shouldHideVersion(old.mainMenu()));
+        assertTrue(ShOverlayMainMenu.shouldHideCopyright(old.mainMenu()));
     }
 
     @Test
@@ -142,6 +167,8 @@ class ShOverlayMainMenuTest {
         config.mainMenu().leftAlignButtons = false;
         config.mainMenu().hideLogo = false;
         config.mainMenu().hideSplash = false;
+        config.mainMenu().hideVersion = false;
+        config.mainMenu().hideCopyright = false;
         config.mainMenu().blockBackground = ShOverlayMainMenuBackground.END_STONE;
 
         String json = GSON.toJson(config);
@@ -155,6 +182,8 @@ class ShOverlayMainMenuTest {
         assertFalse(restored.mainMenu().leftAlignButtons);
         assertFalse(restored.mainMenu().hideLogo);
         assertFalse(restored.mainMenu().hideSplash);
+        assertFalse(restored.mainMenu().hideVersion);
+        assertFalse(restored.mainMenu().hideCopyright);
         assertEquals(ShOverlayMainMenuBackground.END_STONE, restored.mainMenu().blockBackground);
 
         for (ShOverlayMainMenuBackground mode : ShOverlayMainMenuBackground.values()) {
@@ -173,6 +202,8 @@ class ShOverlayMainMenuTest {
         assertTrue(defaults.leftAlignButtons);
         assertTrue(defaults.hideLogo);
         assertTrue(defaults.hideSplash);
+        assertTrue(defaults.hideVersion);
+        assertTrue(defaults.hideCopyright);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, defaults.blockBackground);
 
         ShOverlayConfig.MainMenu custom = new ShOverlayConfig.MainMenu();
@@ -180,6 +211,8 @@ class ShOverlayMainMenuTest {
         custom.leftAlignButtons = false;
         custom.hideLogo = false;
         custom.hideSplash = false;
+        custom.hideVersion = false;
+        custom.hideCopyright = false;
         custom.blockBackground = ShOverlayMainMenuBackground.NETHERRACK;
 
         ShOverlayConfig.MainMenu copy = defaults.copy().copyFrom(custom);
@@ -187,6 +220,8 @@ class ShOverlayMainMenuTest {
         assertFalse(copy.leftAlignButtons);
         assertFalse(copy.hideLogo);
         assertFalse(copy.hideSplash);
+        assertFalse(copy.hideVersion);
+        assertFalse(copy.hideCopyright);
         assertEquals(ShOverlayMainMenuBackground.NETHERRACK, copy.blockBackground);
     }
 
@@ -215,6 +250,33 @@ class ShOverlayMainMenuTest {
         menu.hideSplash = true;
         assertFalse(ShOverlayMainMenu.shouldHideLogo(menu));
         assertFalse(ShOverlayMainMenu.shouldHideSplash(menu));
+    }
+
+    @Test
+    void versionAndCopyrightAreHiddenIndependentlyOnlyWhenEnabled() {
+        ShOverlayConfig.MainMenu menu = new ShOverlayConfig.MainMenu();
+        assertFalse(ShOverlayMainMenu.shouldHideVersion(menu));
+        assertFalse(ShOverlayMainMenu.shouldHideCopyright(menu));
+        assertFalse(ShOverlayMainMenu.shouldHideVersion(null));
+        assertFalse(ShOverlayMainMenu.shouldHideCopyright(null));
+
+        menu.enabled = true;
+        assertTrue(ShOverlayMainMenu.shouldHideVersion(menu));
+        assertTrue(ShOverlayMainMenu.shouldHideCopyright(menu));
+
+        menu.hideVersion = false;
+        assertFalse(ShOverlayMainMenu.shouldHideVersion(menu));
+        assertTrue(ShOverlayMainMenu.shouldHideCopyright(menu));
+
+        menu.hideVersion = true;
+        menu.hideCopyright = false;
+        assertTrue(ShOverlayMainMenu.shouldHideVersion(menu));
+        assertFalse(ShOverlayMainMenu.shouldHideCopyright(menu));
+
+        menu.enabled = false;
+        menu.hideCopyright = true;
+        assertFalse(ShOverlayMainMenu.shouldHideVersion(menu));
+        assertFalse(ShOverlayMainMenu.shouldHideCopyright(menu));
     }
 
     @Test

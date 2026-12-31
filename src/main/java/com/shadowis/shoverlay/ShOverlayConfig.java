@@ -137,6 +137,8 @@ public final class ShOverlayConfig {
         public boolean leftAlignButtons = true;
         public boolean hideLogo = true;
         public boolean hideSplash = true;
+        public boolean hideVersion = true;
+        public boolean hideCopyright = true;
         public ShOverlayMainMenuBackground blockBackground = ShOverlayMainMenuBackground.RANDOM;
 
         public MainMenu copy() {
@@ -153,6 +155,8 @@ public final class ShOverlayConfig {
             leftAlignButtons = other.leftAlignButtons;
             hideLogo = other.hideLogo;
             hideSplash = other.hideSplash;
+            hideVersion = other.hideVersion;
+            hideCopyright = other.hideCopyright;
             blockBackground = other.blockBackground;
             return this;
         }

@@ -3,6 +3,7 @@ package com.shadowis.shoverlay.mixin;
 import com.shadowis.shoverlay.ShOverlayConfig;
 import com.shadowis.shoverlay.ShOverlayMainMenu;
 import com.shadowis.shoverlay.ShOverlayMainMenuBackground;
+import com.shadowis.shoverlay.ShOverlayScreenAccess;
 import com.shadowis.shoverlay.ShOverlayTitleScreenAccess;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -11,10 +12,13 @@ import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -40,6 +44,45 @@ public abstract class TitleScreenMixin implements ShOverlayTitleScreenAccess {
             int index = ThreadLocalRandom.current().nextInt(ShOverlayMainMenu.randomBlockCount());
             this.shoverlay$randomBackground = ShOverlayMainMenu.randomBlock(index);
         }
+    }
+
+    @Inject(method = "init", at = @At("RETURN"))
+    private void shoverlay$hideCopyright(CallbackInfo ci) {
+        if (!ShOverlayMainMenu.shouldHideCopyright(ShOverlayConfig.get().mainMenu())) {
+            return;
+        }
+        Screen screen = (Screen) (Object) this;
+        List<GuiEventListener> copyrightButtons = new ArrayList<>();
+        for (GuiEventListener child : screen.children()) {
+            if (shoverlay$isCopyrightButton(child)) {
+                copyrightButtons.add(child);
+            }
+        }
+        if (!copyrightButtons.isEmpty()) {
+            ShOverlayScreenAccess access = (ShOverlayScreenAccess) (Object) this;
+            for (GuiEventListener button : copyrightButtons) {
+                access.shoverlay$removeWidget(button);
+            }
+        }
+    }
+
+    @Unique
+    private static boolean shoverlay$isCopyrightButton(GuiEventListener child) {
+        if (!(child instanceof PlainTextButton button)) {
+            return false;
+        }
+        Component message = button.getMessage();
+        return message != null
+                && message.getContents() instanceof TranslatableContents contents
+                && "title.credits".equals(contents.getKey());
+    }
+
+    @ModifyArg(method = "render",
+            at = @At(value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/GuiGraphics;drawString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V"),
+            index = 1)
+    private String shoverlay$hideVersionLine(String versionLine) {
+        return ShOverlayMainMenu.shouldHideVersion(ShOverlayConfig.get().mainMenu()) ? "" : versionLine;
     }
 
     @Inject(method = "render", at = @At("HEAD"))

@@ -1,6 +1,5 @@
 package com.shadowis.shoverlay;
 
-import com.shadowis.shoverlay.compat.OptimizationStackCompat;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -221,6 +220,10 @@ public class ShOverlayConfigScreen extends Screen {
                 () -> mainMenu.hideLogo, value -> mainMenu.hideLogo = value));
         list.add(toggle(tr("shoverlay.option.main_menu_hide_splash"),
                 () -> mainMenu.hideSplash, value -> mainMenu.hideSplash = value));
+        list.add(toggle(tr("shoverlay.option.main_menu_hide_version"),
+                () -> mainMenu.hideVersion, value -> mainMenu.hideVersion = value));
+        list.add(toggle(tr("shoverlay.option.main_menu_hide_copyright"),
+                () -> mainMenu.hideCopyright, value -> mainMenu.hideCopyright = value));
         list.add(choice(tr("shoverlay.option.main_menu_block_background"),
                 () -> Component.translatable((mainMenu.blockBackground == null
                         ? ShOverlayMainMenuBackground.RANDOM : mainMenu.blockBackground).translationKey()),
@@ -265,13 +268,6 @@ public class ShOverlayConfigScreen extends Screen {
     private void buildAboutRows(List<Row> list) {
         list.add(staticRow(tr("shoverlay.about.versionLabel"), () -> Component.literal(modVersion())));
         list.add(staticRow(tr("shoverlay.about.authorLabel"), () -> Component.literal("shadowis47")));
-        for (OptimizationStackCompat.Integration integration : OptimizationStackCompat.INTEGRATIONS) {
-            list.add(staticRow(Component.literal(integration.displayName()),
-                    () -> OptimizationStackCompat.version(integration.modId())
-                            .<Component>map(version -> Component.translatable("shoverlay.about.status.installed")
-                                    .append(Component.literal(" (" + version + ")")))
-                            .orElseGet(() -> tr("shoverlay.about.status.missing"))));
-        }
         list.add(choice(tr("shoverlay.config.resetAll"),
                 () -> tr("shoverlay.config.apply"),
                 () -> this.config.resetToDefaults()));

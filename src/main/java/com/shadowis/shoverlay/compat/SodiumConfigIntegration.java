@@ -558,6 +558,24 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                         () -> ShOverlayConfig.get().mainMenu().hideSplash)
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig))
                 .addOption(
+                        builder.createBooleanOption(optionId("main_menu_hide_version"))
+                                .setName(Component.translatable("shoverlay.option.main_menu_hide_version"))
+                                .setTooltip(Component.translatable("shoverlay.option.main_menu_hide_version.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().mainMenu().hideVersion = value,
+                                        () -> ShOverlayConfig.get().mainMenu().hideVersion)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("main_menu_hide_copyright"))
+                                .setName(Component.translatable("shoverlay.option.main_menu_hide_copyright"))
+                                .setTooltip(Component.translatable("shoverlay.option.main_menu_hide_copyright.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().mainMenu().hideCopyright = value,
+                                        () -> ShOverlayConfig.get().mainMenu().hideCopyright)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
                         builder.createEnumOption(optionId("main_menu_block_background"), ShOverlayMainMenuBackground.class)
                                 .setName(Component.translatable("shoverlay.option.main_menu_block_background"))
                                 .setTooltip(Component.translatable("shoverlay.option.main_menu_block_background.tooltip"))

@@ -12,6 +12,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ShOverlayLangSyncTest {
@@ -49,8 +50,7 @@ class ShOverlayLangSyncTest {
                 "shoverlay.config.editHud",
                 "shoverlay.config.profileButton",
                 "shoverlay.about.versionLabel",
-                "shoverlay.about.status.installed",
-                "shoverlay.about.status.missing",
+                "shoverlay.about.authorLabel",
                 "shoverlay.option.compact_labels",
                 "shoverlay.option.compact_labels.tooltip",
                 "shoverlay.option.hide_hud_on_ok_zoomer",
@@ -95,6 +95,10 @@ class ShOverlayLangSyncTest {
                 "shoverlay.option.main_menu_hide_logo.tooltip",
                 "shoverlay.option.main_menu_hide_splash",
                 "shoverlay.option.main_menu_hide_splash.tooltip",
+                "shoverlay.option.main_menu_hide_version",
+                "shoverlay.option.main_menu_hide_version.tooltip",
+                "shoverlay.option.main_menu_hide_copyright",
+                "shoverlay.option.main_menu_hide_copyright.tooltip",
                 "shoverlay.option.main_menu_block_background",
                 "shoverlay.option.main_menu_block_background.tooltip",
                 "shoverlay.main_menu.block.random",
@@ -118,6 +122,40 @@ class ShOverlayLangSyncTest {
         assertTrue(enText.contains("Vanilla panorama"));
         assertTrue(ruText.contains("Скрыть сплэш"));
         assertTrue(enText.contains("Hide splash"));
+        assertTrue(ruText.contains("Скрыть версию и загрузчик"));
+        assertTrue(enText.contains("Hide version and loader"));
+        assertTrue(ruText.contains("Скрыть уведомление об авторских правах"));
+        assertTrue(enText.contains("Hide copyright notice"));
+    }
+
+    @Test
+    void aboutTabNoLongerHasIntegrationListAndReadmeKeepsIt() throws IOException {
+        Set<String> ru = keys("ru_ru.json");
+        Set<String> en = keys("en_us.json");
+        String[] removed = {
+                "shoverlay.about.description",
+                "shoverlay.about.integrations",
+                "shoverlay.about.status.installed",
+                "shoverlay.about.status.missing",
+                "shoverlay.about.integration.installed",
+                "shoverlay.about.integration.missing"
+        };
+        for (String key : removed) {
+            assertFalse(ru.contains(key), "ru_ru.json should not contain " + key);
+            assertFalse(en.contains(key), "en_us.json should not contain " + key);
+        }
+
+        String[] mods = {
+                "Sodium", "Lithium", "FerriteCore", "EntityCulling", "ZakoOpt",
+                "ImmediatelyFast", "Mod Menu", "Placeholder API", "Ok Zoomer",
+                "Resourcify", "Just Enough Items", "MezzConfig", "Fabric Language Kotlin"
+        };
+        String ruReadme = Files.readString(Path.of("README.md"), StandardCharsets.UTF_8);
+        String enReadme = Files.readString(Path.of("README.en.md"), StandardCharsets.UTF_8);
+        for (String mod : mods) {
+            assertTrue(ruReadme.contains(mod), "README.md should list " + mod);
+            assertTrue(enReadme.contains(mod), "README.en.md should list " + mod);
+        }
     }
 
     @Test

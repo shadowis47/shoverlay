@@ -5,6 +5,27 @@
 
 ## [Unreleased]
 
+## [0.1.0-pre2] — 2026-12-31
+
+Пре-релиз ветки `0.1.0`: опциональное скрытие индикатора версии/загрузчика и уведомления об авторских правах в главном меню и очистка вкладки «О моде».
+
+### Добавлено
+
+- **Скрытие индикатора версии и загрузчика** — опция `mainMenu.hideVersion` (по умолчанию `true`): при включённом главном меню строка `Minecraft 1.21.11 / Fabric (N модов)` не рисуется; переключатель «Скрыть версию и загрузчик» в разделе «Экспериментальное» и на странице Sodium «ShOverlay: Экспериментальное».
+- **Скрытие уведомления об авторских правах** — опция `mainMenu.hideCopyright` (по умолчанию `true`): кнопка `PlainTextButton` с ключом `title.credits` удаляется из `TitleScreen` после `init()`; переключатель «Скрыть уведомление об авторских правах» там же.
+- **Чистые проверки** — `ShOverlayMainMenu.shouldHideVersion(...)` и `shouldHideCopyright(...)` с JUnit 5-тестами; `ShOverlayScreenAccess` и `ScreenMixin` дают безопасное удаление виджета через `Screen.removeWidget`.
+
+### Изменено
+
+- **Вкладка «О моде»** — убраны строки статуса интеграций; остались версия, автор и кнопка сброса всех настроек. Полный перечень поддерживаемых модов с минимальными версиями сохранён в `README.md` / `README.en.md` (раздел «Совместимость и интеграции»), а статус интеграций по-прежнему пишется в лог при запуске.
+- **Локализации** — добавлены синхронные ключи RU/EN для новых опций, удалены неиспользуемые ключи `shoverlay.about.*` со списком интеграций.
+- **Совместимость** — скрытие версии реализовано через `@ModifyArg` аргумента `GuiGraphics.drawString(...)` и не конфликтует с `@ModifyArg` Mod Menu; при `mainMenu.enabled: false` ни один mixin не вмешивается в главное меню.
+- Версия мода поднята до `0.1.0-pre2`; обновлены `README.md`, `README.en.md`, `CHANGELOG.md`, `docs/CONFIGURATION.md`, `docs/FAQ.md`, `docs/DEVELOPMENT.md`, `IDEAS.md` и `forAI/RULES.md`.
+
+### Тесты
+
+- Добавлены тесты значений по умолчанию и миграции `hideVersion`/`hideCopyright`, независимого скрытия версии и копирайта, отсутствия ключей списка интеграций в локализациях и сохранения перечня модов в `README.md` / `README.en.md`; всего 19 наборов, 116 тестов.
+
 ## [0.1.0-pre1] — 2026-12-31
 
 Пре-релиз ветки `0.1.0`: исправления по аудиту `0.0.8` и клавиша быстрого скрытия/показа HUD.
@@ -483,7 +504,8 @@
 ### Added
 - Визуальная оболочка ShOverlay: имя, иконка и экран-заглушка.
 
-[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.1.0-pre1...HEAD
+[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.1.0-pre2...HEAD
+[0.1.0-pre2]: https://github.com/shadowis47/shoverlay/releases/tag/v0.1.0-pre2
 [0.1.0-pre1]: https://github.com/shadowis47/shoverlay/releases/tag/v0.1.0-pre1
 [0.0.8]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.8
 [0.0.7]: https://github.com/shadowis47/shoverlay/releases/tag/v0.0.7
