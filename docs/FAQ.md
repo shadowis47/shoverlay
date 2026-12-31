@@ -4,7 +4,7 @@
 Нет, ShOverlay — клиентский мод. Он работает на любом сервере и не влияет на других игроков.
 
 **Где скачать и как установить?**
-Последний jar — в разделе [Releases](https://github.com/shadowis47/shoverlay/releases/latest). Положите `shoverlay-<версия>+1.21.11-fabric.jar` (для 0.0.8 — `shoverlay-0.0.8+1.21.11-fabric.jar`) в папку `mods` вместе с Fabric API для Minecraft 1.21.11.
+Последний jar — в разделе [Releases](https://github.com/shadowis47/shoverlay/releases/latest). Положите `shoverlay-<версия>+1.21.11-fabric.jar` (для 0.1.0-pre1 — `shoverlay-0.1.0-pre1+1.21.11-fabric.jar`) в папку `mods` вместе с Fabric API для Minecraft 1.21.11.
 
 **Что за файл `-sources.jar`?**
 Это исходники для разработчиков и IDE (`shoverlay-<версия>+1.21.11-fabric-sources.jar`). В папку `mods` его класть не нужно.

@@ -10,7 +10,7 @@
 | Mod ID | `shoverlay` |
 | Java-пакет | `com.shadowis.shoverlay` |
 | Группа Maven | `com.shadowis` |
-| Имя jar | `shoverlay-<mod_version>+1.21.11-fabric.jar` + `shoverlay-<mod_version>+1.21.11-fabric-sources.jar` (стандарт Modrinth; например, для 0.0.8 — `shoverlay-0.0.8+1.21.11-fabric.jar`) |
+| Имя jar | `shoverlay-<mod_version>+1.21.11-fabric.jar` + `shoverlay-<mod_version>+1.21.11-fabric-sources.jar` (стандарт Modrinth; например, для 0.1.0-pre1 — `shoverlay-0.1.0-pre1+1.21.11-fabric.jar`) |
 | Minecraft | 1.21.11 |
 | Fabric Loader | минимум `0.17.3+` (`fabric.mod.json`), версия сборки `0.20.1` (`gradle.properties`) |
 | Fabric API | минимум `0.135.1+1.21.11` (`fabric.mod.json`), версия сборки `0.141.7+1.21.11` (`gradle.properties`) |
@@ -126,13 +126,13 @@ gradlew.bat test
 1. Поднять `mod_version` в `gradle.properties`.
 2. Дополнить `CHANGELOG.md` разделом новой версии.
 3. Собрать и проверить jar локально (см. выше).
-4. Закоммитить изменения и поставить аннотированный тег (здесь `<версия>` — значение `mod_version`, для 0.0.8 это `0.0.8`):
+4. Закоммитить изменения и поставить аннотированный тег (здесь `<версия>` — значение `mod_version`, для 0.1.0-pre1 это `0.1.0-pre1`):
    ```bat
    git tag -a v<версия> -m "ShOverlay <версия>"
    git push origin master
    git push origin v<версия>
    ```
-5. GitHub Actions `release.yml` сам соберёт проект, проверит совпадение версии с тегом и создаст Release с `shoverlay-<версия>+1.21.11-fabric.jar` и `shoverlay-<версия>+1.21.11-fabric-sources.jar`. Теги с `-pre` помечаются как pre-release; стабильный тег (например, `v0.0.8`) публикуется как обычный релиз. Для стабильного релиза закрепите его как Latest:
+5. GitHub Actions `release.yml` сам соберёт проект, проверит совпадение версии с тегом и создаст Release с `shoverlay-<версия>+1.21.11-fabric.jar` и `shoverlay-<версия>+1.21.11-fabric-sources.jar`. Теги с `-pre` помечаются как pre-release; стабильный тег (например, `v0.0.8`) публикуется как обычный релиз; текущий пре-релиз — `v0.1.0-pre1`. Для стабильного релиза закрепите его как Latest:
    ```bat
    gh release edit v<версия> --prerelease=false --latest --title "ShOverlay <версия>"
    ```
