@@ -5,6 +5,21 @@
 
 ## [Unreleased]
 
+## [0.1.0-pre8] — 2027-01-01
+
+Пре-релиз ветки `0.1.0`: скрытие Xaero's Minimap при зуме Ok Zoomer и Zoomify.
+
+### Добавлено
+
+- **Скрытие Xaero's Minimap при зуме** — при включённых опциях `hideHudOnOkZoomer` / `hideHudOnZoomify` (по умолчанию `true`) HUD Xaero's Minimap скрывается на время зума Ok Zoomer или Zoomify вместе с HUD ShOverlay. Реализовано опционально через официальный Fabric API `HudElementRegistry.replaceElement` для элемента `xaerohud:hud`: оригинал не вызывается, пока активен зум и включён соответствующий переключатель; классы Xaero's Minimap не используются, без мода интеграция ничего не делает. Если Xaero регистрирует элемент позже ShOverlay, установка повторяется на клиентских тиках (до 100 попыток) с записью предупреждения в лог при неудаче.
+- **Чистая логика и тесты** — `ShOverlayXaeroZoom.shouldHideMinimap(...)` и JUnit 5-тест `ShOverlayXaeroZoomTest`; всего 25 наборов, 149 тестов.
+
+### Изменено
+
+- **Локализации** — синхронно обновлены подсказки `shoverlay.option.hide_hud_on_ok_zoomer.tooltip` и `shoverlay.option.hide_hud_on_zoomify.tooltip` в `ru_ru.json` и `en_us.json`: теперь упоминается скрытие Xaero's Minimap.
+- **Документация** — обновлены `README.md`, `README.en.md`, `CHANGELOG.md`, `docs/CONFIGURATION.md`, `docs/DEVELOPMENT.md`, `docs/FAQ.md`, `IDEAS.md` и `forAI/RULES.md`.
+- Версия мода поднята до `0.1.0-pre8`; архив `versions/0.1.0-pre7/` и релиз `v0.1.0-pre7` сохранены без изменений.
+
 ## [0.1.0-pre7] — 2027-01-01
 
 Пре-релиз ветки `0.1.0`: исправление краша `0.1.0-pre6` при запуске игры.

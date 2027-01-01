@@ -306,5 +306,10 @@ class ShOverlayLangSyncTest {
             assertTrue(ru.contains(entry[1]), "ru_ru.json should contain " + entry[1]);
             assertTrue(en.contains(entry[2]), "en_us.json should contain " + entry[2]);
         }
+
+        String ru = Files.readString(LANG_DIR.resolve("ru_ru.json"), StandardCharsets.UTF_8);
+        String en = Files.readString(LANG_DIR.resolve("en_us.json"), StandardCharsets.UTF_8);
+        assertTrue(ru.contains("Xaero's Minimap"), "ru_ru.json zoom tooltips should mention Xaero's Minimap");
+        assertTrue(en.contains("Xaero's Minimap"), "en_us.json zoom tooltips should mention Xaero's Minimap");
     }
 }

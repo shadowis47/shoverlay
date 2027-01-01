@@ -5,6 +5,8 @@ import com.shadowis.shoverlay.compat.IrisShadersCompat;
 import com.shadowis.shoverlay.compat.OkZoomerCompat;
 import com.shadowis.shoverlay.compat.OptimizationStackCompat;
 import com.shadowis.shoverlay.compat.SodiumCompat;
+import com.shadowis.shoverlay.compat.XaeroMinimapCompat;
+import com.shadowis.shoverlay.compat.XaeroMinimapZoomCompat;
 import com.shadowis.shoverlay.compat.ZakoOptCompat;
 import com.shadowis.shoverlay.compat.ZoomifyCompat;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -37,7 +39,7 @@ import java.util.List;
  * в «Управлении») открывает экран настроек, совместимость с Sodium
  * (опционально, настройки также на экране Sodium 0.8.12+), ZakoOpt 2.1.12+
  * (кэширование HUD и авто-скрытие FPS при оверлее F6), ImmediatelyFast,
- * Ok Zoomer 16.0.0+ и Zoomify 2.15.2+ (скрытие HUD при зуме), AppleSkin
+ * Ok Zoomer 16.0.0+ и Zoomify 2.15.2+ (скрытие HUD ShOverlay и Xaero's Minimap при зуме), AppleSkin
  * (строка прочности перед FoodOverlay), Iris Shaders, Xaero's Minimap, JEI,
  * MezzConfig и Fabric Language Kotlin.
  */
@@ -130,6 +132,10 @@ public class ShOverlay implements ClientModInitializer {
         ZakoOptCompat.logStatus(LOGGER);
         OkZoomerCompat.logStatus(LOGGER);
         ZoomifyCompat.logStatus(LOGGER);
+        if (XaeroMinimapCompat.isInstalled()) {
+            XaeroMinimapZoomCompat.install();
+            ClientTickEvents.END_CLIENT_TICK.register(client -> XaeroMinimapZoomCompat.onClientTick());
+        }
         AppleSkinCompat.logStatus(LOGGER);
         OptimizationStackCompat.logStatus(LOGGER);
     }
