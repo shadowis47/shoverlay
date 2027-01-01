@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+## [0.1.0-pre7] — 2027-01-01
+
+Пре-релиз ветки `0.1.0`: исправление краша `0.1.0-pre6` при запуске игры.
+
+### Исправлено
+
+- **Краш при применении `AccessibilityOptionsScreenMixin`** — mixin использовал `@Shadow` для полей `options` и `list`, унаследованных от `OptionsSubScreen`, но Mixin не находит унаследованные поля в целевом классе `AccessibilityOptionsScreen` (`@Shadow field field_21336 was not located in the target class`), из-за чего игра падала на этапе инициализации. Доступ к полям вынесен в интерфейсный `@Accessor`-mixin `OptionsSubScreenMixin` и `ShOverlayOptionsSubScreenAccess`; поведение опции `removeNarrator` не изменилось.
+- Версия мода поднята до `0.1.0-pre7`; архив `versions/0.1.0-pre6/` и релиз `v0.1.0-pre6` сохранены без изменений.
+
 ## [0.1.0-pre6] — 2027-01-01
 
 Пре-релиз ветки `0.1.0`: доработка скрытия предупреждений несовместимых ресурспаков и полное отключение диктора.

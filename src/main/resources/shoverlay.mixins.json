@@ -12,6 +12,7 @@
     "LogoRendererMixin",
     "MouseHandlerMixin",
     "OptionsScreenMixin",
+    "OptionsSubScreenMixin",
     "PackSelectionModelMixin",
     "ScreenMixin",
     "SplashRendererMixin",

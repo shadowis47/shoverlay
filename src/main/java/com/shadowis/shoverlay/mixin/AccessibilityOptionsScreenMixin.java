@@ -1,6 +1,7 @@
 package com.shadowis.shoverlay.mixin;
 
 import com.shadowis.shoverlay.ShOverlayConfig;
+import com.shadowis.shoverlay.ShOverlayOptionsSubScreenAccess;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
@@ -26,12 +27,6 @@ import java.util.Arrays;
 @Mixin(AccessibilityOptionsScreen.class)
 public abstract class AccessibilityOptionsScreenMixin {
     @Shadow
-    protected Options options;
-
-    @Shadow
-    protected OptionsList list;
-
-    @Shadow
     private static OptionInstance<?>[] options(Options options) {
         throw new AssertionError();
     }
@@ -41,18 +36,24 @@ public abstract class AccessibilityOptionsScreenMixin {
         if (!ShOverlayConfig.get().interfaceTweaks().removeNarrator) {
             return;
         }
-        OptionInstance<?>[] filtered = Arrays.stream(options(this.options))
-                .filter(option -> option != this.options.narrator() && option != this.options.narratorHotkey())
+        Options currentOptions = ((ShOverlayOptionsSubScreenAccess) (Object) this).shoverlay$getOptions();
+        OptionsList currentList = ((ShOverlayOptionsSubScreenAccess) (Object) this).shoverlay$getOptionsList();
+        if (currentOptions == null || currentList == null) {
+            ci.cancel();
+            return;
+        }
+        OptionInstance<?>[] filtered = Arrays.stream(options(currentOptions))
+                .filter(option -> option != currentOptions.narrator() && option != currentOptions.narratorHotkey())
                 .toArray(OptionInstance[]::new);
         Screen screen = (Screen) (Object) this;
         Button controls = Button.builder(OptionsScreen.CONTROLS,
-                button -> Minecraft.getInstance().setScreen(new ControlsScreen(screen, this.options))).build();
+                button -> Minecraft.getInstance().setScreen(new ControlsScreen(screen, currentOptions))).build();
         if (filtered.length == 0) {
-            this.list.addSmall(controls, (AbstractWidget) null);
+            currentList.addSmall(controls, (AbstractWidget) null);
         } else {
-            this.list.addSmall(filtered[0].createButton(this.options), filtered[0], controls);
+            currentList.addSmall(filtered[0].createButton(currentOptions), filtered[0], controls);
             if (filtered.length > 1) {
-                this.list.addSmall(Arrays.copyOfRange(filtered, 1, filtered.length));
+                currentList.addSmall(Arrays.copyOfRange(filtered, 1, filtered.length));
             }
         }
         ci.cancel();

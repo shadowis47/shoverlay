@@ -12,7 +12,7 @@
 **ShOverlay** — лёгкий клиентский HUD-мод для **Minecraft 1.21.11** на **Fabric**.
 Показывает FPS, CPS, координаты, счётчики полезных предметов и прочность предмета в его описании, поддерживает клиентское ночное зрение, профили HUD и настраивается прямо в игре.
 
-> Текущая версия: **0.1.0-pre6** (пре-релиз). Скачать и посмотреть историю сборок — в [Releases](https://github.com/shadowis47/shoverlay/releases).
+> Текущая версия: **0.1.0-pre7** (пре-релиз). Скачать и посмотреть историю сборок — в [Releases](https://github.com/shadowis47/shoverlay/releases).
 
 ## Возможности
 
@@ -100,7 +100,7 @@
 
 ## Установка
 
-1. Скачайте последний `shoverlay-<версия>+1.21.11-fabric.jar` (например, `shoverlay-0.1.0-pre6+1.21.11-fabric.jar`) со страницы [Releases](https://github.com/shadowis47/shoverlay/releases/latest).
+1. Скачайте последний `shoverlay-<версия>+1.21.11-fabric.jar` (например, `shoverlay-0.1.0-pre7+1.21.11-fabric.jar`) со страницы [Releases](https://github.com/shadowis47/shoverlay/releases/latest).
    Файлы `shoverlay-<версия>+1.21.11-fabric-sources.jar` — исходники для разработчиков, в `mods` их класть не нужно.
 2. Установите [Fabric Loader](https://fabricmc.net/use/installer/) и [Fabric API](https://modrinth.com/mod/fabric-api) для Minecraft 1.21.11.
 3. Положите jar мода в папку `mods` вашего инстанса.
