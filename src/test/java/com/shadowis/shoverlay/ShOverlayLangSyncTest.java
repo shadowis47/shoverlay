@@ -45,7 +45,9 @@ class ShOverlayLangSyncTest {
                 "shoverlay.tab.widgets",
                 "shoverlay.tab.appearance",
                 "shoverlay.tab.graphics",
+                "shoverlay.tab.main_menu",
                 "shoverlay.tab.experimental",
+                "shoverlay.tab.integrations",
                 "shoverlay.tab.about",
                 "shoverlay.config.editHud",
                 "shoverlay.config.profileButton",
@@ -213,6 +215,44 @@ class ShOverlayLangSyncTest {
             assertTrue(en.contains("\"" + entry[0] + "\""), "en_us.json is missing " + entry[0]);
             assertTrue(ru.contains(entry[1]), "ru_ru.json should contain " + entry[1]);
             assertTrue(en.contains(entry[2]), "en_us.json should contain " + entry[2]);
+        }
+    }
+
+    @Test
+    void integrationTranslationsArePresentInBothLocales() throws IOException {
+        Set<String> ru = keys("ru_ru.json");
+        Set<String> en = keys("en_us.json");
+        String[] required = {
+                "shoverlay.page.main_menu",
+                "shoverlay.page.integrations",
+                "shoverlay.integration.xaero",
+                "shoverlay.integration.iris",
+                "shoverlay.integration.not_installed",
+                "shoverlay.integration.xaero_applied",
+                "shoverlay.integration.xaero_failed",
+                "shoverlay.integration.xaero_not_installed",
+                "shoverlay.integration.iris_applied",
+                "shoverlay.integration.iris_applied_restart",
+                "shoverlay.integration.iris_failed",
+                "shoverlay.integration.iris_not_installed",
+                "shoverlay.option.xaero_apply_preset",
+                "shoverlay.option.xaero_apply_preset.tooltip",
+                "shoverlay.option.iris_auto_apply",
+                "shoverlay.option.iris_auto_apply.tooltip",
+                "shoverlay.option.iris_shaders_enabled",
+                "shoverlay.option.iris_shaders_enabled.tooltip",
+                "shoverlay.option.iris_shader_pack",
+                "shoverlay.option.iris_shader_pack.tooltip",
+                "shoverlay.option.iris_apply",
+                "shoverlay.option.iris_apply.tooltip",
+                "shoverlay.option.integrations_open_settings",
+                "shoverlay.option.integrations_open_settings.tooltip",
+                "shoverlay.option.shader_pack_unchanged",
+                "shoverlay.config.result"
+        };
+        for (String key : required) {
+            assertTrue(ru.contains(key), "ru_ru.json is missing " + key);
+            assertTrue(en.contains(key), "en_us.json is missing " + key);
         }
     }
 

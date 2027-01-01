@@ -1,6 +1,7 @@
 package com.shadowis.shoverlay;
 
 import com.shadowis.shoverlay.compat.AppleSkinCompat;
+import com.shadowis.shoverlay.compat.IrisShadersCompat;
 import com.shadowis.shoverlay.compat.OkZoomerCompat;
 import com.shadowis.shoverlay.compat.OptimizationStackCompat;
 import com.shadowis.shoverlay.compat.SodiumCompat;
@@ -59,7 +60,25 @@ public class ShOverlay implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         // Загружаем конфиг при старте (создаёт config/shoverlay.json при первом запуске)
-        ShOverlayConfig.get();
+        ShOverlayConfig startupConfig = ShOverlayConfig.get();
+
+        // Авто-применение настроек Iris Shaders: пишем iris.properties при старте и один раз
+        // применяем в уже загруженный Iris, когда появился первый экран (титульный).
+        if (startupConfig.irisShaders().autoApply && IrisShadersCompat.isInstalled()) {
+            IrisShadersCompat.writeConfig(startupConfig.irisShaders().shadersEnabled,
+                    startupConfig.irisShaders().shaderPack);
+            boolean[] runtimeApplied = {false};
+            ClientTickEvents.END_CLIENT_TICK.register(client -> {
+                if (runtimeApplied[0] || client.screen == null) {
+                    return;
+                }
+                runtimeApplied[0] = true;
+                ShOverlayConfig.IrisShaders iris = ShOverlayConfig.get().irisShaders();
+                if (iris.autoApply) {
+                    IrisShadersCompat.applyRuntime(iris.shadersEnabled, iris.shaderPack);
+                }
+            });
+        }
 
         // Регистрируем элемент HUD, который рисуется поверх остального интерфейса
         HudElementRegistry.addLast(FPS_HUD_ID, (guiGraphics, deltaTracker) -> renderHud(guiGraphics));

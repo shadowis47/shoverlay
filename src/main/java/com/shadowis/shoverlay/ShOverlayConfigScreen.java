@@ -1,5 +1,7 @@
 package com.shadowis.shoverlay;
 
+import com.shadowis.shoverlay.compat.IrisShadersCompat;
+import com.shadowis.shoverlay.compat.XaeroMinimapCompat;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -18,7 +20,8 @@ import java.util.function.Supplier;
  * Минималистичный двухколоночный экран настроек ShOverlay в духе Sodium и современного
  * ванильного Minecraft: тёмная полупрозрачная подложка, тонкие разделители 1 px,
  * левая панель навигации (~140 px) с разделами «Виджеты», «Внешний вид», «Графика»,
- * «Экспериментальное» и «О моде», справа — список строк высотой 24 px со скроллом (название слева,
+ * «Главное меню», «Экспериментальное», «Интеграции» и «О моде», справа — список строк
+ * высотой 24 px со скроллом (название слева,
  * переключатель ВКЛ/ВЫКЛ, ползунок или выбор значения справа).
  * Нижняя панель действий: «Редактировать HUD», переключатель профилей и «Готово».
  */
@@ -45,7 +48,9 @@ public class ShOverlayConfigScreen extends Screen {
         WIDGETS("shoverlay.tab.widgets"),
         APPEARANCE("shoverlay.tab.appearance"),
         GRAPHICS("shoverlay.tab.graphics"),
+        MAIN_MENU("shoverlay.tab.main_menu"),
         EXPERIMENTAL("shoverlay.tab.experimental"),
+        INTEGRATIONS("shoverlay.tab.integrations"),
         ABOUT("shoverlay.tab.about");
 
         final String translationKey;
@@ -87,6 +92,7 @@ public class ShOverlayConfigScreen extends Screen {
     private List<Row> rows = List.of();
     private int scroll;
     private int draggingSliderIndex = -1;
+    private Component notice;
 
     public ShOverlayConfigScreen(Screen parent) {
         super(Component.translatable("shoverlay.config.title"));
@@ -120,7 +126,9 @@ public class ShOverlayConfigScreen extends Screen {
             case WIDGETS -> buildWidgetRows(list);
             case APPEARANCE -> buildAppearanceRows(list);
             case GRAPHICS -> buildGraphicsRows(list);
+            case MAIN_MENU -> buildMainMenuRows(list);
             case EXPERIMENTAL -> buildExperimentalRows(list);
+            case INTEGRATIONS -> buildIntegrationRows(list);
             case ABOUT -> buildAboutRows(list);
         }
         this.rows = List.copyOf(list);
@@ -212,6 +220,10 @@ public class ShOverlayConfigScreen extends Screen {
     }
 
     private void buildExperimentalRows(List<Row> list) {
+        // Раздел оставлен для будущих экспериментальных опций.
+    }
+
+    private void buildMainMenuRows(List<Row> list) {
         ShOverlayConfig.MainMenu mainMenu = this.config.mainMenu();
 
         list.add(toggle(tr("shoverlay.option.main_menu_enabled"),
@@ -237,6 +249,71 @@ public class ShOverlayConfigScreen extends Screen {
                     int next = (current == null ? 0 : current.ordinal() + 1) % values.length;
                     mainMenu.blockBackground = values[next];
                 }));
+    }
+
+    private void buildIntegrationRows(List<Row> list) {
+        list.add(staticRow(tr("shoverlay.integration.xaero"),
+                () -> XaeroMinimapCompat.version()
+                        .<Component>map(Component::literal)
+                        .orElseGet(() -> tr("shoverlay.integration.not_installed"))));
+        list.add(choice(tr("shoverlay.option.xaero_apply_preset"),
+                () -> tr("shoverlay.config.apply"),
+                () -> {
+                    if (!XaeroMinimapCompat.isInstalled()) {
+                        this.notice = tr("shoverlay.integration.xaero_not_installed");
+                    } else if (XaeroMinimapCompat.applyPreset()) {
+                        this.notice = tr("shoverlay.integration.xaero_applied");
+                    } else {
+                        this.notice = tr("shoverlay.integration.xaero_failed");
+                    }
+                }));
+
+        ShOverlayConfig.IrisShaders iris = this.config.irisShaders();
+        list.add(staticRow(tr("shoverlay.integration.iris"),
+                () -> IrisShadersCompat.version()
+                        .<Component>map(Component::literal)
+                        .orElseGet(() -> tr("shoverlay.integration.not_installed"))));
+        list.add(toggle(tr("shoverlay.option.iris_auto_apply"),
+                () -> iris.autoApply, value -> iris.autoApply = value));
+        list.add(toggle(tr("shoverlay.option.iris_shaders_enabled"),
+                () -> iris.shadersEnabled, value -> iris.shadersEnabled = value));
+        list.add(choice(tr("shoverlay.option.iris_shader_pack"),
+                () -> iris.shaderPack == null || iris.shaderPack.isBlank()
+                        ? tr("shoverlay.option.shader_pack_unchanged")
+                        : Component.literal(iris.shaderPack),
+                () -> cycleShaderPack(iris)));
+        list.add(choice(tr("shoverlay.option.iris_apply"),
+                () -> tr("shoverlay.config.apply"),
+                () -> applyIrisSettings(iris)));
+        if (this.notice != null) {
+            Component result = this.notice;
+            list.add(staticRow(tr("shoverlay.config.result"), () -> result));
+        }
+    }
+
+    private static void cycleShaderPack(ShOverlayConfig.IrisShaders iris) {
+        List<String> options = new ArrayList<>();
+        options.add("");
+        options.addAll(IrisShadersCompat.shaderPacks());
+        String current = iris.shaderPack == null ? "" : iris.shaderPack;
+        int index = options.indexOf(current);
+        iris.shaderPack = options.get((index + 1) % options.size());
+    }
+
+    private void applyIrisSettings(ShOverlayConfig.IrisShaders iris) {
+        if (!IrisShadersCompat.isInstalled()) {
+            this.notice = tr("shoverlay.integration.iris_not_installed");
+            return;
+        }
+        IrisShadersCompat.ApplyResult result =
+                IrisShadersCompat.applyNow(iris.shadersEnabled, iris.shaderPack);
+        if (!result.written()) {
+            this.notice = tr("shoverlay.integration.iris_failed");
+        } else if (result.live()) {
+            this.notice = tr("shoverlay.integration.iris_applied");
+        } else {
+            this.notice = tr("shoverlay.integration.iris_applied_restart");
+        }
     }
 
     private void buildGraphicsRows(List<Row> list) {
@@ -569,6 +646,7 @@ public class ShOverlayConfigScreen extends Screen {
                     this.activeSection = section;
                     this.scroll = 0;
                     this.draggingSliderIndex = -1;
+                    this.notice = null;
                     rebuildRows();
                 }
                 return true;

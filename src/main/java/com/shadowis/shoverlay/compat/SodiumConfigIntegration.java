@@ -92,7 +92,8 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
         OptionPageBuilder countersPage = buildCountersPage(builder);
         OptionPageBuilder tooltipsPage = buildTooltipsPage(builder);
         OptionPageBuilder graphicsPage = buildGraphicsPage(builder);
-        OptionPageBuilder experimentalPage = buildExperimentalPage(builder);
+        OptionPageBuilder mainMenuPage = buildMainMenuPage(builder);
+        OptionPageBuilder integrationsPage = buildIntegrationsPage(builder);
 
         builder.registerOwnModOptions()
                 // Иконка мода лежит в assets/shoverlay/icon.png (тот же файл, что в fabric.mod.json)
@@ -102,7 +103,8 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                 .addPage(countersPage)
                 .addPage(tooltipsPage)
                 .addPage(graphicsPage)
-                .addPage(experimentalPage);
+                .addPage(mainMenuPage)
+                .addPage(integrationsPage);
     }
 
     private static OptionPageBuilder buildFpsPage(ConfigBuilder builder) {
@@ -527,9 +529,9 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig));
     }
 
-    private static OptionPageBuilder buildExperimentalPage(ConfigBuilder builder) {
+    private static OptionPageBuilder buildMainMenuPage(ConfigBuilder builder) {
         return builder.createOptionPage()
-                .setName(Component.translatable("shoverlay.page.experimental"))
+                .setName(Component.translatable("shoverlay.page.main_menu"))
                 .addOption(
                         builder.createBooleanOption(optionId("main_menu_enabled"))
                                 .setName(Component.translatable("shoverlay.option.main_menu_enabled"))
@@ -603,6 +605,34 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                         value -> ShOverlayConfig.get().mainMenu().blockBackground = value,
                                         () -> ShOverlayConfig.get().mainMenu().blockBackground)
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig));
+    }
+
+    private static OptionPageBuilder buildIntegrationsPage(ConfigBuilder builder) {
+        return builder.createOptionPage()
+                .setName(Component.translatable("shoverlay.page.integrations"))
+                .addOption(
+                        builder.createBooleanOption(optionId("iris_auto_apply"))
+                                .setName(Component.translatable("shoverlay.option.iris_auto_apply"))
+                                .setTooltip(Component.translatable("shoverlay.option.iris_auto_apply.tooltip"))
+                                .setDefaultValue(false)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().irisShaders().autoApply = value,
+                                        () -> ShOverlayConfig.get().irisShaders().autoApply)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("iris_shaders_enabled"))
+                                .setName(Component.translatable("shoverlay.option.iris_shaders_enabled"))
+                                .setTooltip(Component.translatable("shoverlay.option.iris_shaders_enabled.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().irisShaders().shadersEnabled = value,
+                                        () -> ShOverlayConfig.get().irisShaders().shadersEnabled)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createExternalButtonOption(optionId("open_settings_integrations"))
+                                .setName(Component.translatable("shoverlay.option.integrations_open_settings"))
+                                .setTooltip(Component.translatable("shoverlay.option.integrations_open_settings.tooltip"))
+                                .setScreenConsumer(SodiumConfigIntegration::openConfigScreen));
     }
 
     private static Identifier optionId(String path) {

@@ -5,6 +5,24 @@
 
 ## [Unreleased]
 
+## [0.1.0-pre4] — 2027-01-01
+
+Пре-релиз ветки `0.1.0`: отдельная вкладка «Главное меню» и рабочие интеграции с Xaero's Minimap и Iris Shaders.
+
+### Добавлено
+
+- **Вкладка «Главное меню»** — опции `mainMenu` перенесены из раздела «Экспериментальное» в новый раздел «Главное меню» экрана настроек ShOverlay и на страницу Sodium «ShOverlay: Главное меню»; раздел «Экспериментальное» и страница Sodium «ShOverlay: Экспериментальное» заменена страницей «ShOverlay: Главное меню» и оставлена пустой для будущих опций. Подсказка «Настройка главного меню» больше не называет функцию экспериментальной.
+- **Xaero's Minimap** — раздел «Интеграции» и страница Sodium «ShOverlay: Интеграции»: кнопка «Применить пресет Xaero» по явному нажатию копирует встроенный пресет `shadowis` (`shadowis.cfg`, `entity_radar_categories/shadowis.cfg.json`, `info_display_config/shadowis.cfg.txt`) в `config/xaero/minimap/profiles/`, сохраняет существующие файлы как `*.shoverlay-backup-<время>` и выставляет `current_profile = shadowis` в `config/xaero/minimap/client.cfg` (остальные строки, комментарии и CRLF/LF сохраняются, запись атомарная). Автоматически при запуске пресет не применяется; без Xaero кнопка сообщает, что мод не установлен.
+- **Iris Shaders** — блок конфига `irisShaders` (`autoApply: false`, `shadersEnabled: true`, `shaderPack: ""`): переключатели «Iris: включить шейдеры» и «Iris: авто-применение при запуске», выбор шейдерпака из папки `shaderpacks` (zip-архивы и папки, кроме `*.disabled`; «Не менять» оставляет текущее значение) и кнопка «Применить настройки Iris». `config/iris.properties` обновляется чистой логикой `ShOverlayIrisProperties` (ключи `enableShaders` и `shaderPack`, комментарии/строки/CRLF сохраняются, атомарная запись); живое применение — через безопасную кэшированную рефлексию `IrisShadersCompat` (`Iris.getIrisConfig()`, `IrisConfig.setShadersEnabled`, `setShaderPackName`, `save`, `Iris.reload()`) в полной обёртке `try-catch`. При `autoApply` настройки пишутся при старте и один раз применяются в Iris на первом экране; без Iris опции ничего не делают.
+- **Sodium** — кнопка «Открыть настройки ShOverlay» и тумблеры Iris на странице «ShOverlay: Интеграции»; всего семь страниц настроек.
+
+### Изменено
+
+- **Чистая логика и тесты** — добавлены `ShOverlayXaeroProfile` (замена `current_profile` в `client.cfg`), `ShOverlayIrisProperties` (правка `iris.properties`), JUnit 5-тесты `ShOverlayXaeroProfileTest` и `ShOverlayIrisPropertiesTest`; обновлены `ShOverlayConfigMigrationTest` (сброс настроек с `irisShaders`) и `ShOverlayLangSyncTest` (новые ключи локализаций и вкладок); всего 23 набора, 139 тестов.
+- **Локализации** — синхронно добавлены ключи RU/EN для вкладок «Главное меню» и «Интеграции», страниц Sodium, опций и статусов Xaero/Iris и строки результата.
+- **Документация** — обновлены `README.md`, `README.en.md`, `CHANGELOG.md`, `docs/CONFIGURATION.md`, `docs/DEVELOPMENT.md`, `docs/FAQ.md`, `IDEAS.md` и `forAI/RULES.md`.
+- Версия мода поднята до `0.1.0-pre4`.
+
 ## [0.1.0-pre3] — 2026-12-31
 
 Пре-релиз ветки `0.1.0`: скрытие кнопки Realms в главном меню с перестройкой сетки и опциональные интеграции с Zoomify, AppleSkin, Iris Shaders и Xaero's Minimap.

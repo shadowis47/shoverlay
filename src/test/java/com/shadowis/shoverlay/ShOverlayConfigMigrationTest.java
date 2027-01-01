@@ -118,6 +118,9 @@ class ShOverlayConfigMigrationTest {
         config.mainMenu().enabled = true;
         config.mainMenu().hideRealms = false;
         config.mainMenu().blockBackground = ShOverlayMainMenuBackground.DIRT;
+        config.irisShaders().autoApply = true;
+        config.irisShaders().shadersEnabled = false;
+        config.irisShaders().shaderPack = "photon_v1.4.zip";
         config.profiles.pvp.scalePercent = 50;
 
         config.resetToDefaults();

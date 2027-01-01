@@ -126,6 +126,9 @@ public final class ShOverlayConfig {
     /** Настройки главного меню (TitleScreen). */
     public MainMenu mainMenu = new MainMenu();
 
+    /** Настройки интеграции с Iris Shaders (config/iris.properties). */
+    public IrisShaders irisShaders = new IrisShaders();
+
     /** Служебный флаг миграции: в старом shoverlay.json не было блока mainMenu. */
     private transient boolean mainMenuMissingInFile;
 
@@ -161,6 +164,29 @@ public final class ShOverlayConfig {
             hideCopyright = other.hideCopyright;
             hideRealms = other.hideRealms;
             blockBackground = other.blockBackground;
+            return this;
+        }
+    }
+
+    /** Настройки интеграции с Iris Shaders. */
+    public static final class IrisShaders {
+        public boolean autoApply = false;
+        public boolean shadersEnabled = true;
+        public String shaderPack = "";
+
+        public IrisShaders copy() {
+            IrisShaders copy = new IrisShaders();
+            copy.copyFrom(this);
+            return copy;
+        }
+
+        public IrisShaders copyFrom(IrisShaders other) {
+            if (other == null) {
+                return this;
+            }
+            autoApply = other.autoApply;
+            shadersEnabled = other.shadersEnabled;
+            shaderPack = other.shaderPack == null ? "" : other.shaderPack;
             return this;
         }
     }
@@ -408,6 +434,14 @@ public final class ShOverlayConfig {
             mainMenu = new MainMenu();
         }
         return mainMenu;
+    }
+
+    /** Настройки интеграции с Iris Shaders (всегда не null). */
+    public IrisShaders irisShaders() {
+        if (irisShaders == null) {
+            irisShaders = new IrisShaders();
+        }
+        return irisShaders;
     }
 
     /** Настройки счётчиков предметов (всегда не null). */
@@ -745,6 +779,10 @@ public final class ShOverlayConfig {
             mainMenu.blockBackground = ShOverlayMainMenuBackground.RANDOM;
             changed = true;
         }
+        if (irisShaders == null) {
+            irisShaders = new IrisShaders();
+            changed = true;
+        }
         return changed;
     }
 
@@ -848,6 +886,7 @@ public final class ShOverlayConfig {
         activeProfile = other.activeProfile;
         profiles = other.profiles;
         mainMenu = other.mainMenu().copy();
+        irisShaders = other.irisShaders().copy();
     }
 
     public void clamp() {
@@ -871,6 +910,11 @@ public final class ShOverlayConfig {
         MainMenu menu = mainMenu();
         if (menu.blockBackground == null) {
             menu.blockBackground = ShOverlayMainMenuBackground.RANDOM;
+        }
+
+        IrisShaders iris = irisShaders();
+        if (iris.shaderPack == null) {
+            iris.shaderPack = "";
         }
 
         if (profiles != null) {
