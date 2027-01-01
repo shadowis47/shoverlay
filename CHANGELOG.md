@@ -5,6 +5,26 @@
 
 ## [Unreleased]
 
+## [0.1.0-pre5] — 2027-01-01
+
+Пре-релиз ветки `0.1.0`: опциональное скрытие лишних элементов ванильного интерфейса.
+
+### Добавлено
+
+- **Настройки интерфейса (`interfaceTweaks`)** — новый блок `config/shoverlay.json` с четырьмя переключателями по умолчанию `false` в разделе «Экспериментальное» экрана настроек и на странице Sodium «ShOverlay: Экспериментальное»:
+  - «Скрыть „Собираемые данные...“ и „Титры и атрибуции...“» (`hideOptionsExtraButtons`) — `OptionsScreenMixin` удаляет кнопки `options.telemetry` и `options.credits_and_attribution` после `init()` через `ShOverlayScreenAccess`; остальные восемь кнопок занимают ровно четыре ряда.
+  - «Пропускать меню бэкапа при входе в мир» (`skipWorldBackupPrompt`) — `WorldOpenFlowsMixin` пропускает `BackupConfirmScreen` в `openWorldCheckVersionCompatibility` (при совместимом мире) и `askForBackup`, сразу загружая мир без создания резервной копии; несовместимый мир по-прежнему показывает `AlertScreen`, а `EditWorldScreen` (Optimize World) не затрагивается.
+  - «Скрыть встроенные ресурспаки» (`hideBuiltInResourcePacks`) — `PackSelectionModelMixin` фильтрует `high_contrast` и `programmer_art` только в `getUnselected()` («Доступные»); уже выбранные паки остаются в «Выбранных».
+  - «Убрать красную подсветку несовместимых паков» (`hideIncompatiblePackHighlight`) — `TransferableSelectionListPackEntryMixin` через `@ModifyConstant` отключает только заливку `-8978432` в `PackEntry.renderContent`; предупреждение «Несовместимо» и `ConfirmScreen` сохраняются.
+- **Чистая логика и тесты** — `ShOverlayInterfaceTweaks` (`shouldHideOptionsButton`, `isHiddenBuiltInPack`, `isIncompatiblePackHighlight`) и `ShOverlayInterfaceTweaksTest`; обновлены `ShOverlayConfigMigrationTest` (блок `interfaceTweaks` в старых конфигах) и `ShOverlayLangSyncTest`; всего 24 набора, 144 теста.
+
+### Изменено
+
+- **Sodium** — добавлена восьмая страница «ShOverlay: Экспериментальное» с четырьмя переключателями `interfaceTweaks`; раздел «Экспериментальное» экрана ShOverlay больше не пуст.
+- **Локализации** — синхронно добавлены ключи RU/EN `shoverlay.option.{hide_options_extra_buttons,skip_world_backup_prompt,hide_builtin_resource_packs,hide_incompatible_pack_highlight}` и их `.tooltip`.
+- **Документация** — обновлены `README.md`, `README.en.md`, `CHANGELOG.md`, `docs/CONFIGURATION.md`, `docs/DEVELOPMENT.md`, `docs/FAQ.md`, `IDEAS.md` и `forAI/RULES.md`.
+- Версия мода поднята до `0.1.0-pre5`.
+
 ## [0.1.0-pre4] — 2027-01-01
 
 Пре-релиз ветки `0.1.0`: отдельная вкладка «Главное меню» и рабочие интеграции с Xaero's Minimap и Iris Shaders.

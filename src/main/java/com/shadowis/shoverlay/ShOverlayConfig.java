@@ -129,6 +129,9 @@ public final class ShOverlayConfig {
     /** Настройки интеграции с Iris Shaders (config/iris.properties). */
     public IrisShaders irisShaders = new IrisShaders();
 
+    /** Настройки скрытия элементов ванильного интерфейса. */
+    public InterfaceTweaks interfaceTweaks = new InterfaceTweaks();
+
     /** Служебный флаг миграции: в старом shoverlay.json не было блока mainMenu. */
     private transient boolean mainMenuMissingInFile;
 
@@ -187,6 +190,35 @@ public final class ShOverlayConfig {
             autoApply = other.autoApply;
             shadersEnabled = other.shadersEnabled;
             shaderPack = other.shaderPack == null ? "" : other.shaderPack;
+            return this;
+        }
+    }
+
+    /** Настройки скрытия элементов ванильного интерфейса (по умолчанию выключены). */
+    public static final class InterfaceTweaks {
+        /** Скрывать кнопки «Собираемые данные...» и «Титры и атрибуции...» в настройках. */
+        public boolean hideOptionsExtraButtons = false;
+        /** Пропускать меню бэкапа при входе в мир (версия/экспериментальные настройки). */
+        public boolean skipWorldBackupPrompt = false;
+        /** Скрывать встроенные ресурспаки High Contrast и Programmer Art из «Доступных». */
+        public boolean hideBuiltInResourcePacks = false;
+        /** Убирать красную подсветку несовместимых ресурспаков в списке выбора. */
+        public boolean hideIncompatiblePackHighlight = false;
+
+        public InterfaceTweaks copy() {
+            InterfaceTweaks copy = new InterfaceTweaks();
+            copy.copyFrom(this);
+            return copy;
+        }
+
+        public InterfaceTweaks copyFrom(InterfaceTweaks other) {
+            if (other == null) {
+                return this;
+            }
+            hideOptionsExtraButtons = other.hideOptionsExtraButtons;
+            skipWorldBackupPrompt = other.skipWorldBackupPrompt;
+            hideBuiltInResourcePacks = other.hideBuiltInResourcePacks;
+            hideIncompatiblePackHighlight = other.hideIncompatiblePackHighlight;
             return this;
         }
     }
@@ -442,6 +474,14 @@ public final class ShOverlayConfig {
             irisShaders = new IrisShaders();
         }
         return irisShaders;
+    }
+
+    /** Настройки скрытия элементов ванильного интерфейса (всегда не null). */
+    public InterfaceTweaks interfaceTweaks() {
+        if (interfaceTweaks == null) {
+            interfaceTweaks = new InterfaceTweaks();
+        }
+        return interfaceTweaks;
     }
 
     /** Настройки счётчиков предметов (всегда не null). */
@@ -783,6 +823,10 @@ public final class ShOverlayConfig {
             irisShaders = new IrisShaders();
             changed = true;
         }
+        if (interfaceTweaks == null) {
+            interfaceTweaks = new InterfaceTweaks();
+            changed = true;
+        }
         return changed;
     }
 
@@ -887,6 +931,7 @@ public final class ShOverlayConfig {
         profiles = other.profiles;
         mainMenu = other.mainMenu().copy();
         irisShaders = other.irisShaders().copy();
+        interfaceTweaks = other.interfaceTweaks().copy();
     }
 
     public void clamp() {
@@ -916,6 +961,8 @@ public final class ShOverlayConfig {
         if (iris.shaderPack == null) {
             iris.shaderPack = "";
         }
+
+        interfaceTweaks();
 
         if (profiles != null) {
             if (profiles.pvp == null) {

@@ -7,9 +7,13 @@
     "LivingEntityMixin",
     "LogoRendererMixin",
     "MouseHandlerMixin",
+    "OptionsScreenMixin",
+    "PackSelectionModelMixin",
     "ScreenMixin",
     "SplashRendererMixin",
-    "TitleScreenMixin"
+    "TitleScreenMixin",
+    "TransferableSelectionListPackEntryMixin",
+    "WorldOpenFlowsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -220,7 +220,15 @@ public class ShOverlayConfigScreen extends Screen {
     }
 
     private void buildExperimentalRows(List<Row> list) {
-        // Раздел оставлен для будущих экспериментальных опций.
+        ShOverlayConfig.InterfaceTweaks tweaks = this.config.interfaceTweaks();
+        list.add(toggle(tr("shoverlay.option.hide_options_extra_buttons"),
+                () -> tweaks.hideOptionsExtraButtons, value -> tweaks.hideOptionsExtraButtons = value));
+        list.add(toggle(tr("shoverlay.option.skip_world_backup_prompt"),
+                () -> tweaks.skipWorldBackupPrompt, value -> tweaks.skipWorldBackupPrompt = value));
+        list.add(toggle(tr("shoverlay.option.hide_builtin_resource_packs"),
+                () -> tweaks.hideBuiltInResourcePacks, value -> tweaks.hideBuiltInResourcePacks = value));
+        list.add(toggle(tr("shoverlay.option.hide_incompatible_pack_highlight"),
+                () -> tweaks.hideIncompatiblePackHighlight, value -> tweaks.hideIncompatiblePackHighlight = value));
     }
 
     private void buildMainMenuRows(List<Row> list) {

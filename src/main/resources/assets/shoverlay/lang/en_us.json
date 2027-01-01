@@ -226,5 +226,13 @@
   "shoverlay.option.integrations_open_settings": "Open ShOverlay settings",
   "shoverlay.option.integrations_open_settings.tooltip": "Choose a shader pack and apply Iris settings and the Xaero's Minimap preset in the ShOverlay screen (Integrations tab).",
   "shoverlay.option.shader_pack_unchanged": "Keep current",
-  "shoverlay.config.result": "Result"
+  "shoverlay.config.result": "Result",
+  "shoverlay.option.hide_options_extra_buttons": "Hide \"Telemetry...\" and \"Credits & Attribution...\"",
+  "shoverlay.option.hide_options_extra_buttons.tooltip": "Removes the two extra buttons at the bottom of the Minecraft options screen. The remaining buttons keep their positions.",
+  "shoverlay.option.skip_world_backup_prompt": "Skip backup prompt when joining a world",
+  "shoverlay.option.skip_world_backup_prompt.tooltip": "Do not show the backup warning when the world version differs or when experimental/customized world generation settings are used (data packs, mods). The world loads immediately without creating a backup.",
+  "shoverlay.option.hide_builtin_resource_packs": "Hide built-in resource packs",
+  "shoverlay.option.hide_builtin_resource_packs.tooltip": "Hides High Contrast and Programmer Art from the available resource packs list. An already selected pack stays visible so it can be disabled.",
+  "shoverlay.option.hide_incompatible_pack_highlight": "Remove red highlight for incompatible packs",
+  "shoverlay.option.hide_incompatible_pack_highlight.tooltip": "Do not paint incompatible resource packs red in the selection list. The hover warning and selection confirmation remain."
 }

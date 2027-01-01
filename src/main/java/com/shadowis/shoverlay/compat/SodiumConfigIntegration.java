@@ -93,6 +93,7 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
         OptionPageBuilder tooltipsPage = buildTooltipsPage(builder);
         OptionPageBuilder graphicsPage = buildGraphicsPage(builder);
         OptionPageBuilder mainMenuPage = buildMainMenuPage(builder);
+        OptionPageBuilder experimentalPage = buildExperimentalPage(builder);
         OptionPageBuilder integrationsPage = buildIntegrationsPage(builder);
 
         builder.registerOwnModOptions()
@@ -104,6 +105,7 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                 .addPage(tooltipsPage)
                 .addPage(graphicsPage)
                 .addPage(mainMenuPage)
+                .addPage(experimentalPage)
                 .addPage(integrationsPage);
     }
 
@@ -604,6 +606,47 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                 .setBinding(
                                         value -> ShOverlayConfig.get().mainMenu().blockBackground = value,
                                         () -> ShOverlayConfig.get().mainMenu().blockBackground)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig));
+    }
+
+    private static OptionPageBuilder buildExperimentalPage(ConfigBuilder builder) {
+        return builder.createOptionPage()
+                .setName(Component.translatable("shoverlay.page.experimental"))
+                .addOption(
+                        builder.createBooleanOption(optionId("hide_options_extra_buttons"))
+                                .setName(Component.translatable("shoverlay.option.hide_options_extra_buttons"))
+                                .setTooltip(Component.translatable("shoverlay.option.hide_options_extra_buttons.tooltip"))
+                                .setDefaultValue(false)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().interfaceTweaks().hideOptionsExtraButtons = value,
+                                        () -> ShOverlayConfig.get().interfaceTweaks().hideOptionsExtraButtons)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("skip_world_backup_prompt"))
+                                .setName(Component.translatable("shoverlay.option.skip_world_backup_prompt"))
+                                .setTooltip(Component.translatable("shoverlay.option.skip_world_backup_prompt.tooltip"))
+                                .setDefaultValue(false)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().interfaceTweaks().skipWorldBackupPrompt = value,
+                                        () -> ShOverlayConfig.get().interfaceTweaks().skipWorldBackupPrompt)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("hide_builtin_resource_packs"))
+                                .setName(Component.translatable("shoverlay.option.hide_builtin_resource_packs"))
+                                .setTooltip(Component.translatable("shoverlay.option.hide_builtin_resource_packs.tooltip"))
+                                .setDefaultValue(false)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().interfaceTweaks().hideBuiltInResourcePacks = value,
+                                        () -> ShOverlayConfig.get().interfaceTweaks().hideBuiltInResourcePacks)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("hide_incompatible_pack_highlight"))
+                                .setName(Component.translatable("shoverlay.option.hide_incompatible_pack_highlight"))
+                                .setTooltip(Component.translatable("shoverlay.option.hide_incompatible_pack_highlight.tooltip"))
+                                .setDefaultValue(false)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().interfaceTweaks().hideIncompatiblePackHighlight = value,
+                                        () -> ShOverlayConfig.get().interfaceTweaks().hideIncompatiblePackHighlight)
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig));
     }
 

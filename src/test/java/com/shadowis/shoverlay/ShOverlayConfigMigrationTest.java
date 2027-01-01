@@ -103,6 +103,25 @@ class ShOverlayConfigMigrationTest {
     }
 
     @Test
+    void oldConfigWithoutInterfaceTweaksGetsDisabledDefaults() {
+        String json = "{\"enabled\":true,\"activeProfile\":\"pvp\","
+                + "\"mainMenu\":{\"enabled\":true},"
+                + "\"irisShaders\":{\"autoApply\":true}}";
+        ShOverlayConfig config = GSON.fromJson(json, ShOverlayConfig.class);
+        assertNotNull(config);
+
+        assertTrue(config.migrateLegacyProfiles());
+        assertFalse(config.migrateLegacyProfiles());
+        config.clamp();
+
+        assertNotNull(config.interfaceTweaks);
+        assertFalse(config.interfaceTweaks.hideOptionsExtraButtons);
+        assertFalse(config.interfaceTweaks.skipWorldBackupPrompt);
+        assertFalse(config.interfaceTweaks.hideBuiltInResourcePacks);
+        assertFalse(config.interfaceTweaks.hideIncompatiblePackHighlight);
+    }
+
+    @Test
     void resetToDefaultsRestoresAllFieldsAndProfiles() {
         ShOverlayConfig config = ShOverlayConfig.createFromLegacy(GSON.fromJson(
                 "{\"enabled\":false,\"posX\":0.1,\"scalePercent\":50,\"color\":\"RED\"}",
@@ -121,6 +140,10 @@ class ShOverlayConfigMigrationTest {
         config.irisShaders().autoApply = true;
         config.irisShaders().shadersEnabled = false;
         config.irisShaders().shaderPack = "photon_v1.4.zip";
+        config.interfaceTweaks().hideOptionsExtraButtons = true;
+        config.interfaceTweaks().skipWorldBackupPrompt = true;
+        config.interfaceTweaks().hideBuiltInResourcePacks = true;
+        config.interfaceTweaks().hideIncompatiblePackHighlight = true;
         config.profiles.pvp.scalePercent = 50;
 
         config.resetToDefaults();

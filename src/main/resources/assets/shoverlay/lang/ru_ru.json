@@ -226,5 +226,13 @@
   "shoverlay.option.integrations_open_settings": "Открыть настройки ShOverlay",
   "shoverlay.option.integrations_open_settings.tooltip": "Выбрать шейдерпак, применить настройки Iris и пресет Xaero's Minimap в экране ShOverlay (вкладка «Интеграции»).",
   "shoverlay.option.shader_pack_unchanged": "Не менять",
-  "shoverlay.config.result": "Результат"
+  "shoverlay.config.result": "Результат",
+  "shoverlay.option.hide_options_extra_buttons": "Скрыть «Собираемые данные...» и «Титры и атрибуции...»",
+  "shoverlay.option.hide_options_extra_buttons.tooltip": "Убирает две дополнительные кнопки внизу экрана настроек Minecraft. Остальные кнопки остаются на своих местах.",
+  "shoverlay.option.skip_world_backup_prompt": "Пропускать меню бэкапа при входе в мир",
+  "shoverlay.option.skip_world_backup_prompt.tooltip": "Не показывать предупреждение о резервной копии при несовпадении версии мира или экспериментальных/изменённых настройках генерации (датапаки, моды). Мир загружается сразу, бэкап не создаётся.",
+  "shoverlay.option.hide_builtin_resource_packs": "Скрыть встроенные ресурспаки",
+  "shoverlay.option.hide_builtin_resource_packs.tooltip": "Скрывать «Контрастный» (High Contrast) и «Классический» (Programmer Art) из списка доступных ресурспаков. Уже выбранный пак остаётся видимым, чтобы его можно было отключить.",
+  "shoverlay.option.hide_incompatible_pack_highlight": "Убрать красную подсветку несовместимых паков",
+  "shoverlay.option.hide_incompatible_pack_highlight.tooltip": "Не закрашивать красным строки несовместимых ресурспаков в списке выбора. Предупреждение при наведении и подтверждение выбора сохраняются."
 }
