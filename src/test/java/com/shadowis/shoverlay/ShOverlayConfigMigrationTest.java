@@ -119,6 +119,27 @@ class ShOverlayConfigMigrationTest {
         assertFalse(config.interfaceTweaks.skipWorldBackupPrompt);
         assertFalse(config.interfaceTweaks.hideBuiltInResourcePacks);
         assertFalse(config.interfaceTweaks.hideIncompatiblePackHighlight);
+        assertFalse(config.interfaceTweaks.removeNarrator);
+    }
+
+    @Test
+    void oldConfigWithInterfaceTweaksWithoutRemoveNarratorDefaultsToFalse() {
+        String json = "{\"enabled\":true,\"activeProfile\":\"pvp\","
+                + "\"interfaceTweaks\":{\"hideOptionsExtraButtons\":true,"
+                + "\"skipWorldBackupPrompt\":true,\"hideBuiltInResourcePacks\":true,"
+                + "\"hideIncompatiblePackHighlight\":true}}";
+        ShOverlayConfig config = GSON.fromJson(json, ShOverlayConfig.class);
+        assertNotNull(config);
+
+        config.migrateLegacyProfiles();
+        config.clamp();
+
+        assertNotNull(config.interfaceTweaks);
+        assertTrue(config.interfaceTweaks.hideOptionsExtraButtons);
+        assertTrue(config.interfaceTweaks.skipWorldBackupPrompt);
+        assertTrue(config.interfaceTweaks.hideBuiltInResourcePacks);
+        assertTrue(config.interfaceTweaks.hideIncompatiblePackHighlight);
+        assertFalse(config.interfaceTweaks.removeNarrator);
     }
 
     @Test
@@ -144,6 +165,7 @@ class ShOverlayConfigMigrationTest {
         config.interfaceTweaks().skipWorldBackupPrompt = true;
         config.interfaceTweaks().hideBuiltInResourcePacks = true;
         config.interfaceTweaks().hideIncompatiblePackHighlight = true;
+        config.interfaceTweaks().removeNarrator = true;
         config.profiles.pvp.scalePercent = 50;
 
         config.resetToDefaults();

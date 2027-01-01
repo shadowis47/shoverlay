@@ -5,6 +5,29 @@
 
 ## [Unreleased]
 
+## [0.1.0-pre6] — 2027-01-01
+
+Пре-релиз ветки `0.1.0`: доработка скрытия предупреждений несовместимых ресурспаков и полное отключение диктора.
+
+### Добавлено
+
+- **Полное отключение диктора (`interfaceTweaks.removeNarrator`)** — пятый переключатель по умолчанию `false` в разделе «Экспериментальное» и на странице Sodium «ShOverlay: Экспериментальное». При включении:
+  - `GameNarratorMixin` подменяет библиотеку TTS на `Narrator.EMPTY`, принудительно возвращает статус `OFF` и `isActive() == false`, отключает проверку статуса, обновление статуса и очистку очереди;
+  - `AccessibilityOptionsScreenMixin` убирает переключатели диктора и его горячей клавиши из раздела «Специальные возможности» (кнопка «Управление...» остаётся в сетке без пустого места);
+  - `ChatOptionsScreenMixin` убирает переключатель диктора из настроек чата;
+  - `AccessibilityOnboardingScreenMixin` убирает кнопку диктора с экрана первого запуска и не обращается к TTS при его закрытии;
+  - Ctrl+B и озвучивание интерфейса/чата не работают.
+- **Пропуск подтверждения несовместимого пака** — `TransferableSelectionListPackEntryMixin` при включённой `hideIncompatiblePackHighlight` теперь также пропускает `ConfirmScreen` в `PackEntry.handlePackSelection` и сразу выбирает несовместимый ресурспак; чистая логика — `ShOverlayInterfaceTweaks.shouldSkipIncompatiblePackConfirmation(...)`.
+- **Тесты** — дополнены `ShOverlayInterfaceTweaksTest`, `ShOverlayConfigMigrationTest` и `ShOverlayLangSyncTest`; всего 24 набора, 146 тестов.
+
+### Изменено
+
+- **Опция `hideIncompatiblePackHighlight`** — переименована в интерфейсе в «Скрыть предупреждения несовместимых паков» / «Hide warnings for incompatible packs» и теперь убирает не только красную заливку, но и меню подтверждения выбора; предупреждение «Несовместимо» при наведении остаётся.
+- **Sodium** — на странице «ShOverlay: Экспериментальное» теперь пять переключателей `interfaceTweaks`.
+- **Локализации** — добавлены ключи RU/EN `shoverlay.option.remove_narrator` и `.tooltip`, обновлены тексты `hide_incompatible_pack_highlight`.
+- **Документация** — обновлены `README.md`, `README.en.md`, `CHANGELOG.md`, `docs/CONFIGURATION.md`, `docs/DEVELOPMENT.md`, `docs/FAQ.md`, `IDEAS.md` и `forAI/RULES.md`.
+- Версия мода поднята до `0.1.0-pre6`.
+
 ## [0.1.0-pre5] — 2027-01-01
 
 Пре-релиз ветки `0.1.0`: опциональное скрытие лишних элементов ванильного интерфейса.

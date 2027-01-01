@@ -268,7 +268,9 @@ class ShOverlayLangSyncTest {
                 "shoverlay.option.hide_builtin_resource_packs",
                 "shoverlay.option.hide_builtin_resource_packs.tooltip",
                 "shoverlay.option.hide_incompatible_pack_highlight",
-                "shoverlay.option.hide_incompatible_pack_highlight.tooltip"
+                "shoverlay.option.hide_incompatible_pack_highlight.tooltip",
+                "shoverlay.option.remove_narrator",
+                "shoverlay.option.remove_narrator.tooltip"
         };
         for (String key : required) {
             assertTrue(ru.contains(key), "ru_ru.json is missing " + key);
@@ -280,8 +282,10 @@ class ShOverlayLangSyncTest {
         assertTrue(enText.contains("Skip backup prompt when joining a world"));
         assertTrue(ruText.contains("Скрыть встроенные ресурспаки"));
         assertTrue(enText.contains("Hide built-in resource packs"));
-        assertTrue(ruText.contains("Убрать красную подсветку несовместимых паков"));
-        assertTrue(enText.contains("Remove red highlight for incompatible packs"));
+        assertTrue(ruText.contains("Скрыть предупреждения несовместимых паков"));
+        assertTrue(enText.contains("Hide warnings for incompatible packs"));
+        assertTrue(ruText.contains("Полностью отключить диктора"));
+        assertTrue(enText.contains("Completely remove Narrator"));
     }
 
     @Test

@@ -39,4 +39,12 @@ public final class ShOverlayInterfaceTweaks {
     public static boolean isIncompatiblePackHighlight(int color) {
         return color == INCOMPATIBLE_PACK_HIGHLIGHT_COLOR;
     }
+
+    /**
+     * Пропускать ли ванильное подтверждение выбора несовместимого ресурспака.
+     * Срабатывает только при включённой опции и только для несовместимых паков.
+     */
+    public static boolean shouldSkipIncompatiblePackConfirmation(boolean optionEnabled, boolean compatible) {
+        return optionEnabled && !compatible;
+    }
 }

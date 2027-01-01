@@ -647,6 +647,15 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                 .setBinding(
                                         value -> ShOverlayConfig.get().interfaceTweaks().hideIncompatiblePackHighlight = value,
                                         () -> ShOverlayConfig.get().interfaceTweaks().hideIncompatiblePackHighlight)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("remove_narrator"))
+                                .setName(Component.translatable("shoverlay.option.remove_narrator"))
+                                .setTooltip(Component.translatable("shoverlay.option.remove_narrator.tooltip"))
+                                .setDefaultValue(false)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().interfaceTweaks().removeNarrator = value,
+                                        () -> ShOverlayConfig.get().interfaceTweaks().removeNarrator)
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig));
     }
 

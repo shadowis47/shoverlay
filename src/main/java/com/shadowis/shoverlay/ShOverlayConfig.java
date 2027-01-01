@@ -202,8 +202,10 @@ public final class ShOverlayConfig {
         public boolean skipWorldBackupPrompt = false;
         /** Скрывать встроенные ресурспаки High Contrast и Programmer Art из «Доступных». */
         public boolean hideBuiltInResourcePacks = false;
-        /** Убирать красную подсветку несовместимых ресурспаков в списке выбора. */
+        /** Убирать красную подсветку и подтверждение выбора несовместимых ресурспаков. */
         public boolean hideIncompatiblePackHighlight = false;
+        /** Полностью отключать функцию диктора (Narrator) в Minecraft. */
+        public boolean removeNarrator = false;
 
         public InterfaceTweaks copy() {
             InterfaceTweaks copy = new InterfaceTweaks();
@@ -219,6 +221,7 @@ public final class ShOverlayConfig {
             skipWorldBackupPrompt = other.skipWorldBackupPrompt;
             hideBuiltInResourcePacks = other.hideBuiltInResourcePacks;
             hideIncompatiblePackHighlight = other.hideIncompatiblePackHighlight;
+            removeNarrator = other.removeNarrator;
             return this;
         }
     }

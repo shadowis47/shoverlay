@@ -36,4 +36,13 @@ class ShOverlayInterfaceTweaksTest {
         assertFalse(ShOverlayInterfaceTweaks.isIncompatiblePackHighlight(-1601138544));
         assertFalse(ShOverlayInterfaceTweaks.isIncompatiblePackHighlight(0xFFFF0000));
     }
+
+    @Test
+    void skipsIncompatiblePackConfirmationOnlyWhenOptionEnabledAndPackIncompatible() {
+        assertTrue(ShOverlayInterfaceTweaks.shouldSkipIncompatiblePackConfirmation(true, false));
+
+        assertFalse(ShOverlayInterfaceTweaks.shouldSkipIncompatiblePackConfirmation(false, false));
+        assertFalse(ShOverlayInterfaceTweaks.shouldSkipIncompatiblePackConfirmation(true, true));
+        assertFalse(ShOverlayInterfaceTweaks.shouldSkipIncompatiblePackConfirmation(false, true));
+    }
 }

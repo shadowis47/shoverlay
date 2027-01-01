@@ -229,6 +229,8 @@ public class ShOverlayConfigScreen extends Screen {
                 () -> tweaks.hideBuiltInResourcePacks, value -> tweaks.hideBuiltInResourcePacks = value));
         list.add(toggle(tr("shoverlay.option.hide_incompatible_pack_highlight"),
                 () -> tweaks.hideIncompatiblePackHighlight, value -> tweaks.hideIncompatiblePackHighlight = value));
+        list.add(toggle(tr("shoverlay.option.remove_narrator"),
+                () -> tweaks.removeNarrator, value -> tweaks.removeNarrator = value));
     }
 
     private void buildMainMenuRows(List<Row> list) {

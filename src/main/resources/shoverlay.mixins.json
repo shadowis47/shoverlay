@@ -3,6 +3,10 @@
   "package": "com.shadowis.shoverlay.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "AccessibilityOnboardingScreenMixin",
+    "AccessibilityOptionsScreenMixin",
+    "ChatOptionsScreenMixin",
+    "GameNarratorMixin",
     "GameRendererMixin",
     "LivingEntityMixin",
     "LogoRendererMixin",
