@@ -259,9 +259,6 @@ public final class ShOverlayReferenceManager {
      * ({@link #videoClockMs}) по перемоткам, паузе, циклу и концу ролика.
      */
     private static final class AudioSession {
-        private static final long DRIFT_RESYNC_MS = 500L;
-        private static final long RESYNC_COOLDOWN_NS = 1_000_000_000L;
-        private static final long SEEK_LATE_TOLERANCE_MS = 120L;
         private final VideoSession video;
         private volatile boolean cancelled;
         private volatile SourceDataLine activeLine;
@@ -338,13 +335,7 @@ public final class ShOverlayReferenceManager {
 
                 long audioSeekSerial = Long.MIN_VALUE;
                 boolean firstAfterSeek = true;
-                boolean seekFromStart = false;
                 boolean lineStarted = false;
-                long baseLineFrame = 0L;
-                long baseNanoNs = 0L;
-                long basePtsMs = 0L;
-                long writtenFrames = 0L;
-                long lastResyncNs = 0L;
                 long pendingSeekMs = 0L;
                 int sampleRate = 0;
                 int frameSize = 0;
@@ -362,7 +353,6 @@ public final class ShOverlayReferenceManager {
                         }
                         audioSeekSerial = Long.MIN_VALUE;
                         firstAfterSeek = true;
-                        seekFromStart = false;
                         sleepQuietly(10L);
                         continue;
                     }
@@ -396,7 +386,6 @@ public final class ShOverlayReferenceManager {
                         audioSeekSerial = serial;
                         pendingSeekMs = seekTarget;
                         firstAfterSeek = true;
-                        seekFromStart = seekTarget <= 0L;
                     }
 
                     Packet packet;
@@ -479,16 +468,6 @@ public final class ShOverlayReferenceManager {
                     }
                     int end = offset + length;
                     if (firstAfterSeek) {
-                        if (pendingSeekMs > 0L && ptsMs > pendingSeekMs + SEEK_LATE_TOLERANCE_MS
-                                && !seekFromStart) {
-                            try {
-                                seekable.gotoFrame(0L);
-                            } catch (Exception ignored) {
-                                // Не удалось вернуться в начало — начнём с текущего пакета.
-                            }
-                            seekFromStart = true;
-                            continue;
-                        }
                         long deltaMs = pendingSeekMs - ptsMs;
                         long skipFrames = 0L;
                         if (deltaMs > 0L) {
@@ -502,28 +481,10 @@ public final class ShOverlayReferenceManager {
                         if (offset >= end) {
                             continue;
                         }
-                        basePtsMs = ptsMs + skipFrames * 1000L / sampleRate;
                         line.flush();
                         line.start();
                         lineStarted = true;
-                        baseLineFrame = line.getLongFramePosition();
-                        baseNanoNs = System.nanoTime();
-                        writtenFrames = 0L;
                         firstAfterSeek = false;
-                    }
-
-                    long nowNs = System.nanoTime();
-                    long audioClock = basePtsMs + audioPlayedMs(line, baseLineFrame, baseNanoNs,
-                            writtenFrames, sampleRate);
-                    long videoNow = Math.max(0L, videoClockMs);
-                    if (Math.abs(audioClock - videoNow) > DRIFT_RESYNC_MS
-                            && (lastResyncNs == 0L || nowNs - lastResyncNs >= RESYNC_COOLDOWN_NS)) {
-                        lastResyncNs = nowNs;
-                        stopLine(line);
-                        lineStarted = false;
-                        audioSeekSerial = Long.MIN_VALUE;
-                        firstAfterSeek = true;
-                        continue;
                     }
 
                     int writeLength = end - offset;
@@ -535,7 +496,6 @@ public final class ShOverlayReferenceManager {
                     currentGain = ShOverlayReference.applyPcmGain(data, offset, writeLength,
                             sampleSizeBits, signed, bigEndian, channels, currentGain, targetGain);
                     line.write(data, offset, writeLength);
-                    writtenFrames += writeLength / frameSize;
                 }
             } catch (Throwable t) {
                 if (!stopped()) {
@@ -563,20 +523,6 @@ public final class ShOverlayReferenceManager {
             } catch (RuntimeException ignored) {
                 // Линия уже могла быть остановлена.
             }
-        }
-
-        private static long audioPlayedMs(SourceDataLine line, long baseLineFrame, long baseNanoNs,
-                                          long writtenFrames, int sampleRate) {
-            long rendered = line.getLongFramePosition() - baseLineFrame;
-            long playedFrames;
-            if (rendered > 0L && (writtenFrames <= 0L || rendered <= writtenFrames + sampleRate)) {
-                playedFrames = rendered;
-            } else {
-                long elapsedMs = Math.max(0L, (System.nanoTime() - baseNanoNs) / 1_000_000L);
-                long fallback = elapsedMs * sampleRate / 1000L;
-                playedFrames = Math.max(0L, Math.min(writtenFrames, fallback));
-            }
-            return playedFrames * 1000L / Math.max(1, sampleRate);
         }
     }
     private static void sleepQuietly(long millis) {
