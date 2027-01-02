@@ -186,4 +186,15 @@ class ShOverlayReferenceTest {
         assertFalse(ShOverlayReference.isSupportedLocalFile(Path.of("C:\\refs\\a.webp")));
         assertNotNull(ShOverlayReference.firstSupportedFile(List.of(Path.of("C:\\refs\\a.jpg"))));
     }
+
+    @Test
+    void webpExtensionDetectionCoversLocalPathsAndUrls() {
+        assertTrue(ShOverlayReference.hasWebpExtension("C:\\refs\\a.webp"));
+        assertTrue(ShOverlayReference.hasWebpExtension("  \"C:\\refs\\a.WEBP\"  "));
+        assertTrue(ShOverlayReference.hasWebpExtension("https://example.com/a.webp?x=1#frag"));
+        assertFalse(ShOverlayReference.hasWebpExtension("C:\\refs\\a.png"));
+        assertFalse(ShOverlayReference.hasWebpExtension("https://example.com/a.jpg"));
+        assertFalse(ShOverlayReference.hasWebpExtension(""));
+        assertFalse(ShOverlayReference.hasWebpExtension(null));
+    }
 }

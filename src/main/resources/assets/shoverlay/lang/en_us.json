@@ -251,7 +251,7 @@
   "shoverlay.reference.source.clear": "Clear",
   "shoverlay.reference.source.none": "Not selected",
   "shoverlay.reference.source.help1": "Images: PNG, JPG and animated GIF (local files or URLs, including Pinterest).",
-  "shoverlay.reference.source.help2": "Video: local MP4 (H.264) only, no sound. Pause, loop and seek are in the Reference section.",
+  "shoverlay.reference.source.help2": "Video: local MP4 (H.264) with AAC sound. Pause, loop and seek are in the Reference section.",
   "shoverlay.reference.source.help3": "WebP and video URLs are not supported. You can also drag and drop a file into the game window.",
   "shoverlay.reference.formats": "Supported formats",
   "shoverlay.reference.formats_hint": "PNG, JPG, GIF, MP4 (H.264)",

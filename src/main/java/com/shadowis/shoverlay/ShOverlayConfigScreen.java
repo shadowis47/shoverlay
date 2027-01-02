@@ -884,14 +884,27 @@ public class ShOverlayConfigScreen extends Screen {
         this.activeSection = Section.REFERENCE;
         this.scroll = 0;
         if (source.isEmpty()) {
-            this.referenceNotice = tr("shoverlay.reference.error.unsupported");
+            boolean webp = false;
+            for (Path file : files) {
+                if (file != null && ShOverlayReference.hasWebpExtension(file.toString())) {
+                    webp = true;
+                    break;
+                }
+            }
+            this.referenceNotice = tr(webp
+                    ? "shoverlay.reference.error.webp"
+                    : "shoverlay.reference.error.unsupported");
             rebuildRows();
             return;
         }
         ShOverlayConfig.ReferenceOverlay reference = this.config.referenceOverlay();
-        reference.source = ShOverlayReference.normalizeSource(source);
+        String normalized = ShOverlayReference.normalizeSource(source);
+        if (!normalized.equals(ShOverlayReference.normalizeSource(reference.source))) {
+            reference.videoPositionMs = 0L;
+            reference.videoPaused = false;
+        }
+        reference.source = normalized;
         reference.enabled = true;
-        reference.videoPositionMs = 0L;
         this.referenceNotice = null;
         ShOverlayReferenceManager.sync(reference);
         this.config.clamp();

@@ -85,7 +85,6 @@ public class ShOverlayReferenceSourceScreen extends Screen {
         reference.enabled = !source.isEmpty();
         ShOverlayReferenceManager.sync(reference);
         this.config.clamp();
-        this.config.save();
         this.onClose();
     }
 
@@ -142,14 +141,25 @@ public class ShOverlayReferenceSourceScreen extends Screen {
         if (files == null || files.isEmpty() || this.input == null) {
             return;
         }
-        Path file = files.get(0);
-        this.input.setValue(file.toString());
-        if (ShOverlayReference.isSupportedLocalFile(file)) {
+        String supported = ShOverlayReference.firstSupportedFile(files);
+        if (!supported.isEmpty()) {
+            this.input.setValue(supported);
             this.error = null;
-            applySource(file.toString());
-        } else {
-            this.error = tr("shoverlay.reference.error.unsupported");
+            applySource(supported);
+            return;
         }
+        boolean webp = false;
+        for (Path file : files) {
+            if (file != null && ShOverlayReference.hasWebpExtension(file.toString())) {
+                webp = true;
+                break;
+            }
+        }
+        Path first = files.get(0);
+        if (first != null) {
+            this.input.setValue(first.toString());
+        }
+        this.error = tr(webp ? "shoverlay.reference.error.webp" : "shoverlay.reference.error.unsupported");
     }
 
     @Override

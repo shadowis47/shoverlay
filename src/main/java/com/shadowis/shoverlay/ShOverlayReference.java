@@ -157,6 +157,16 @@ public final class ShOverlayReference {
         };
     }
 
+    /** Источник ссылается на локальный файл или URL с расширением .webp. */
+    public static boolean hasWebpExtension(String rawSource) {
+        String source = normalizeSource(rawSource);
+        if (source.isEmpty()) {
+            return false;
+        }
+        String ext = isHttpUrl(source) ? extensionOfUrl(source) : extensionOfPath(source);
+        return "webp".equals(ext);
+    }
+
     public static String extensionOfUrl(String url) {
         String cleaned = stripQueryAndFragment(url);
         int slash = Math.max(cleaned.lastIndexOf('/'), cleaned.lastIndexOf('\\'));

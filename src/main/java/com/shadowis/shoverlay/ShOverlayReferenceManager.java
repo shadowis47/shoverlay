@@ -11,12 +11,18 @@ import net.minecraft.resources.Identifier;
 import org.jcodec.api.FrameGrab;
 import org.jcodec.api.JCodecException;
 import org.jcodec.api.PictureWithMetadata;
+import org.jcodec.codecs.aac.AACDecoder;
 import org.jcodec.common.Codec;
+import org.jcodec.common.DemuxerTrack;
 import org.jcodec.common.DemuxerTrackMeta;
+import org.jcodec.common.SeekableDemuxerTrack;
 import org.jcodec.common.io.NIOUtils;
 import org.jcodec.common.io.SeekableByteChannel;
+import org.jcodec.common.model.AudioBuffer;
 import org.jcodec.common.model.ColorSpace;
+import org.jcodec.common.model.Packet;
 import org.jcodec.common.model.Picture;
+import org.jcodec.containers.mp4.demuxer.MP4Demuxer;
 import org.jcodec.scale.ColorUtil;
 import org.jcodec.scale.Transform;
 import org.lwjgl.system.MemoryUtil;
@@ -29,6 +35,9 @@ import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.metadata.IIOMetadata;
 import javax.imageio.stream.ImageInputStream;
+import javax.sound.sampled.AudioSystem;
+import javax.sound.sampled.DataLine;
+import javax.sound.sampled.SourceDataLine;
 import java.awt.AlphaComposite;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -42,6 +51,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -61,7 +71,9 @@ import java.util.concurrent.atomic.AtomicReference;
  * Изображения (PNG/JPG/GIF) декодируются через ImageIO, локальные видео MP4 (H.264) —
  * через JCodec в фоновом потоке. Удалённые изображения кэшируются в
  * {@code config/shoverlay-references/} по SHA-256 исходного URL; для страниц
- * Pinterest best-effort извлекается {@code og:image}. Звук видео не воспроизводится.
+ * Pinterest best-effort извлекается {@code og:image}. Звуковая дорожка AAC видео
+ * декодируется встроенным в JCodec декодером (JAAD) и воспроизводится через Java Sound
+ * синхронно с видео; при отсутствии звука или аудиоустройства видео продолжает играть.
  */
 public final class ShOverlayReferenceManager {
     private static final Identifier TEXTURE_ID =
@@ -175,6 +187,7 @@ public final class ShOverlayReferenceManager {
     private static final class VideoSession {
         final int generation;
         final String path;
+        final AudioSession audio;
         final ArrayBlockingQueue<VideoFrame> queue = new ArrayBlockingQueue<>(VIDEO_QUEUE_CAPACITY);
         volatile boolean cancelled;
         volatile boolean metaReady;
@@ -191,10 +204,12 @@ public final class ShOverlayReferenceManager {
             this.generation = generation;
             this.path = path;
             this.initialSeekMs = Math.max(0L, initialSeekMs);
+            this.audio = new AudioSession(this);
         }
 
         synchronized void requestSeek(long ms) {
             seekRequest = Math.max(0L, ms);
+            eof = false;
             queue.clear();
             notifyAll();
         }
@@ -230,9 +245,287 @@ public final class ShOverlayReferenceManager {
 
         void cancel() {
             cancelled = true;
+            audio.cancel();
             synchronized (this) {
                 notifyAll();
             }
+        }
+    }
+
+    /**
+     * Фоновое воспроизведение звуковой дорожки AAC видео. Декодирует пакеты через
+     * JCodec (JAAD) и выводит PCM через Java Sound, подстраиваясь под часы видео
+     * ({@link #videoClockMs}) по перемоткам, паузе, циклу и концу ролика.
+     */
+    private static final class AudioSession {
+        private static final long DRIFT_RESYNC_MS = 300L;
+        private final VideoSession video;
+        private volatile boolean cancelled;
+        private Thread thread;
+
+        AudioSession(VideoSession video) {
+            this.video = video;
+        }
+
+        void start() {
+            thread = new Thread(this::run, "ShOverlay-Reference-Audio");
+            thread.setDaemon(true);
+            thread.start();
+        }
+
+        void cancel() {
+            cancelled = true;
+            Thread current = thread;
+            if (current != null) {
+                current.interrupt();
+            }
+        }
+
+        private boolean stopped() {
+            return cancelled || video.cancelled;
+        }
+
+        private void run() {
+            SeekableByteChannel channel = null;
+            SourceDataLine line = null;
+            try {
+                File file = new File(video.path);
+                if (!file.isFile()) {
+                    return;
+                }
+                channel = NIOUtils.readableChannel(file);
+                MP4Demuxer demuxer = MP4Demuxer.createMP4Demuxer(channel);
+                DemuxerTrack audioTrack = null;
+                DemuxerTrackMeta trackMeta = null;
+                for (DemuxerTrack candidate : demuxer.getAudioTracks()) {
+                    DemuxerTrackMeta candidateMeta = candidate.getMeta();
+                    if (candidateMeta != null && candidateMeta.getCodec() == Codec.AAC
+                            && candidate instanceof SeekableDemuxerTrack) {
+                        audioTrack = candidate;
+                        trackMeta = candidateMeta;
+                        break;
+                    }
+                }
+                if (audioTrack == null || trackMeta == null) {
+                    return;
+                }
+                SeekableDemuxerTrack seekable = (SeekableDemuxerTrack) audioTrack;
+                ByteBuffer codecPrivate = trackMeta.getCodecPrivate();
+                if (codecPrivate == null) {
+                    return;
+                }
+                AACDecoder decoder;
+                try {
+                    decoder = new AACDecoder(codecPrivate.duplicate());
+                } catch (Exception e) {
+                    ShOverlay.LOGGER.debug("Reference audio decoder unavailable: {}", e.getMessage());
+                    return;
+                }
+
+                long audioSeekSerial = Long.MIN_VALUE;
+                boolean firstAfterSeek = true;
+                boolean lineStarted = false;
+                long baseLineFrame = 0L;
+                long basePtsMs = 0L;
+                int sampleRate = 0;
+                int frameSize = 0;
+
+                while (!stopped()) {
+                    if (!videoPlaying) {
+                        if (line != null && lineStarted) {
+                            line.stop();
+                            line.flush();
+                            lineStarted = false;
+                        }
+                        audioSeekSerial = Long.MIN_VALUE;
+                        firstAfterSeek = true;
+                        sleepQuietly(10L);
+                        continue;
+                    }
+                    long serial = videoSeekSerial;
+                    long target = Math.max(0L, videoClockMs);
+                    if (serial != audioSeekSerial) {
+                        if (line != null && lineStarted) {
+                            line.stop();
+                            line.flush();
+                            lineStarted = false;
+                        }
+                        long durationMs = Math.max(0L, video.durationMs);
+                        long seekTarget = durationMs > 0L
+                                ? Math.min(target, Math.max(0L, durationMs - 1L))
+                                : target;
+                        try {
+                            if (seekTarget <= 0L) {
+                                seekable.gotoFrame(0L);
+                            } else {
+                                seekable.seek(seekTarget / 1000.0);
+                            }
+                        } catch (Exception e) {
+                            try {
+                                seekable.gotoFrame(0L);
+                            } catch (Exception ignored) {
+                                // Позиция остаётся прежней: пакеты до цели будут пропущены ниже.
+                            }
+                        }
+                        if (stopped()) {
+                            break;
+                        }
+                        audioSeekSerial = serial;
+                        basePtsMs = seekTarget;
+                        firstAfterSeek = true;
+                    }
+
+                    Packet packet;
+                    try {
+                        packet = audioTrack.nextFrame();
+                    } catch (IOException e) {
+                        break;
+                    }
+                    if (packet == null) {
+                        sleepQuietly(10L);
+                        continue;
+                    }
+                    if (stopped() || !videoPlaying || videoSeekSerial != audioSeekSerial) {
+                        continue;
+                    }
+                    long ptsMs = packet.getTimescale() > 0
+                            ? Math.round(packet.getPts() * 1000.0 / packet.getTimescale())
+                            : 0L;
+                    if (ptsMs < 0L) {
+                        ptsMs = 0L;
+                    }
+                    AudioBuffer audioBuffer;
+                    try {
+                        audioBuffer = decoder.decodeFrame(packet.getData(), null);
+                    } catch (Exception e) {
+                        continue;
+                    }
+                    if (audioBuffer == null || audioBuffer.getData() == null) {
+                        continue;
+                    }
+                    org.jcodec.common.AudioFormat sourceFormat = audioBuffer.getFormat();
+                    if (sourceFormat == null || sourceFormat.getSampleRate() <= 0
+                            || sourceFormat.getChannels() <= 0) {
+                        continue;
+                    }
+                    ByteBuffer pcm = audioBuffer.getData();
+                    int length = pcm.remaining();
+                    if (length <= 0) {
+                        continue;
+                    }
+                    byte[] data;
+                    int offset;
+                    if (pcm.hasArray()) {
+                        data = pcm.array();
+                        offset = pcm.arrayOffset() + pcm.position();
+                    } else {
+                        data = new byte[length];
+                        pcm.duplicate().get(data);
+                        offset = 0;
+                    }
+                    if (line == null) {
+                        javax.sound.sampled.AudioFormat format = new javax.sound.sampled.AudioFormat(
+                                sourceFormat.getSampleRate(), sourceFormat.getSampleSizeInBits(),
+                                sourceFormat.getChannels(), sourceFormat.isSigned(), sourceFormat.isBigEndian());
+                        try {
+                            DataLine.Info info = new DataLine.Info(SourceDataLine.class, format);
+                            if (!AudioSystem.isLineSupported(info)) {
+                                ShOverlay.LOGGER.debug("Reference audio output format is not supported");
+                                return;
+                            }
+                            SourceDataLine opened = (SourceDataLine) AudioSystem.getLine(info);
+                            sampleRate = sourceFormat.getSampleRate();
+                            int bufferFrames = Math.max(1024, sampleRate / 8);
+                            opened.open(format, bufferFrames * Math.max(1, format.getFrameSize()));
+                            line = opened;
+                            frameSize = Math.max(1, format.getFrameSize());
+                        } catch (Exception e) {
+                            ShOverlay.LOGGER.debug("Reference audio output unavailable: {}", e.getMessage());
+                            return;
+                        }
+                    }
+                    int end = offset + length;
+                    if (firstAfterSeek) {
+                        long deltaMs = basePtsMs - ptsMs;
+                        if (deltaMs > 0L) {
+                            long skipFrames = deltaMs * sampleRate / 1000L;
+                            long skipBytes = skipFrames * frameSize;
+                            if (skipBytes >= length) {
+                                continue;
+                            }
+                            int skip = (int) skipBytes - (int) (skipBytes % frameSize);
+                            offset += skip;
+                        }
+                        if (ptsMs > basePtsMs) {
+                            basePtsMs = ptsMs;
+                        }
+                        if (offset >= end) {
+                            continue;
+                        }
+                        line.flush();
+                        line.start();
+                        lineStarted = true;
+                        baseLineFrame = line.getLongFramePosition();
+                        firstAfterSeek = false;
+                    }
+                    boolean needResync = false;
+                    while (offset + frameSize <= end
+                            && !stopped() && videoPlaying && videoSeekSerial == audioSeekSerial) {
+                        long playedMs = sampleRate > 0
+                                ? (line.getLongFramePosition() - baseLineFrame) * 1000L / sampleRate
+                                : 0L;
+                        long audioClock = basePtsMs + Math.max(0L, playedMs);
+                        long videoNow = Math.max(0L, videoClockMs);
+                        if (Math.abs(audioClock - videoNow) > DRIFT_RESYNC_MS) {
+                            needResync = true;
+                            break;
+                        }
+                        int available = line.available();
+                        if (available < frameSize) {
+                            sleepQuietly(4L);
+                            continue;
+                        }
+                        int chunk = Math.min(available, end - offset);
+                        chunk -= chunk % frameSize;
+                        if (chunk <= 0) {
+                            break;
+                        }
+                        line.write(data, offset, chunk);
+                        offset += chunk;
+                    }
+                    if (needResync) {
+                        audioSeekSerial = Long.MIN_VALUE;
+                        if (line != null && lineStarted) {
+                            line.stop();
+                            line.flush();
+                            lineStarted = false;
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                if (!stopped()) {
+                    ShOverlay.LOGGER.debug("Reference audio playback stopped: {}", t.getMessage());
+                }
+            } finally {
+                if (line != null) {
+                    try {
+                        line.stop();
+                        line.flush();
+                        line.close();
+                    } catch (RuntimeException ignored) {
+                        // Устройство уже могло быть закрыто.
+                    }
+                }
+                closeChannel(channel);
+            }
+        }
+    }
+
+    private static void sleepQuietly(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 
@@ -261,7 +554,9 @@ public final class ShOverlayReferenceManager {
     private static long gifFrameClockMs;
     private static int gifFrameIndex;
 
-    private static long videoClockMs;
+    private static volatile long videoClockMs;
+    private static volatile boolean videoPlaying;
+    private static volatile long videoSeekSerial;
     private static long videoLastNs;
     private static long videoLastPtsMs = -1L;
     private static boolean videoNeedsFirstFrame = true;
@@ -401,6 +696,8 @@ public final class ShOverlayReferenceManager {
         long clamped = Math.min(target, max);
         currentVideo.requestSeek(clamped);
         videoClockMs = clamped;
+        videoPlaying = false;
+        videoSeekSerial++;
         videoLastPtsMs = -1L;
         videoNeedsFirstFrame = true;
         videoLastNs = System.nanoTime();
@@ -430,7 +727,7 @@ public final class ShOverlayReferenceManager {
         }
         ShOverlayReference.SourceKind kind = ShOverlayReference.classify(source);
         if (kind == ShOverlayReference.SourceKind.UNSUPPORTED) {
-            setError(KEY_ERR_UNSUPPORTED, "");
+            setError(ShOverlayReference.hasWebpExtension(source) ? KEY_ERR_WEBP : KEY_ERR_UNSUPPORTED, "");
             return;
         }
         if (kind == ShOverlayReference.SourceKind.REMOTE_VIDEO) {
@@ -551,17 +848,18 @@ public final class ShOverlayReferenceManager {
         long dt = Math.min(250L, Math.max(0L, (now - videoLastNs) / 1_000_000L));
         videoLastNs = now;
         if (!config.enabled && !previewActive) {
+            videoPlaying = false;
             return;
-        }
-
-        if (!config.videoPaused) {
-            videoClockMs += dt;
         }
 
         VideoFrame first = session.queue.peek();
         if (first != null && videoNeedsFirstFrame) {
             videoClockMs = Math.max(videoClockMs, first.ptsMs);
             videoNeedsFirstFrame = false;
+        }
+        boolean playing = !config.videoPaused && !videoNeedsFirstFrame;
+        if (playing) {
+            videoClockMs += dt;
         }
 
         VideoFrame toUpload = null;
@@ -589,8 +887,11 @@ public final class ShOverlayReferenceManager {
                 requestSeekInternal(session, 0L);
             } else {
                 videoClockMs = duration - 1L;
+                videoPlaying = false;
             }
+            return;
         }
+        videoPlaying = playing;
     }
 
     private static void requestSeekInternal(VideoSession session, long positionMs) {
@@ -600,6 +901,8 @@ public final class ShOverlayReferenceManager {
         long clamped = Math.max(0L, positionMs);
         session.requestSeek(clamped);
         videoClockMs = clamped;
+        videoPlaying = false;
+        videoSeekSerial++;
         videoLastPtsMs = -1L;
         videoNeedsFirstFrame = true;
         videoLastNs = System.nanoTime();
@@ -611,6 +914,7 @@ public final class ShOverlayReferenceManager {
             currentVideo = null;
         }
         videoClockMs = 0L;
+        videoPlaying = false;
         videoLastPtsMs = -1L;
         videoNeedsFirstFrame = true;
         videoLastNs = System.nanoTime();
@@ -882,6 +1186,10 @@ public final class ShOverlayReferenceManager {
                 if (frame == null) {
                     throw new LoadFailure(KEY_ERR_INVALID_IMAGE, null);
                 }
+                if (meta.width <= 0 || meta.height <= 0) {
+                    meta = new GifFrameMeta(meta.left, meta.top, frame.getWidth(), frame.getHeight(),
+                            meta.disposal, meta.delayMs);
+                }
                 BufferedImage previous = meta.disposal == 3 ? copyImage(canvas) : null;
                 Graphics2D graphics = canvas.createGraphics();
                 try {
@@ -1049,17 +1357,20 @@ public final class ShOverlayReferenceManager {
     }
 
     // ---------------------------------------------------------------------
-    // Видео (JCodec, локальный MP4 H.264, без звука)
+    // Видео (JCodec, локальный MP4 H.264, звук AAC через Java Sound)
     // ---------------------------------------------------------------------
 
     private static void startVideo(String source, int gen, long initialSeekMs) {
         VideoSession session = new VideoSession(gen, source, initialSeekMs);
         currentVideo = session;
         videoClockMs = session.initialSeekForPlayer();
+        videoPlaying = false;
+        videoSeekSerial++;
         videoLastPtsMs = -1L;
         videoNeedsFirstFrame = true;
         videoLastNs = System.nanoTime();
         VIDEO_DECODER.submit(() -> runVideo(session));
+        session.audio.start();
     }
 
     private static void runVideo(VideoSession session) {
