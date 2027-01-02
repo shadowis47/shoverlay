@@ -251,7 +251,7 @@
   "shoverlay.reference.source.clear": "Очистить",
   "shoverlay.reference.source.none": "Не выбран",
   "shoverlay.reference.source.help1": "Изображения: PNG, JPG и анимированный GIF (локальные файлы или URL, включая Pinterest).",
-  "shoverlay.reference.source.help2": "Видео: только локальный MP4 (H.264) со звуком (AAC). Пауза, цикл и перемотка — в разделе «Референс».",
+  "shoverlay.reference.source.help2": "Видео: только локальный MP4 (H.264) со звуком (AAC). Громкость следует ползунку «Мастер» Minecraft, музыка Minecraft выключается на время показа видео. Пауза, цикл и перемотка — в разделе «Референс».",
   "shoverlay.reference.source.help3": "WebP и видео по URL не поддерживаются. Файл также можно перетащить в окно игры.",
   "shoverlay.reference.formats": "Поддерживаемые форматы",
   "shoverlay.reference.formats_hint": "PNG, JPG, GIF, MP4 (H.264)",

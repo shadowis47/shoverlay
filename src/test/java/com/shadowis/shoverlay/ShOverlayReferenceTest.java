@@ -2,6 +2,8 @@ package com.shadowis.shoverlay;
 
 import org.junit.jupiter.api.Test;
 
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -185,6 +187,70 @@ class ShOverlayReferenceTest {
         assertTrue(ShOverlayReference.isSupportedLocalFile(Path.of("C:\\refs\\a.GIF")));
         assertFalse(ShOverlayReference.isSupportedLocalFile(Path.of("C:\\refs\\a.webp")));
         assertNotNull(ShOverlayReference.firstSupportedFile(List.of(Path.of("C:\\refs\\a.jpg"))));
+    }
+
+    @Test
+    void clampGainAndPcmScalingFollowMasterVolume() {
+        assertEquals(0.0f, ShOverlayReference.clampGain(-1.0f));
+        assertEquals(0.0f, ShOverlayReference.clampGain(Float.NaN));
+        assertEquals(0.5f, ShOverlayReference.clampGain(0.5f));
+        assertEquals(1.0f, ShOverlayReference.clampGain(2.0f));
+
+        byte[] data = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
+                .putShort((short) 1000).putShort((short) -1000)
+                .putShort((short) 32767).putShort((short) -32768)
+                .array();
+        float target = ShOverlayReference.applyPcmGain(data, 0, data.length,
+                16, true, false, 2, 0.5f, 0.5f);
+        assertEquals(0.5f, target);
+        ByteBuffer out = ByteBuffer.wrap(data).order(ByteOrder.LITTLE_ENDIAN);
+        assertEquals(500, out.getShort());
+        assertEquals(-500, out.getShort());
+        assertEquals(16384, out.getShort());
+        assertEquals(-16384, out.getShort());
+
+        byte[] bigEndian = ByteBuffer.allocate(2).order(ByteOrder.BIG_ENDIAN)
+                .putShort((short) 2000).array();
+        ShOverlayReference.applyPcmGain(bigEndian, 0, bigEndian.length,
+                16, true, true, 1, 0.5f, 0.5f);
+        assertEquals(1000, ByteBuffer.wrap(bigEndian).order(ByteOrder.BIG_ENDIAN).getShort());
+
+        byte[] ramp = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN)
+                .putShort((short) 1000).putShort((short) 1000).array();
+        ShOverlayReference.applyPcmGain(ramp, 0, ramp.length,
+                16, true, false, 1, 0.0f, 1.0f);
+        ByteBuffer rampOut = ByteBuffer.wrap(ramp).order(ByteOrder.LITTLE_ENDIAN);
+        assertEquals(0, rampOut.getShort());
+        assertEquals(1000, rampOut.getShort());
+
+        byte[] muted = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN)
+                .putShort((short) 1234).putShort((short) -1234).array();
+        ShOverlayReference.applyPcmGain(muted, 0, muted.length,
+                16, true, false, 1, 0.0f, 0.0f);
+        assertEquals(0, ByteBuffer.wrap(muted).order(ByteOrder.LITTLE_ENDIAN).getShort());
+        assertEquals(0, ByteBuffer.wrap(muted).order(ByteOrder.LITTLE_ENDIAN).getShort(2));
+
+        byte[] full = ByteBuffer.allocate(2).order(ByteOrder.LITTLE_ENDIAN)
+                .putShort((short) -777).array();
+        ShOverlayReference.applyPcmGain(full, 0, full.length,
+                16, true, false, 1, 1.0f, 1.0f);
+        assertEquals(-777, ByteBuffer.wrap(full).order(ByteOrder.LITTLE_ENDIAN).getShort());
+
+        byte[] unsigned8 = new byte[]{(byte) 128, (byte) 228};
+        ShOverlayReference.applyPcmGain(unsigned8, 0, unsigned8.length,
+                8, false, false, 1, 0.5f, 0.5f);
+        assertEquals(128, unsigned8[0] & 0xFF);
+        assertEquals(178, unsigned8[1] & 0xFF);
+    }
+
+    @Test
+    void musicMuteOnlyAppliesWhileVideoIsShown() {
+        assertFalse(ShOverlayReference.shouldMuteMusicForVideo(false, true, false));
+        assertFalse(ShOverlayReference.shouldMuteMusicForVideo(false, false, true));
+        assertTrue(ShOverlayReference.shouldMuteMusicForVideo(true, true, false));
+        assertTrue(ShOverlayReference.shouldMuteMusicForVideo(true, false, true));
+        assertTrue(ShOverlayReference.shouldMuteMusicForVideo(true, true, true));
+        assertFalse(ShOverlayReference.shouldMuteMusicForVideo(true, false, false));
     }
 
     @Test

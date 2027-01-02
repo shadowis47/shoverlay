@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundSource;
 import org.jcodec.api.FrameGrab;
 import org.jcodec.api.JCodecException;
 import org.jcodec.api.PictureWithMetadata;
@@ -258,9 +259,12 @@ public final class ShOverlayReferenceManager {
      * ({@link #videoClockMs}) по перемоткам, паузе, циклу и концу ролика.
      */
     private static final class AudioSession {
-        private static final long DRIFT_RESYNC_MS = 300L;
+        private static final long DRIFT_RESYNC_MS = 500L;
+        private static final long RESYNC_COOLDOWN_NS = 1_000_000_000L;
+        private static final long SEEK_LATE_TOLERANCE_MS = 120L;
         private final VideoSession video;
         private volatile boolean cancelled;
+        private volatile SourceDataLine activeLine;
         private Thread thread;
 
         AudioSession(VideoSession video) {
@@ -275,6 +279,16 @@ public final class ShOverlayReferenceManager {
 
         void cancel() {
             cancelled = true;
+            SourceDataLine currentLine = activeLine;
+            if (currentLine != null) {
+                try {
+                    currentLine.stop();
+                    currentLine.flush();
+                    currentLine.close();
+                } catch (RuntimeException ignored) {
+                    // Линия уже могла быть закрыта.
+                }
+            }
             Thread current = thread;
             if (current != null) {
                 current.interrupt();
@@ -324,21 +338,31 @@ public final class ShOverlayReferenceManager {
 
                 long audioSeekSerial = Long.MIN_VALUE;
                 boolean firstAfterSeek = true;
+                boolean seekFromStart = false;
                 boolean lineStarted = false;
                 long baseLineFrame = 0L;
+                long baseNanoNs = 0L;
                 long basePtsMs = 0L;
+                long writtenFrames = 0L;
+                long lastResyncNs = 0L;
+                long pendingSeekMs = 0L;
                 int sampleRate = 0;
                 int frameSize = 0;
+                int sampleSizeBits = 0;
+                int channels = 0;
+                boolean signed = true;
+                boolean bigEndian = false;
+                float currentGain = ShOverlayReference.clampGain(videoMasterVolume);
 
                 while (!stopped()) {
                     if (!videoPlaying) {
                         if (line != null && lineStarted) {
-                            line.stop();
-                            line.flush();
+                            stopLine(line);
                             lineStarted = false;
                         }
                         audioSeekSerial = Long.MIN_VALUE;
                         firstAfterSeek = true;
+                        seekFromStart = false;
                         sleepQuietly(10L);
                         continue;
                     }
@@ -346,8 +370,7 @@ public final class ShOverlayReferenceManager {
                     long target = Math.max(0L, videoClockMs);
                     if (serial != audioSeekSerial) {
                         if (line != null && lineStarted) {
-                            line.stop();
-                            line.flush();
+                            stopLine(line);
                             lineStarted = false;
                         }
                         long durationMs = Math.max(0L, video.durationMs);
@@ -371,8 +394,9 @@ public final class ShOverlayReferenceManager {
                             break;
                         }
                         audioSeekSerial = serial;
-                        basePtsMs = seekTarget;
+                        pendingSeekMs = seekTarget;
                         firstAfterSeek = true;
+                        seekFromStart = seekTarget <= 0L;
                     }
 
                     Packet packet;
@@ -435,10 +459,19 @@ public final class ShOverlayReferenceManager {
                             }
                             SourceDataLine opened = (SourceDataLine) AudioSystem.getLine(info);
                             sampleRate = sourceFormat.getSampleRate();
-                            int bufferFrames = Math.max(1024, sampleRate / 8);
-                            opened.open(format, bufferFrames * Math.max(1, format.getFrameSize()));
-                            line = opened;
                             frameSize = Math.max(1, format.getFrameSize());
+                            sampleSizeBits = sourceFormat.getSampleSizeInBits();
+                            channels = sourceFormat.getChannels();
+                            signed = sourceFormat.isSigned();
+                            bigEndian = sourceFormat.isBigEndian();
+                            int bufferFrames = Math.max(1024, sampleRate / 4);
+                            opened.open(format, bufferFrames * frameSize);
+                            line = opened;
+                            activeLine = opened;
+                            if (stopped()) {
+                                return;
+                            }
+                            currentGain = ShOverlayReference.clampGain(videoMasterVolume);
                         } catch (Exception e) {
                             ShOverlay.LOGGER.debug("Reference audio output unavailable: {}", e.getMessage());
                             return;
@@ -446,67 +479,70 @@ public final class ShOverlayReferenceManager {
                     }
                     int end = offset + length;
                     if (firstAfterSeek) {
-                        long deltaMs = basePtsMs - ptsMs;
+                        if (pendingSeekMs > 0L && ptsMs > pendingSeekMs + SEEK_LATE_TOLERANCE_MS
+                                && !seekFromStart) {
+                            try {
+                                seekable.gotoFrame(0L);
+                            } catch (Exception ignored) {
+                                // Не удалось вернуться в начало — начнём с текущего пакета.
+                            }
+                            seekFromStart = true;
+                            continue;
+                        }
+                        long deltaMs = pendingSeekMs - ptsMs;
+                        long skipFrames = 0L;
                         if (deltaMs > 0L) {
-                            long skipFrames = deltaMs * sampleRate / 1000L;
-                            long skipBytes = skipFrames * frameSize;
-                            if (skipBytes >= length) {
+                            skipFrames = deltaMs * sampleRate / 1000L;
+                            long framesInPacket = length / frameSize;
+                            if (skipFrames >= framesInPacket) {
                                 continue;
                             }
-                            int skip = (int) skipBytes - (int) (skipBytes % frameSize);
-                            offset += skip;
-                        }
-                        if (ptsMs > basePtsMs) {
-                            basePtsMs = ptsMs;
+                            offset += (int) (skipFrames * frameSize);
                         }
                         if (offset >= end) {
                             continue;
                         }
+                        basePtsMs = ptsMs + skipFrames * 1000L / sampleRate;
                         line.flush();
                         line.start();
                         lineStarted = true;
                         baseLineFrame = line.getLongFramePosition();
+                        baseNanoNs = System.nanoTime();
+                        writtenFrames = 0L;
                         firstAfterSeek = false;
                     }
-                    boolean needResync = false;
-                    while (offset + frameSize <= end
-                            && !stopped() && videoPlaying && videoSeekSerial == audioSeekSerial) {
-                        long playedMs = sampleRate > 0
-                                ? (line.getLongFramePosition() - baseLineFrame) * 1000L / sampleRate
-                                : 0L;
-                        long audioClock = basePtsMs + Math.max(0L, playedMs);
-                        long videoNow = Math.max(0L, videoClockMs);
-                        if (Math.abs(audioClock - videoNow) > DRIFT_RESYNC_MS) {
-                            needResync = true;
-                            break;
-                        }
-                        int available = line.available();
-                        if (available < frameSize) {
-                            sleepQuietly(4L);
-                            continue;
-                        }
-                        int chunk = Math.min(available, end - offset);
-                        chunk -= chunk % frameSize;
-                        if (chunk <= 0) {
-                            break;
-                        }
-                        line.write(data, offset, chunk);
-                        offset += chunk;
-                    }
-                    if (needResync) {
+
+                    long nowNs = System.nanoTime();
+                    long audioClock = basePtsMs + audioPlayedMs(line, baseLineFrame, baseNanoNs,
+                            writtenFrames, sampleRate);
+                    long videoNow = Math.max(0L, videoClockMs);
+                    if (Math.abs(audioClock - videoNow) > DRIFT_RESYNC_MS
+                            && (lastResyncNs == 0L || nowNs - lastResyncNs >= RESYNC_COOLDOWN_NS)) {
+                        lastResyncNs = nowNs;
+                        stopLine(line);
+                        lineStarted = false;
                         audioSeekSerial = Long.MIN_VALUE;
-                        if (line != null && lineStarted) {
-                            line.stop();
-                            line.flush();
-                            lineStarted = false;
-                        }
+                        firstAfterSeek = true;
+                        continue;
                     }
+
+                    int writeLength = end - offset;
+                    writeLength -= writeLength % frameSize;
+                    if (writeLength <= 0) {
+                        continue;
+                    }
+                    float targetGain = ShOverlayReference.clampGain(videoMasterVolume);
+                    currentGain = ShOverlayReference.applyPcmGain(data, offset, writeLength,
+                            sampleSizeBits, signed, bigEndian, channels, currentGain, targetGain);
+                    line.write(data, offset, writeLength);
+                    writtenFrames += writeLength / frameSize;
                 }
             } catch (Throwable t) {
                 if (!stopped()) {
                     ShOverlay.LOGGER.debug("Reference audio playback stopped: {}", t.getMessage());
                 }
             } finally {
+                activeLine = null;
                 if (line != null) {
                     try {
                         line.stop();
@@ -519,8 +555,30 @@ public final class ShOverlayReferenceManager {
                 closeChannel(channel);
             }
         }
-    }
 
+        private static void stopLine(SourceDataLine line) {
+            try {
+                line.stop();
+                line.flush();
+            } catch (RuntimeException ignored) {
+                // Линия уже могла быть остановлена.
+            }
+        }
+
+        private static long audioPlayedMs(SourceDataLine line, long baseLineFrame, long baseNanoNs,
+                                          long writtenFrames, int sampleRate) {
+            long rendered = line.getLongFramePosition() - baseLineFrame;
+            long playedFrames;
+            if (rendered > 0L && (writtenFrames <= 0L || rendered <= writtenFrames + sampleRate)) {
+                playedFrames = rendered;
+            } else {
+                long elapsedMs = Math.max(0L, (System.nanoTime() - baseNanoNs) / 1_000_000L);
+                long fallback = elapsedMs * sampleRate / 1000L;
+                playedFrames = Math.max(0L, Math.min(writtenFrames, fallback));
+            }
+            return playedFrames * 1000L / Math.max(1, sampleRate);
+        }
+    }
     private static void sleepQuietly(long millis) {
         try {
             Thread.sleep(millis);
@@ -557,6 +615,8 @@ public final class ShOverlayReferenceManager {
     private static volatile long videoClockMs;
     private static volatile boolean videoPlaying;
     private static volatile long videoSeekSerial;
+    private static volatile float videoMasterVolume = 1.0f;
+    private static volatile boolean muteMusicForVideo;
     private static long videoLastNs;
     private static long videoLastPtsMs = -1L;
     private static boolean videoNeedsFirstFrame = true;
@@ -608,6 +668,24 @@ public final class ShOverlayReferenceManager {
     /** Включает анимацию/видео в редакторе HUD, даже если референс выключен. */
     public static void setPreviewActive(boolean active) {
         previewActive = active;
+    }
+
+    /** Нужно ли временно останавливать музыку Minecraft, пока показано видео. */
+    public static boolean shouldMuteMusic() {
+        return muteMusicForVideo;
+    }
+
+    private static void setMusicMute(boolean mute) {
+        muteMusicForVideo = mute;
+    }
+
+    private static void refreshVideoMasterVolume() {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft == null || minecraft.options == null) {
+            return;
+        }
+        videoMasterVolume = ShOverlayReference.clampGain(
+                minecraft.options.getSoundSourceVolume(SoundSource.MASTER));
     }
 
     /**
@@ -810,8 +888,10 @@ public final class ShOverlayReferenceManager {
     private static void tickVideo(ShOverlayConfig.ReferenceOverlay config) {
         VideoSession session = currentVideo;
         if (session == null) {
+            setMusicMute(false);
             return;
         }
+        refreshVideoMasterVolume();
         if (session.errorKey != null) {
             String key = session.errorKey;
             String detail = session.errorDetail;
@@ -824,6 +904,14 @@ public final class ShOverlayReferenceManager {
             stopVideo();
             return;
         }
+        boolean visible = config.enabled || previewActive;
+        if (!visible) {
+            videoPlaying = false;
+            setMusicMute(false);
+            return;
+        }
+        setMusicMute(ShOverlayReference.shouldMuteMusicForVideo(session.metaReady,
+                config.enabled, previewActive));
         if (!session.metaReady) {
             return;
         }
@@ -847,10 +935,6 @@ public final class ShOverlayReferenceManager {
         long now = System.nanoTime();
         long dt = Math.min(250L, Math.max(0L, (now - videoLastNs) / 1_000_000L));
         videoLastNs = now;
-        if (!config.enabled && !previewActive) {
-            videoPlaying = false;
-            return;
-        }
 
         VideoFrame first = session.queue.peek();
         if (first != null && videoNeedsFirstFrame) {
@@ -915,6 +999,7 @@ public final class ShOverlayReferenceManager {
         }
         videoClockMs = 0L;
         videoPlaying = false;
+        setMusicMute(false);
         videoLastPtsMs = -1L;
         videoNeedsFirstFrame = true;
         videoLastNs = System.nanoTime();
@@ -1361,6 +1446,7 @@ public final class ShOverlayReferenceManager {
     // ---------------------------------------------------------------------
 
     private static void startVideo(String source, int gen, long initialSeekMs) {
+        refreshVideoMasterVolume();
         VideoSession session = new VideoSession(gen, source, initialSeekMs);
         currentVideo = session;
         videoClockMs = session.initialSeekForPlayer();

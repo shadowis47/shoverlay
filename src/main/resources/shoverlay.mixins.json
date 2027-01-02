@@ -11,6 +11,7 @@
     "LivingEntityMixin",
     "LogoRendererMixin",
     "MouseHandlerMixin",
+    "MusicManagerMixin",
     "OptionsScreenMixin",
     "OptionsSubScreenMixin",
     "PackSelectionModelMixin",

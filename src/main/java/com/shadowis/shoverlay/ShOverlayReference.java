@@ -431,6 +431,93 @@ public final class ShOverlayReference {
         return Math.max(0, Math.min(Math.max(0, durationMs - 1), target));
     }
 
+    /** Ограничение усилия звука видео диапазоном 0..1 (как ползунок мастера Minecraft). */
+    public static float clampGain(float gain) {
+        if (Float.isNaN(gain)) {
+            return 0.0f;
+        }
+        return Math.max(0.0f, Math.min(1.0f, gain));
+    }
+
+    /**
+     * Масштабирует PCM-данные видео на усиление мастера. Поддерживает 8- и 16-битный
+     * PCM (signed/unsigned, little/big endian); усиление плавно меняется от
+     * {@code startGain} к {@code endGain} по кадрам, чтобы не было щелчков.
+     */
+    public static float applyPcmGain(byte[] data, int offset, int length, int sampleSizeBits,
+                                     boolean signed, boolean bigEndian, int channels,
+                                     float startGain, float endGain) {
+        float from = clampGain(startGain);
+        float to = clampGain(endGain);
+        if (data == null || channels <= 0 || length <= 0 || offset < 0 || offset >= data.length) {
+            return to;
+        }
+        if (sampleSizeBits != 8 && sampleSizeBits != 16) {
+            return to;
+        }
+        int bytesPerSample = sampleSizeBits / 8;
+        int frameSize = bytesPerSample * channels;
+        int available = Math.min(length, data.length - offset);
+        int frames = available / frameSize;
+        if (frames <= 0) {
+            return to;
+        }
+        if (from == 1.0f && to == 1.0f) {
+            return to;
+        }
+        for (int frame = 0; frame < frames; frame++) {
+            float t = frames == 1 ? 1.0f : frame / (float) (frames - 1);
+            float gain = from + (to - from) * t;
+            int frameStart = offset + frame * frameSize;
+            for (int ch = 0; ch < channels; ch++) {
+                int pos = frameStart + ch * bytesPerSample;
+                if (bytesPerSample == 2) {
+                    int sample;
+                    if (bigEndian) {
+                        sample = (short) (((data[pos] & 0xFF) << 8) | (data[pos + 1] & 0xFF));
+                    } else {
+                        sample = (short) (((data[pos + 1] & 0xFF) << 8) | (data[pos] & 0xFF));
+                    }
+                    int scaled = Math.round(sample * gain);
+                    if (scaled > 32767) {
+                        scaled = 32767;
+                    } else if (scaled < -32768) {
+                        scaled = -32768;
+                    }
+                    if (bigEndian) {
+                        data[pos] = (byte) (scaled >> 8);
+                        data[pos + 1] = (byte) scaled;
+                    } else {
+                        data[pos] = (byte) scaled;
+                        data[pos + 1] = (byte) (scaled >> 8);
+                    }
+                } else if (signed) {
+                    int scaled = Math.round(((byte) data[pos]) * gain);
+                    if (scaled > 127) {
+                        scaled = 127;
+                    } else if (scaled < -128) {
+                        scaled = -128;
+                    }
+                    data[pos] = (byte) scaled;
+                } else {
+                    int scaled = Math.round((((data[pos] & 0xFF) - 128) * gain)) + 128;
+                    if (scaled > 255) {
+                        scaled = 255;
+                    } else if (scaled < 0) {
+                        scaled = 0;
+                    }
+                    data[pos] = (byte) scaled;
+                }
+            }
+        }
+        return to;
+    }
+
+    /** Нужно ли временно выключать штатную музыку Minecraft, пока показано видео. */
+    public static boolean shouldMuteMusicForVideo(boolean videoReady, boolean enabled, boolean previewActive) {
+        return videoReady && (enabled || previewActive);
+    }
+
     /** Разбор списка аргументов командной строки/путей для drag-and-drop: первый поддерживаемый файл. */
     public static String firstSupportedFile(List<Path> files) {
         if (files == null) {
