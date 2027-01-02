@@ -57,6 +57,8 @@ public class ShOverlay implements ClientModInitializer {
 
     /** Клавиша временного скрытия/показа HUD (по умолчанию F8). */
     public static final int DEFAULT_TOGGLE_HUD_KEY = GLFW.GLFW_KEY_F8;
+    /** Клавиша показа/скрытия оверлея референса (по умолчанию Right Alt). */
+    public static final int DEFAULT_TOGGLE_REFERENCE_KEY = GLFW.GLFW_KEY_RIGHT_ALT;
 
     @Override
     public void onInitializeClient() {
@@ -101,6 +103,11 @@ public class ShOverlay implements ClientModInitializer {
                 InputConstants.Type.KEYSYM,
                 DEFAULT_TOGGLE_HUD_KEY,
                 keyCategory));
+        KeyMapping toggleReferenceKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.shoverlay.toggle_reference",
+                InputConstants.Type.KEYSYM,
+                DEFAULT_TOGGLE_REFERENCE_KEY,
+                keyCategory));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             boolean inWorld = client.player != null && client.level != null;
             if (!inWorld) {
@@ -108,6 +115,7 @@ public class ShOverlay implements ClientModInitializer {
                 ShOverlayCpsTracker.reset();
                 ShOverlayHudVisibility.reset();
             }
+            ShOverlayReferenceManager.sync(ShOverlayConfig.get().referenceOverlay());
             while (openSettingsKey.consumeClick()) {
                 if (client.screen == null && inWorld) {
                     client.setScreen(new ShOverlayConfigScreen(null));
@@ -116,6 +124,13 @@ public class ShOverlay implements ClientModInitializer {
             while (toggleHudKey.consumeClick()) {
                 if (client.screen == null && inWorld) {
                     ShOverlayHudVisibility.toggle();
+                }
+            }
+            while (toggleReferenceKey.consumeClick()) {
+                if (client.screen == null && inWorld) {
+                    ShOverlayConfig.ReferenceOverlay reference = ShOverlayConfig.get().referenceOverlay();
+                    reference.enabled = !reference.enabled;
+                    ShOverlayConfig.get().save();
                 }
             }
         });
@@ -233,6 +248,7 @@ public class ShOverlay implements ClientModInitializer {
             return;
         }
 
+        renderReference(guiGraphics, config);
         renderFps(guiGraphics, config, client, font);
 
         int[] counts = countItems(client.player);
@@ -256,6 +272,15 @@ public class ShOverlay implements ClientModInitializer {
 
         renderCps(guiGraphics, config, font);
         renderCoordinates(guiGraphics, config, client, font);
+    }
+
+    private static void renderReference(GuiGraphics guiGraphics, ShOverlayConfig config) {
+        ShOverlayConfig.ReferenceOverlay reference = config.referenceOverlay();
+        if (!reference.enabled) {
+            return;
+        }
+        ShOverlayReferenceManager.render(guiGraphics, guiGraphics.guiWidth(), guiGraphics.guiHeight(),
+                reference, 1.0f);
     }
 
     private static void renderCps(GuiGraphics guiGraphics, ShOverlayConfig config, Font font) {

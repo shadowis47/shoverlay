@@ -5,6 +5,31 @@
 
 ## [Unreleased]
 
+## [0.1.1-pre2] — 2027-01-02
+
+Пре-релиз ветки `0.1.1`: оверлей референсов (изображения и локальные видео).
+
+### Добавлено
+
+- **Оверлей референсов (`referenceOverlay`)** — один активный референс поверх экрана игры:
+  - изображения PNG/JPG и анимированный GIF из локального файла, по прямой HTTP(S)-ссылке или со страницы Pinterest (best-effort разбор `og:image`/`og:image:secure_url`/`twitter:image` с разрешением относительных ссылок и HTML-сущностей);
+  - локальные видео MP4/M4V/MOV с кодеком H.264 без звука: пауза, цикл и перемотка; декодирование встроенным JCodec 0.2.5 (`implementation include(...)`, ffmpeg/VLC не нужны), кадры ограничиваются 1280 px по большей стороне;
+  - drag-and-drop файла в окно игры и на экраны настроек/источника (выбирается первый поддерживаемый файл);
+  - настройки: включение (`enabled: false` по умолчанию), источник, позиция, масштаб 10–200% (шаг 5%), прозрачность 10–100% (шаг 5%), зеркало, пауза/цикл/перемотка видео, сброс позиции; при 100% референс вписывается в половину ширины и высоты GUI;
+  - перетаскивание и превью референса в редакторе HUD; референс не привязан к профилям `LayoutProfile`, но сбрасывается в `resetHudPositions()`;
+  - клавиша показа/скрытия `key.shoverlay.toggle_reference` (по умолчанию **Right Alt**, переназначается в «Управлении») переключает `referenceOverlay.enabled` и сохраняет конфиг;
+  - раздел «Референс» в экране настроек и отдельный экран ввода источника `ShOverlayReferenceSourceScreen`; статусы загрузки/ошибки (включая «WebP не поддерживается» и «Видео по URL не поддерживается»), понятные размеры и формат;
+  - кэш изображений, загруженных по URL, в `config/shoverlay-references/<sha256>.cache` (атомарная запись).
+- **Локализации** — синхронно добавлены ключи RU/EN для раздела «Референс», экрана источника, статусов и ошибок, клавиши `key.shoverlay.toggle_reference`.
+- **Тесты** — добавлены `ShOverlayReferenceTest` (классификация источников, Pinterest `og:image`, сигнатуры форматов, SHA-256/имя кэша, размеры и масштаб, перемотка, drag-and-drop) и проверки `ReferenceOverlay` в `ShOverlayConfigResetTest` и `ShOverlayLangSyncTest`; всего 25 наборов, 162 теста.
+
+### Изменено
+
+- **Конфиг** — добавлен блок `referenceOverlay` (`configVersion` остаётся `1`); старые конфиги без него получают значения по умолчанию с выключенным оверлеем.
+- **Сборка** — в `build.gradle` добавлена встроенная зависимость `org.jcodec:jcodec:0.2.5`.
+- **Документация** — обновлены `README.md`, `README.en.md`, `CHANGELOG.md`, `docs/CONFIGURATION.md`, `docs/DEVELOPMENT.md`, `docs/FAQ.md`, `IDEAS.md`, `forAI/RULES.md` и описание в `fabric.mod.json`.
+- Версия мода поднята до `0.1.1-pre2`; архив и релиз `v0.1.1-pre1` сохранены без изменений.
+
 ## [0.1.1-pre1] — 2027-01-02
 
 Пре-релиз ветки `0.1.1`: новые счётчики предметов, совместимость конфига `0.1.0` и идемпотентный release workflow.
@@ -653,7 +678,8 @@
 ### Added
 - Визуальная оболочка ShOverlay: имя, иконка и экран-заглушка.
 
-[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.1.1-pre1...HEAD
+[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.1.1-pre2...HEAD
+[0.1.1-pre2]: https://github.com/shadowis47/shoverlay/releases/tag/v0.1.1-pre2
 [0.1.1-pre1]: https://github.com/shadowis47/shoverlay/releases/tag/v0.1.1-pre1
 [0.1.0-pre3]: https://github.com/shadowis47/shoverlay/releases/tag/v0.1.0-pre3
 [0.1.0-pre2]: https://github.com/shadowis47/shoverlay/releases/tag/v0.1.0-pre2

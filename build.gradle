@@ -28,6 +28,9 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
+    // JCodec: декодирование локальных MP4 (H.264) для оверлея референсов; вкладывается внутрь jar
+    implementation include("org.jcodec:jcodec:0.2.5")
+
     // Mod Menu is optional: only needed at compile time for the config screen integration
     modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
 

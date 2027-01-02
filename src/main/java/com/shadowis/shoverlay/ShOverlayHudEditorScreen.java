@@ -34,7 +34,7 @@ public class ShOverlayHudEditorScreen extends Screen {
     private static final int PREVIEW_CPS_RIGHT = 8;
 
     private enum DragKind {
-        NONE, FPS, COUNTER, CPS, COORDINATES
+        NONE, FPS, COUNTER, CPS, COORDINATES, REFERENCE
     }
 
     private final Screen parent;
@@ -104,6 +104,7 @@ public class ShOverlayHudEditorScreen extends Screen {
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
         updateLiveCounts();
+        ShOverlayReferenceManager.setPreviewActive(true);
         if (this.config.gridSnap) {
             renderGrid(guiGraphics);
         }
@@ -235,12 +236,18 @@ public class ShOverlayHudEditorScreen extends Screen {
         return styledMetrics(coordinatesPreviewLines(), this.config.hudStyle(), coordinates.posX, coordinates.posY);
     }
 
+    private int[] referenceMetrics() {
+        int[] m = ShOverlayReferenceManager.metrics(this.width, this.height, this.config.referenceOverlay());
+        return new int[]{m[0], m[1], m[2], m[3], HOVER_PADDING_X, HOVER_PADDING_Y};
+    }
+
     private int[] metricsFor(DragKind kind, ShOverlayItemCounter counter) {
         return switch (kind) {
             case FPS -> fpsMetrics();
             case COUNTER -> counterMetrics(counter);
             case CPS -> cpsMetrics();
             case COORDINATES -> coordinatesMetrics();
+            case REFERENCE -> referenceMetrics();
             case NONE -> new int[]{0, 0, 0, 0, 0, 0};
         };
     }
@@ -251,6 +258,23 @@ public class ShOverlayHudEditorScreen extends Screen {
     }
 
     private void renderHudPreview(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+        int[] rm = referenceMetrics();
+        boolean referenceDrag = this.dragKind == DragKind.REFERENCE;
+        if (referenceDrag || isOverPreview(mouseX, mouseY, rm)) {
+            drawPreviewOutline(guiGraphics, rm, referenceDrag);
+        }
+        ShOverlayConfig.ReferenceOverlay reference = this.config.referenceOverlay();
+        boolean referenceDrawn = ShOverlayReferenceManager.render(guiGraphics, this.width, this.height,
+                reference, reference.enabled ? 1.0f : 0.5f);
+        if (!referenceDrawn) {
+            guiGraphics.fill(rm[0], rm[1], rm[0] + rm[2], rm[1] + rm[3], 0x55000000);
+            guiGraphics.renderOutline(rm[0], rm[1], rm[2], rm[3], 0x88FFFFFF);
+            String status = Component.translatable(ShOverlayReferenceManager.statusKey()).getString();
+            String clipped = this.font.plainSubstrByWidth(status, Math.max(0, rm[2] - 8));
+            guiGraphics.drawCenteredString(this.font, clipped,
+                    rm[0] + rm[2] / 2, rm[1] + rm[3] / 2 - this.font.lineHeight / 2 + 1, 0xCCFFFFFF);
+        }
+
         int[] fm = fpsMetrics();
         if (this.dragKind == DragKind.FPS || isOverPreview(mouseX, mouseY, fm)) {
             drawPreviewOutline(guiGraphics, fm, this.dragKind == DragKind.FPS);
@@ -340,6 +364,12 @@ public class ShOverlayHudEditorScreen extends Screen {
             startDrag(DragKind.FPS, null, event.x(), event.y(), m);
             return true;
         }
+
+        m = referenceMetrics();
+        if (isOverPreview(event.x(), event.y(), m)) {
+            startDrag(DragKind.REFERENCE, null, event.x(), event.y(), m);
+            return true;
+        }
         return false;
     }
 
@@ -367,6 +397,9 @@ public class ShOverlayHudEditorScreen extends Screen {
         }
         if (draggedKind != DragKind.COORDINATES) {
             addRect(rects, coordinatesMetrics());
+        }
+        if (draggedKind != DragKind.REFERENCE) {
+            addRect(rects, referenceMetrics());
         }
         return rects;
     }
@@ -419,6 +452,10 @@ public class ShOverlayHudEditorScreen extends Screen {
                     this.config.coordinates().posX = posX;
                     this.config.coordinates().posY = posY;
                 }
+                case REFERENCE -> {
+                    this.config.referenceOverlay().posX = posX;
+                    this.config.referenceOverlay().posY = posY;
+                }
                 default -> {
                 }
             }
@@ -443,6 +480,7 @@ public class ShOverlayHudEditorScreen extends Screen {
 
     @Override
     public void onClose() {
+        ShOverlayReferenceManager.setPreviewActive(false);
         this.config.save();
         if (this.minecraft != null) {
             this.minecraft.setScreen(this.parent);

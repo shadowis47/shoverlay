@@ -141,6 +141,9 @@ public final class ShOverlayConfig {
     /** Настройки скрытия элементов ванильного интерфейса. */
     public InterfaceTweaks interfaceTweaks = new InterfaceTweaks();
 
+    /** Настройки оверлея референса (изображение или локальное видео). */
+    public ReferenceOverlay referenceOverlay = new ReferenceOverlay();
+
     /** Запрет записи, если невалидный конфиг не удалось сохранить в резервную копию. */
     private transient boolean saveDisabled;
 
@@ -228,6 +231,61 @@ public final class ShOverlayConfig {
             hideBuiltInResourcePacks = other.hideBuiltInResourcePacks;
             hideIncompatiblePackHighlight = other.hideIncompatiblePackHighlight;
             removeNarrator = other.removeNarrator;
+            return this;
+        }
+    }
+
+    /** Оверлей референса: одно активное изображение (PNG/JPG/GIF) или локальное видео MP4 (H.264). */
+    public static final class ReferenceOverlay {
+        /** Показывать ли референс (по умолчанию выключено). */
+        public boolean enabled = false;
+        /** Локальный путь или URL изображения/страницы Pinterest. */
+        public String source = "";
+        /** Горизонтальная позиция центра: 0.0 — левый край, 1.0 — правый. */
+        public double posX = ShOverlayReference.DEFAULT_POS_X;
+        /** Вертикальная позиция верхнего края: 0.0 — верх, 1.0 — низ. */
+        public double posY = ShOverlayReference.DEFAULT_POS_Y;
+        /** Масштаб относительно половины экрана, проценты. */
+        public int scalePercent = 100;
+        /** Непрозрачность, проценты (100 — полностью непрозрачный). */
+        public int opacityPercent = 100;
+        /** Отражать изображение по горизонтали. */
+        public boolean mirror = false;
+        /** Пауза видео. */
+        public boolean videoPaused = false;
+        /** Зацикливать видео. */
+        public boolean videoLoop = true;
+        /** Позиция перемотки видео в миллисекундах. */
+        public long videoPositionMs = 0L;
+
+        public float scale() {
+            return scalePercent / 100.0f;
+        }
+
+        public float opacity() {
+            return opacityPercent / 100.0f;
+        }
+
+        public ReferenceOverlay copy() {
+            ReferenceOverlay copy = new ReferenceOverlay();
+            copy.copyFrom(this);
+            return copy;
+        }
+
+        public ReferenceOverlay copyFrom(ReferenceOverlay other) {
+            if (other == null) {
+                return this;
+            }
+            enabled = other.enabled;
+            source = other.source == null ? "" : other.source;
+            posX = other.posX;
+            posY = other.posY;
+            scalePercent = other.scalePercent;
+            opacityPercent = other.opacityPercent;
+            mirror = other.mirror;
+            videoPaused = other.videoPaused;
+            videoLoop = other.videoLoop;
+            videoPositionMs = other.videoPositionMs;
             return this;
         }
     }
@@ -549,6 +607,14 @@ public final class ShOverlayConfig {
         return hudStyle;
     }
 
+    /** Настройки оверлея референса (всегда не null). */
+    public ReferenceOverlay referenceOverlay() {
+        if (referenceOverlay == null) {
+            referenceOverlay = new ReferenceOverlay();
+        }
+        return referenceOverlay;
+    }
+
     public ShOverlayProfile activeProfileEnum() {
         ShOverlayProfile profile = ShOverlayProfile.fromId(activeProfile);
         return profile == null ? ShOverlayProfile.PVP : profile;
@@ -649,6 +715,8 @@ public final class ShOverlayConfig {
         cps().posY = defaults.cps.posY;
         coordinates().posX = defaults.coordinates.posX;
         coordinates().posY = defaults.coordinates.posY;
+        referenceOverlay().posX = ShOverlayReference.DEFAULT_POS_X;
+        referenceOverlay().posY = ShOverlayReference.DEFAULT_POS_Y;
         clamp();
         save();
     }
@@ -917,6 +985,7 @@ public final class ShOverlayConfig {
         mainMenu = other.mainMenu().copy();
         irisShaders = other.irisShaders().copy();
         interfaceTweaks = other.interfaceTweaks().copy();
+        referenceOverlay = other.referenceOverlay().copy();
     }
 
     public void clamp() {
@@ -948,6 +1017,7 @@ public final class ShOverlayConfig {
         }
 
         interfaceTweaks();
+        clampReferenceOverlay(referenceOverlay());
 
         if (profiles != null) {
             if (profiles.pvp == null) {
@@ -1001,6 +1071,17 @@ public final class ShOverlayConfig {
             style.color = ShOverlayColor.WHITE;
         }
         style.scalePercent = snapScale(style.scalePercent);
+    }
+
+    private static void clampReferenceOverlay(ReferenceOverlay reference) {
+        reference.source = ShOverlayReference.normalizeSource(reference.source);
+        reference.posX = ShOverlayLayout.clampFraction(reference.posX, ShOverlayReference.DEFAULT_POS_X);
+        reference.posY = ShOverlayLayout.clampFraction(reference.posY, ShOverlayReference.DEFAULT_POS_Y);
+        reference.scalePercent = ShOverlayReference.snapScalePercent(reference.scalePercent);
+        reference.opacityPercent = ShOverlayReference.snapOpacityPercent(reference.opacityPercent);
+        if (reference.videoPositionMs < 0L) {
+            reference.videoPositionMs = 0L;
+        }
     }
 
     private void clampLayoutProfile(LayoutProfile layout) {

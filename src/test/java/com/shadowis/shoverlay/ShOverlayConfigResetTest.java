@@ -227,6 +227,112 @@ class ShOverlayConfigResetTest {
     }
 
     @Test
+    void referenceOverlayDefaultsAreDisabledAndSafe() {
+        ShOverlayConfig config = ShOverlayConfig.createDefaults();
+        ShOverlayConfig.ReferenceOverlay reference = config.referenceOverlay();
+        assertNotNull(reference);
+        assertFalse(reference.enabled);
+        assertEquals("", reference.source);
+        assertEquals(ShOverlayReference.DEFAULT_POS_X, reference.posX, 1e-9);
+        assertEquals(ShOverlayReference.DEFAULT_POS_Y, reference.posY, 1e-9);
+        assertEquals(100, reference.scalePercent);
+        assertEquals(100, reference.opacityPercent);
+        assertFalse(reference.mirror);
+        assertFalse(reference.videoPaused);
+        assertTrue(reference.videoLoop);
+        assertEquals(0L, reference.videoPositionMs);
+        assertEquals(1.0f, reference.scale(), 1e-6f);
+        assertEquals(1.0f, reference.opacity(), 1e-6f);
+    }
+
+    @Test
+    void referenceOverlayRoundTripsAndLegacyConfigWithoutFieldStaysDisabled(@TempDir Path dir) throws IOException {
+        ShOverlayConfig config = ShOverlayConfig.createDefaults();
+        ShOverlayConfig.ReferenceOverlay reference = config.referenceOverlay();
+        reference.enabled = true;
+        reference.source = "https://www.pinterest.com/pin/1/";
+        reference.posX = 0.2;
+        reference.posY = 0.8;
+        reference.scalePercent = 65;
+        reference.opacityPercent = 45;
+        reference.mirror = true;
+        reference.videoPaused = true;
+        reference.videoLoop = false;
+        reference.videoPositionMs = 1234L;
+
+        Path file = dir.resolve("shoverlay.json");
+        Files.writeString(file, GSON.toJson(config), StandardCharsets.UTF_8);
+        ShOverlayConfig restored = ShOverlayConfig.readConfig(file);
+        assertNotNull(restored);
+        ShOverlayConfig.ReferenceOverlay restoredRef = restored.referenceOverlay();
+        assertTrue(restoredRef.enabled);
+        assertEquals("https://www.pinterest.com/pin/1/", restoredRef.source);
+        assertEquals(0.2, restoredRef.posX, 1e-9);
+        assertEquals(0.8, restoredRef.posY, 1e-9);
+        assertEquals(65, restoredRef.scalePercent);
+        assertEquals(45, restoredRef.opacityPercent);
+        assertTrue(restoredRef.mirror);
+        assertTrue(restoredRef.videoPaused);
+        assertFalse(restoredRef.videoLoop);
+        assertEquals(1234L, restoredRef.videoPositionMs);
+
+        Path legacy = dir.resolve("legacy.json");
+        Files.writeString(legacy, "{\"configVersion\":1,\"enabled\":false,\"activeProfile\":\"pvp\"}",
+                StandardCharsets.UTF_8);
+        ShOverlayConfig legacyRestored = ShOverlayConfig.readConfig(legacy);
+        assertNotNull(legacyRestored);
+        assertNotNull(legacyRestored.referenceOverlay());
+        assertFalse(legacyRestored.referenceOverlay().enabled);
+        assertEquals("", legacyRestored.referenceOverlay().source);
+    }
+
+    private static void disableSaving(ShOverlayConfig config) {
+        try {
+            java.lang.reflect.Field field = ShOverlayConfig.class.getDeclaredField("saveDisabled");
+            field.setAccessible(true);
+            field.setBoolean(config, true);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    @Test
+    void clampLimitsReferenceOverlayValuesAndResetRestoresPosition() {
+        ShOverlayConfig config = ShOverlayConfig.createDefaults();
+        ShOverlayConfig.ReferenceOverlay reference = config.referenceOverlay();
+        reference.source = "  \"C:\\refs\\a.png\"  ";
+        reference.posX = -3.0;
+        reference.posY = 4.0;
+        reference.scalePercent = 104;
+        reference.opacityPercent = 44;
+        reference.videoPositionMs = -10L;
+
+        config.clamp();
+
+        assertEquals("C:\\refs\\a.png", reference.source);
+        assertEquals(0.0, reference.posX, 1e-9);
+        assertEquals(1.0, reference.posY, 1e-9);
+        assertEquals(105, reference.scalePercent);
+        assertEquals(45, reference.opacityPercent);
+        assertEquals(0L, reference.videoPositionMs);
+
+        reference.posX = 0.1;
+        reference.posY = 0.9;
+        disableSaving(config);
+        config.resetHudPositions();
+        assertEquals(ShOverlayReference.DEFAULT_POS_X, reference.posX, 1e-9);
+        assertEquals(ShOverlayReference.DEFAULT_POS_Y, reference.posY, 1e-9);
+
+        reference.enabled = true;
+        reference.source = "C:\\refs\\a.png";
+        reference.scalePercent = 150;
+        config.applyProfile(ShOverlayProfile.MINIMAL);
+        assertTrue(reference.enabled);
+        assertEquals("C:\\refs\\a.png", reference.source);
+        assertEquals(150, reference.scalePercent);
+    }
+
+    @Test
     void resetToDefaultsRestoresAllFieldsAndProfiles() {
         ShOverlayConfig config = ShOverlayConfig.createDefaults();
         config.enabled = false;
@@ -252,6 +358,10 @@ class ShOverlayConfigResetTest {
         config.interfaceTweaks().hideBuiltInResourcePacks = true;
         config.interfaceTweaks().hideIncompatiblePackHighlight = true;
         config.interfaceTweaks().removeNarrator = true;
+        config.referenceOverlay().enabled = true;
+        config.referenceOverlay().source = "C:\\refs\\a.png";
+        config.referenceOverlay().scalePercent = 150;
+        config.referenceOverlay().mirror = true;
         config.profiles.pvp.scalePercent = 50;
 
         config.resetToDefaults();

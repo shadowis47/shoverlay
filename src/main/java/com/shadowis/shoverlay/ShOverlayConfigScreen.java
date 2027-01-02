@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -45,6 +46,7 @@ public class ShOverlayConfigScreen extends Screen {
 
     private enum Section {
         WIDGETS("shoverlay.tab.widgets"),
+        REFERENCE("shoverlay.tab.reference"),
         APPEARANCE("shoverlay.tab.appearance"),
         GRAPHICS("shoverlay.tab.graphics"),
         MAIN_MENU("shoverlay.tab.main_menu"),
@@ -91,6 +93,7 @@ public class ShOverlayConfigScreen extends Screen {
     private int scroll;
     private int draggingSliderIndex = -1;
     private Component notice;
+    private Component referenceNotice;
 
     public ShOverlayConfigScreen(Screen parent) {
         super(Component.translatable("shoverlay.config.title"));
@@ -122,6 +125,7 @@ public class ShOverlayConfigScreen extends Screen {
         List<Row> list = new ArrayList<>();
         switch (this.activeSection) {
             case WIDGETS -> buildWidgetRows(list);
+            case REFERENCE -> buildReferenceRows(list);
             case APPEARANCE -> buildAppearanceRows(list);
             case GRAPHICS -> buildGraphicsRows(list);
             case MAIN_MENU -> buildMainMenuRows(list);
@@ -188,6 +192,147 @@ public class ShOverlayConfigScreen extends Screen {
         list.add(choice(tr("shoverlay.config.resetPositions"),
                 () -> tr("shoverlay.config.apply"),
                 () -> this.config.resetHudPositions()));
+    }
+
+    private void buildReferenceRows(List<Row> list) {
+        ShOverlayConfig.ReferenceOverlay reference = this.config.referenceOverlay();
+        list.add(toggle(tr("shoverlay.option.reference_enabled"),
+                () -> reference.enabled, value -> reference.enabled = value));
+        list.add(choice(tr("shoverlay.option.reference_source"),
+                () -> {
+                    String source = ShOverlayReference.normalizeSource(reference.source);
+                    return source.isEmpty()
+                            ? tr("shoverlay.reference.source.none")
+                            : Component.literal(shortenSource(source));
+                },
+                () -> {
+                    if (this.minecraft != null) {
+                        this.minecraft.setScreen(new ShOverlayReferenceSourceScreen(this, this.config));
+                    }
+                }));
+        list.add(staticRow(tr("shoverlay.option.reference_status"),
+                () -> {
+                    Component value = Component.translatable(ShOverlayReferenceManager.statusKey());
+                    String detail = ShOverlayReferenceManager.statusDetail();
+                    if (detail != null && !detail.isBlank()) {
+                        value = Component.empty()
+                                .append(Component.translatable(ShOverlayReferenceManager.statusKey()))
+                                .append(Component.literal(" (" + detail + ")"));
+                    }
+                    return value;
+                }));
+        if (this.referenceNotice != null) {
+            Component result = this.referenceNotice;
+            list.add(staticRow(tr("shoverlay.config.result"), () -> result));
+        }
+        if (ShOverlayReferenceManager.status() == ShOverlayReferenceManager.Status.READY) {
+            int mediaWidth = ShOverlayReferenceManager.mediaWidth();
+            int mediaHeight = ShOverlayReferenceManager.mediaHeight();
+            list.add(staticRow(tr("shoverlay.option.reference_dimensions"),
+                    () -> Component.literal(mediaWidth + " × " + mediaHeight)));
+        }
+        list.add(divider());
+        list.add(referenceSlider("shoverlay.option.reference_scale",
+                () -> reference.scalePercent,
+                value -> reference.scalePercent = value,
+                ShOverlayReference.MIN_SCALE_PERCENT, ShOverlayReference.MAX_SCALE_PERCENT,
+                ShOverlayReference.SCALE_STEP, true));
+        list.add(referenceSlider("shoverlay.option.reference_opacity",
+                () -> reference.opacityPercent,
+                value -> reference.opacityPercent = value,
+                ShOverlayReference.MIN_OPACITY_PERCENT, ShOverlayReference.MAX_OPACITY_PERCENT,
+                ShOverlayReference.OPACITY_STEP, true));
+        list.add(toggle(tr("shoverlay.option.reference_mirror"),
+                () -> reference.mirror, value -> reference.mirror = value));
+        list.add(divider());
+        list.add(toggle(tr("shoverlay.option.reference_video_paused"),
+                () -> reference.videoPaused, value -> reference.videoPaused = value));
+        list.add(toggle(tr("shoverlay.option.reference_video_loop"),
+                () -> reference.videoLoop, value -> reference.videoLoop = value));
+        list.add(new Row(RowKind.SLIDER,
+                tr("shoverlay.option.reference_video_position"),
+                () -> {
+                    long duration = ShOverlayReferenceManager.mediaDurationMs();
+                    if (!ShOverlayReferenceManager.isVideo() || duration <= 0L) {
+                        return tr("shoverlay.reference.source.none");
+                    }
+                    long position = ShOverlayReferenceManager.currentVideoPositionMs();
+                    return Component.literal(formatTime(position) + " / " + formatTime(duration));
+                },
+                null,
+                () -> {
+                    long duration = ShOverlayReferenceManager.mediaDurationMs();
+                    if (!ShOverlayReferenceManager.isVideo() || duration <= 0L) {
+                        return 0.0;
+                    }
+                    return ShOverlayReferenceManager.currentVideoPositionMs() / (double) duration;
+                },
+                fraction -> {
+                    long duration = ShOverlayReferenceManager.mediaDurationMs();
+                    if (ShOverlayReferenceManager.isVideo() && duration > 0L) {
+                        ShOverlayReferenceManager.requestSeek(reference,
+                                ShOverlayReference.seekMs(duration, fraction));
+                    }
+                },
+                null));
+        list.add(divider());
+        list.add(choice(tr("shoverlay.option.reference_reset_position"),
+                () -> tr("shoverlay.config.apply"),
+                () -> {
+                    reference.posX = ShOverlayReference.DEFAULT_POS_X;
+                    reference.posY = ShOverlayReference.DEFAULT_POS_Y;
+                }));
+        list.add(staticRow(tr("shoverlay.reference.formats"),
+                () -> tr("shoverlay.reference.formats_hint")));
+        list.add(staticRow(tr("shoverlay.reference.drop_hint"),
+                () -> tr("shoverlay.reference.drop_hint_value")));
+    }
+
+    private static String shortenSource(String source) {
+        String value = source;
+        if (ShOverlayReference.isHttpUrl(value)) {
+            int scheme = value.indexOf("://");
+            if (scheme >= 0) {
+                value = value.substring(scheme + 3);
+            }
+            int slash = value.indexOf('/');
+            if (slash > 0) {
+                value = value.substring(0, slash) + "/…" + value.substring(Math.max(slash + 1, value.length() - 12));
+            }
+        } else {
+            int slash = Math.max(value.lastIndexOf('/'), value.lastIndexOf('\\'));
+            if (slash >= 0 && slash < value.length() - 1) {
+                value = value.substring(slash + 1);
+            }
+        }
+        return value.length() > 48 ? value.substring(0, 45) + "…" : value;
+    }
+
+    private static String formatTime(long millis) {
+        long seconds = Math.max(0L, millis) / 1000L;
+        long minutes = seconds / 60L;
+        long rest = seconds % 60L;
+        return String.format("%d:%02d", minutes, rest);
+    }
+
+    private Row referenceSlider(String labelKey, java.util.function.IntSupplier getter,
+                                java.util.function.IntConsumer setter, int min, int max, int step,
+                                boolean percent) {
+        int range = max - min;
+        return new Row(RowKind.SLIDER, tr(labelKey),
+                () -> {
+                    int value = getter.getAsInt();
+                    value = Math.max(min, Math.min(max, Math.round(value / (float) step) * step));
+                    return Component.literal(value + (percent ? "%" : ""));
+                },
+                null,
+                () -> (getter.getAsInt() - min) / (double) range,
+                fraction -> {
+                    int raw = min + (int) Math.round(fraction * range);
+                    int snapped = Math.max(min, Math.min(max, Math.round(raw / (float) step) * step));
+                    setter.accept(snapped);
+                },
+                null);
     }
 
     private void buildAppearanceRows(List<Row> list) {
@@ -651,6 +796,7 @@ public class ShOverlayConfigScreen extends Screen {
                     this.scroll = 0;
                     this.draggingSliderIndex = -1;
                     this.notice = null;
+                    this.referenceNotice = null;
                     rebuildRows();
                 }
                 return true;
@@ -727,6 +873,30 @@ public class ShOverlayConfigScreen extends Screen {
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+    }
+
+    @Override
+    public void onFilesDrop(List<Path> files) {
+        if (files == null || files.isEmpty()) {
+            return;
+        }
+        String source = ShOverlayReference.firstSupportedFile(files);
+        this.activeSection = Section.REFERENCE;
+        this.scroll = 0;
+        if (source.isEmpty()) {
+            this.referenceNotice = tr("shoverlay.reference.error.unsupported");
+            rebuildRows();
+            return;
+        }
+        ShOverlayConfig.ReferenceOverlay reference = this.config.referenceOverlay();
+        reference.source = ShOverlayReference.normalizeSource(source);
+        reference.enabled = true;
+        reference.videoPositionMs = 0L;
+        this.referenceNotice = null;
+        ShOverlayReferenceManager.sync(reference);
+        this.config.clamp();
+        this.config.save();
+        rebuildRows();
     }
 
     @Override

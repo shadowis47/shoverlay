@@ -316,6 +316,65 @@ class ShOverlayLangSyncTest {
     }
 
     @Test
+    void referenceOverlayTranslationsArePresentInBothLocales() throws IOException {
+        Set<String> ru = keys("ru_ru.json");
+        Set<String> en = keys("en_us.json");
+        String[] required = {
+                "shoverlay.tab.reference",
+                "key.shoverlay.toggle_reference",
+                "shoverlay.option.reference_enabled",
+                "shoverlay.option.reference_source",
+                "shoverlay.option.reference_status",
+                "shoverlay.option.reference_dimensions",
+                "shoverlay.option.reference_scale",
+                "shoverlay.option.reference_opacity",
+                "shoverlay.option.reference_mirror",
+                "shoverlay.option.reference_video_paused",
+                "shoverlay.option.reference_video_loop",
+                "shoverlay.option.reference_video_position",
+                "shoverlay.option.reference_reset_position",
+                "shoverlay.reference.source.title",
+                "shoverlay.reference.source.subtitle",
+                "shoverlay.reference.source.hint",
+                "shoverlay.reference.source.apply",
+                "shoverlay.reference.source.clear",
+                "shoverlay.reference.source.none",
+                "shoverlay.reference.source.help1",
+                "shoverlay.reference.source.help2",
+                "shoverlay.reference.source.help3",
+                "shoverlay.reference.formats",
+                "shoverlay.reference.formats_hint",
+                "shoverlay.reference.drop_hint",
+                "shoverlay.reference.drop_hint_value",
+                "shoverlay.reference.status.idle",
+                "shoverlay.reference.status.loading",
+                "shoverlay.reference.status.ready_image",
+                "shoverlay.reference.status.ready_gif",
+                "shoverlay.reference.status.ready_video",
+                "shoverlay.reference.error.unsupported",
+                "shoverlay.reference.error.webp",
+                "shoverlay.reference.error.video_url",
+                "shoverlay.reference.error.not_found",
+                "shoverlay.reference.error.io",
+                "shoverlay.reference.error.http",
+                "shoverlay.reference.error.invalid_image",
+                "shoverlay.reference.error.no_image",
+                "shoverlay.reference.error.gif_too_large",
+                "shoverlay.reference.error.too_large",
+                "shoverlay.reference.error.video_codec",
+                "shoverlay.reference.error.video"
+        };
+        for (String key : required) {
+            assertTrue(ru.contains(key), "ru_ru.json is missing " + key);
+            assertTrue(en.contains(key), "en_us.json is missing " + key);
+        }
+        String enText = Files.readString(LANG_DIR.resolve("en_us.json"), StandardCharsets.UTF_8);
+        assertTrue(enText.contains("MP4 (H.264)"));
+        assertTrue(enText.contains("WebP is not supported"));
+        assertTrue(enText.contains("Show or hide the reference overlay"));
+    }
+
+    @Test
     void zoomifyTranslationsArePresentAndNonEmptyInBothLocales() throws IOException {
         String[][] keys = {
                 {"shoverlay.option.hide_hud_on_zoomify",
