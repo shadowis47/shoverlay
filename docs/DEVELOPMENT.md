@@ -121,13 +121,14 @@ gradlew.bat test
 
 ## Проверка перед релизом
 
-1. `gradlew.bat clean build` завершается с `BUILD SUCCESSFUL`, тесты проходят.
-2. `build.bat` завершается с кодом 0.
-3. Jar в `build/libs` (`shoverlay-<версия>+1.21.11-fabric.jar` и `-sources.jar`) совпадает по SHA256 с копией в `versions/<версия>/`.
-4. Внутри jar: актуальный `fabric.mod.json`, классы, ресурсы, иконка, валидные UTF-8 JSON; тестовых классов нет.
-5. Байткод Java 21 (major 65), Mod Menu и Sodium не вшиты.
-6. В `src` нет остатков `fpsmod` и пакета `com.example`.
-7. Обновлены `CHANGELOG.md`, при необходимости `README.md`, `docs/` и `IDEAS.md`.
+1. Перед сборкой новой версии убедиться, что предыдущая версия сохранена в `versions/<версия>/` (оба jar) и запушена на GitHub; затем очистить `build/libs` (`Remove-Item build/libs -Recurse -Force` или `gradlew clean`).
+2. `gradlew.bat clean build` завершается с `BUILD SUCCESSFUL`, тесты проходят.
+3. `build.bat` завершается с кодом 0.
+4. Jar в `build/libs` (`shoverlay-<версия>+1.21.11-fabric.jar` и `-sources.jar`) совпадает по SHA256 с копией в `versions/<версия>/`.
+5. Внутри jar: актуальный `fabric.mod.json`, классы, ресурсы, иконка, валидные UTF-8 JSON; тестовых классов нет.
+6. Байткод Java 21 (major 65), Mod Menu и Sodium не вшиты.
+7. В `src` нет остатков `fpsmod` и пакета `com.example`.
+8. Обновлены `CHANGELOG.md`, при необходимости `README.md`, `docs/` и `IDEAS.md`.
 
 ## Процесс релиза
 
@@ -157,6 +158,6 @@ gradlew.bat test
 Правило: **никогда не удалять и не перезаписывать старую рабочую версию, пока она не сохранена в `versions/<версия>/`.**
 
 - `versions/<версия>/` хранит `shoverlay-<версия>+1.21.11-fabric.jar` и `shoverlay-<версия>+1.21.11-fabric-sources.jar`.
-- `build/libs` — временная папка, `gradlew clean` её очищает.
+- `build/libs` — временная папка; перед сборкой новой версии её нужно очистить (`Remove-Item build/libs -Recurse -Force` или `gradlew clean`), но только если предыдущая версия уже сохранена в `versions/<версия>/` и запушена на GitHub.
 - После сборки сверяйте SHA256 между `build/libs` и `versions/<версия>/`.
 - Старые архивы в `versions/old/` не трогать.
