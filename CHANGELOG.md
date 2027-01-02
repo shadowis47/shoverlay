@@ -5,6 +5,27 @@
 
 ## [Unreleased]
 
+## [0.1.1-pre1] — 2027-01-02
+
+Пре-релиз ветки `0.1.1`: новые счётчики предметов, совместимость конфига `0.1.0` и идемпотентный release workflow.
+
+### Добавлено
+
+- **Новые счётчики предметов** — эндер-жемчуг (`enderPearls`), фейерверки (`fireworks`) и золотые морковки (`goldenCarrots`): иконка 16×16 + число под ней, скрытие при нуле, общий стиль счётчиков, отдельные позиции, поддержка в экране настроек, редакторе HUD и на странице Sodium «ShOverlay: Счётчики». По умолчанию новые счётчики включены в новых конфигах и в профиле PvP; в профилях «Строительство» и «Минимализм» выключены.
+- **Совместимость конфига `0.1.0`** — `configVersion` остаётся `1`; при загрузке конфига, где у счётчиков нет новых полей, новые счётчики выключаются в текущих настройках и во всех профилях, чтобы HUD не изменился неожиданно после обновления. Существующие настройки и позиции старых счётчиков сохраняются. При сохранении новый конфиг получает все новые поля.
+- **Тесты** — добавлены проверки новых счётчиков, загрузки конфига `0.1.0`, кругового сохранения новых полей, ограничения их позиций и локализаций (`ShOverlayConfigResetTest`, `ShOverlayLangSyncTest`).
+
+### Исправлено
+
+- **Release workflow** — `.github/workflows/release.yml` теперь идемпотентен: если релиз с тегом уже существует (например, создан вручную), workflow обновляет jar-ассеты через `gh release upload --clobber`, заголовок и описание вместо ошибки `release already exists`. Стабильные теги помечаются как latest, пре-релизы — как pre-release.
+- **Логи тестов** — папка `logs/` добавлена в `.gitignore`.
+
+### Изменено
+
+- **Локализации** — синхронно добавлены ключи RU/EN `shoverlay.counter.enderPearls`, `shoverlay.counter.fireworks`, `shoverlay.counter.goldenCarrots`.
+- **Документация** — обновлены `README.md`, `README.en.md`, `CHANGELOG.md`, `docs/CONFIGURATION.md`, `docs/DEVELOPMENT.md`, `docs/FAQ.md`, `IDEAS.md` и `forAI/RULES.md`.
+- Версия мода поднята до `0.1.1-pre1`; архив и релиз `v0.1.0` сохранены без изменений.
+
 ## [0.1.0] — 2027-01-02
 
 Стабильный релиз ветки `0.1.0`.
@@ -632,7 +653,8 @@
 ### Added
 - Визуальная оболочка ShOverlay: имя, иконка и экран-заглушка.
 
-[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.1.0-pre3...HEAD
+[Unreleased]: https://github.com/shadowis47/shoverlay/compare/v0.1.1-pre1...HEAD
+[0.1.1-pre1]: https://github.com/shadowis47/shoverlay/releases/tag/v0.1.1-pre1
 [0.1.0-pre3]: https://github.com/shadowis47/shoverlay/releases/tag/v0.1.0-pre3
 [0.1.0-pre2]: https://github.com/shadowis47/shoverlay/releases/tag/v0.1.0-pre2
 [0.1.0-pre1]: https://github.com/shadowis47/shoverlay/releases/tag/v0.1.0-pre1

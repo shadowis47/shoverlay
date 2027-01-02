@@ -12,7 +12,7 @@
 **ShOverlay** is a lightweight client-side HUD mod for **Minecraft 1.21.11** on **Fabric**.
 It shows FPS, CPS, coordinates, item counters and durability tooltips, supports client-side night vision and HUD layout profiles and is configurable in-game.
 
-> Current version: **0.1.0**. Download and browse builds on [Releases](https://github.com/shadowis47/shoverlay/releases).
+> Current version: **0.1.1-pre1**. Download and browse builds on [Releases](https://github.com/shadowis47/shoverlay/releases).
 
 ## Features
 
@@ -25,7 +25,7 @@ It shows FPS, CPS, coordinates, item counters and durability tooltips, supports 
 - **HUD profiles** — one-click switch between **PvP** (FPS, CPS and all item counters; coordinates off), **Building** (FPS and coordinates with facing; combat counters off) and **Minimal** (only a compact corner FPS counter). Each profile stores its own visibility, positions and styles; the current profile can be reset to its default layout.
 - **Dedicated HUD editor** — the "Edit HUD" button opens a clean screen with no overlapping settings: only the game world, live widgets (FPS, counters, CPS, coordinates), magnetic grid and alignment guides are visible. A compact bottom bar offers "Grid: ON/OFF", "Reset positions" and "Back".
 - **Magnetic grid and alignment guides** — dragging any widget in the HUD editor snaps to a grid (step 4/8/16 px) and shows thin alignment guides for screen center and other widget edges; holding **Shift** disables snapping.
-- **Item counters** — arrows (all types), totems of undying, golden apples and enchanted golden apples: 16×16 icon + count below it. A counter hides at zero; all counters share one style and have individual positions.
+- **Item counters** — arrows (all types), totems of undying, golden apples, enchanted golden apples, ender pearls, fireworks and golden carrots: 16×16 icon + count below it. A counter hides at zero; all counters share one style and have individual positions. In `0.1.0` configs the new counters stay disabled after updating; new configs enable them by default.
 - **Durability tooltips** — "Durability: left / max (%)" line colored by remaining durability: above 50% green, above 25% yellow, otherwise red. With AppleSkin installed, the line is inserted before AppleSkin's built-in FoodOverlay line so its block is not split.
 - **Five Minecraft graphics presets** — from absolute minimum to maximum: "Minimum" (render distance 2, simulation 5, FAST, no AO, shadows, biome blend or mipmaps), "Low" (render distance 6, simulation 5, FAST, 3×3 biome blend, mipmap 1), "Medium" (render distance 12, simulation 8, FANCY, 5×5 biome blend, mipmap 2), "High" (render distance 16, simulation 10, FANCY, 9×9 biome blend, mipmap 3) and "Maximum" (render distance 24, simulation 16, FABULOUS, 15×15 biome blend, mipmap 4). Clouds are disabled, V-Sync is off and the FPS limit is 260 in every preset; only standard Minecraft settings (`options.txt`) are changed, keeping Sodium compatibility.
 - **Main menu customization (off by default)** — the `mainMenu` config block replaces the `TitleScreen` panorama with a tiled 32×32 block texture (`RANDOM`, `DIRT`, `COBBLESTONE`, `END_STONE`, `NETHERRACK`, `VANILLA`) with a 50% dark overlay, fully hides the MINECRAFT logo and Edition subtitle, separately hides only the yellow splash text (`hideSplash`), hides the version and loader line (`hideVersion`), the copyright notice (`hideCopyright`) and the Realms button (`hideRealms`) with compact reflow of the remaining buttons, and left-aligns all main menu buttons with a 28 px margin and vertical centering. `mainMenu.enabled` is `false` by default, so the main menu stays completely vanilla until enabled manually. `RANDOM` picks a block once per screen open. Compatible with Mod Menu (all button layouts, keeping the Mods button when `hideRealms` is on), ImmediatelyFast and Resourcify.
@@ -100,7 +100,7 @@ All integrations are optional: ShOverlay works normally without them. In `fabric
 
 ## Installation
 
-1. Download the latest `shoverlay-<version>+1.21.11-fabric.jar` (for example, `shoverlay-0.1.0+1.21.11-fabric.jar`) from [Releases](https://github.com/shadowis47/shoverlay/releases/latest).
+1. Download the latest `shoverlay-<version>+1.21.11-fabric.jar` (for example, `shoverlay-0.1.1-pre1+1.21.11-fabric.jar`) from [Releases](https://github.com/shadowis47/shoverlay/releases/latest).
    Files named `shoverlay-<version>+1.21.11-fabric-sources.jar` are sources for developers; do not put them into `mods`.
 2. Install [Fabric Loader](https://fabricmc.net/use/installer/) and [Fabric API](https://modrinth.com/mod/fabric-api) for Minecraft 1.21.11.
 3. Put the mod jar into your instance's `mods` folder.

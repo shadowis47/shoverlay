@@ -293,6 +293,29 @@ class ShOverlayLangSyncTest {
     }
 
     @Test
+    void newItemCounterTranslationsArePresentInBothLocales() throws IOException {
+        Set<String> ru = keys("ru_ru.json");
+        Set<String> en = keys("en_us.json");
+        String[] required = {
+                "shoverlay.counter.enderPearls",
+                "shoverlay.counter.fireworks",
+                "shoverlay.counter.goldenCarrots"
+        };
+        for (String key : required) {
+            assertTrue(ru.contains(key), "ru_ru.json is missing " + key);
+            assertTrue(en.contains(key), "en_us.json is missing " + key);
+        }
+        String ruText = Files.readString(LANG_DIR.resolve("ru_ru.json"), StandardCharsets.UTF_8);
+        String enText = Files.readString(LANG_DIR.resolve("en_us.json"), StandardCharsets.UTF_8);
+        assertTrue(ruText.contains("Эндер-жемчуг"));
+        assertTrue(ruText.contains("Фейерверки"));
+        assertTrue(ruText.contains("Золотые морковки"));
+        assertTrue(enText.contains("Ender pearls"));
+        assertTrue(enText.contains("Fireworks"));
+        assertTrue(enText.contains("Golden carrots"));
+    }
+
+    @Test
     void zoomifyTranslationsArePresentAndNonEmptyInBothLocales() throws IOException {
         String[][] keys = {
                 {"shoverlay.option.hide_hud_on_zoomify",

@@ -46,6 +46,7 @@ java_pid*
 *.tmp
 *.temp
 local.properties
+logs/
 
 # --- AI workspace (локально, не в репозиторий) ---
 forAI/

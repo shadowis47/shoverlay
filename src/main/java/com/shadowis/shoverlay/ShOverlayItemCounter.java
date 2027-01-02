@@ -5,7 +5,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /**
- * Счётчики предметов на HUD (стрелы, тотемы, золотые и зачарованные яблоки).
+ * Счётчики предметов на HUD (стрелы, тотемы, золотые и зачарованные яблоки,
+ * эндер-жемчуг, фейерверки и золотые морковки).
  * Каждый счётчик показывает иконку предмета, а под ней — количество в инвентаре и левой руке.
  */
 public enum ShOverlayItemCounter {
@@ -13,7 +14,10 @@ public enum ShOverlayItemCounter {
     TOTEMS("totems", "shoverlay.counter.totems", 2, Items.TOTEM_OF_UNDYING),
     GOLDEN_APPLES("goldenApples", "shoverlay.counter.goldenApples", 3, Items.GOLDEN_APPLE),
     ENCHANTED_GOLDEN_APPLES("enchantedGoldenApples", "shoverlay.counter.enchantedGoldenApples", 1,
-            Items.ENCHANTED_GOLDEN_APPLE);
+            Items.ENCHANTED_GOLDEN_APPLE),
+    ENDER_PEARLS("enderPearls", "shoverlay.counter.enderPearls", 16, Items.ENDER_PEARL),
+    FIREWORKS("fireworks", "shoverlay.counter.fireworks", 64, Items.FIREWORK_ROCKET),
+    GOLDEN_CARROTS("goldenCarrots", "shoverlay.counter.goldenCarrots", 64, Items.GOLDEN_CARROT);
 
     /** Идентификатор для конфига, локализации и Sodium. */
     public final String id;
@@ -38,6 +42,9 @@ public enum ShOverlayItemCounter {
             case TOTEMS -> item == Items.TOTEM_OF_UNDYING;
             case GOLDEN_APPLES -> item == Items.GOLDEN_APPLE;
             case ENCHANTED_GOLDEN_APPLES -> item == Items.ENCHANTED_GOLDEN_APPLE;
+            case ENDER_PEARLS -> item == Items.ENDER_PEARL;
+            case FIREWORKS -> item == Items.FIREWORK_ROCKET;
+            case GOLDEN_CARROTS -> item == Items.GOLDEN_CARROT;
         };
     }
 

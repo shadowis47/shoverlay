@@ -10,7 +10,7 @@
 | Mod ID | `shoverlay` |
 | Java-пакет | `com.shadowis.shoverlay` |
 | Группа Maven | `com.shadowis` |
-| Имя jar | `shoverlay-<mod_version>+1.21.11-fabric.jar` + `shoverlay-<mod_version>+1.21.11-fabric-sources.jar` (стандарт Modrinth; например, для 0.1.0 — `shoverlay-0.1.0+1.21.11-fabric.jar`) |
+| Имя jar | `shoverlay-<mod_version>+1.21.11-fabric.jar` + `shoverlay-<mod_version>+1.21.11-fabric-sources.jar` (стандарт Modrinth; например, для 0.1.1-pre1 — `shoverlay-0.1.1-pre1+1.21.11-fabric.jar`) |
 | Minecraft | 1.21.11 |
 | Fabric Loader | минимум `0.17.3+` (`fabric.mod.json`), версия сборки `0.20.1` (`gradle.properties`) |
 | Fabric API | минимум `0.135.1+1.21.11` (`fabric.mod.json`), версия сборки `0.141.7+1.21.11` (`gradle.properties`) |
@@ -88,6 +88,7 @@ gradlew.bat test
 - Локализация: ключи с префиксом `shoverlay.`, файлы `en_us.json` и `ru_ru.json` обновляются синхронно, валидный UTF-8.
 - Конфиг `config/shoverlay.json`:
   - содержит поле `configVersion` (`1`); при несовпадении версии или повреждённом файле конфиг сохраняется как `shoverlay.json.broken-<время>` и сбрасывается к значениям по умолчанию (старые конфиги и `config/fpsmod.json` не мигрируются);
+  - совместимость `0.1.0` → `0.1.1`: если в блоке `itemCounters` (текущем или в профилях) отсутствуют поля новых счётчиков `enderPearls*`, `fireworks*`, `goldenCarrots*`, эти счётчики выключаются; в новых конфигах они включены по умолчанию (кроме профилей «Строительство» и «Минимализм»);
   - запись атомарная (временный файл + переименование); если резервную копию создать не удалось, запись блокируется (`saveDisabled`) и исходный файл не перезаписывается.
 - Клавиша настроек — `H` по умолчанию, регистрация через Fabric API `KeyBindingHelper` и переназначение в «Управлении».
 - Клавиша временного скрытия/показа HUD — `F8` по умолчанию, регистрация через Fabric API `KeyBindingHelper` и переназначение в «Управлении»; состояние хранит `ShOverlayHudVisibility`, сброс выполняется при выходе из мира.
@@ -141,10 +142,7 @@ gradlew.bat test
    git push origin master
    git push origin v<версия>
    ```
-5. GitHub Actions `release.yml` сам соберёт проект, проверит совпадение версии с тегом и создаст Release с `shoverlay-<версия>+1.21.11-fabric.jar` и `shoverlay-<версия>+1.21.11-fabric-sources.jar`. Теги с `-pre` помечаются как pre-release; стабильный тег (например, `v0.1.0`) публикуется как обычный релиз. Для стабильного релиза закрепите его как Latest:
-   ```bat
-   gh release edit v<версия> --prerelease=false --latest --title "ShOverlay <версия>"
-   ```
+5. GitHub Actions `release.yml` сам соберёт проект, проверит совпадение версии с тегом и создаст Release с `shoverlay-<версия>+1.21.11-fabric.jar` и `shoverlay-<версия>+1.21.11-fabric-sources.jar`. Теги с `-pre` помечаются как pre-release, стабильный тег (например, `v0.1.0`) — как обычный релиз и Latest. Если релиз с этим тегом уже существует (например, создан вручную), workflow не падает: он обновляет ассеты через `gh release upload --clobber`, заголовок и описание, сохраняя pre-release/latest-статус.
 
 Правило имён архивов закреплено в `build.gradle` (через `AbstractArchiveTask.archiveVersion`) и `forAI/RULES.md`: `shoverlay-<mod_version>+<minecraft_version>-fabric.jar` и `shoverlay-<mod_version>+<minecraft_version>-fabric-sources.jar`.
 

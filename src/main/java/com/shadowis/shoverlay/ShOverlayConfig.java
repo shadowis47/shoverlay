@@ -3,6 +3,7 @@ package com.shadowis.shoverlay;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -40,6 +41,9 @@ public final class ShOverlayConfig {
     public static final double DEFAULT_TOTEMS_POS_Y = 0.62;
     public static final double DEFAULT_GOLDEN_APPLES_POS_Y = 0.75;
     public static final double DEFAULT_ENCHANTED_GOLDEN_APPLES_POS_Y = 0.87;
+    public static final double DEFAULT_ENDER_PEARLS_POS_Y = 0.12;
+    public static final double DEFAULT_FIREWORKS_POS_Y = 0.24;
+    public static final double DEFAULT_GOLDEN_CARROTS_POS_Y = 0.37;
 
     public static final double DEFAULT_CPS_POS_X = ShOverlayLayout.DEFAULT_CPS_POS_X;
     public static final double DEFAULT_CPS_POS_Y = ShOverlayLayout.DEFAULT_CPS_POS_Y;
@@ -251,6 +255,18 @@ public final class ShOverlayConfig {
         public double enchantedGoldenApplesPosX = DEFAULT_COUNTER_POS_X;
         public double enchantedGoldenApplesPosY = DEFAULT_ENCHANTED_GOLDEN_APPLES_POS_Y;
 
+        public boolean enderPearlsEnabled = true;
+        public double enderPearlsPosX = DEFAULT_COUNTER_POS_X;
+        public double enderPearlsPosY = DEFAULT_ENDER_PEARLS_POS_Y;
+
+        public boolean fireworksEnabled = true;
+        public double fireworksPosX = DEFAULT_COUNTER_POS_X;
+        public double fireworksPosY = DEFAULT_FIREWORKS_POS_Y;
+
+        public boolean goldenCarrotsEnabled = true;
+        public double goldenCarrotsPosX = DEFAULT_COUNTER_POS_X;
+        public double goldenCarrotsPosY = DEFAULT_GOLDEN_CARROTS_POS_Y;
+
         public float scale() {
             return scalePercent / 100.0f;
         }
@@ -281,6 +297,15 @@ public final class ShOverlayConfig {
             enchantedGoldenApplesEnabled = other.enchantedGoldenApplesEnabled;
             enchantedGoldenApplesPosX = other.enchantedGoldenApplesPosX;
             enchantedGoldenApplesPosY = other.enchantedGoldenApplesPosY;
+            enderPearlsEnabled = other.enderPearlsEnabled;
+            enderPearlsPosX = other.enderPearlsPosX;
+            enderPearlsPosY = other.enderPearlsPosY;
+            fireworksEnabled = other.fireworksEnabled;
+            fireworksPosX = other.fireworksPosX;
+            fireworksPosY = other.fireworksPosY;
+            goldenCarrotsEnabled = other.goldenCarrotsEnabled;
+            goldenCarrotsPosX = other.goldenCarrotsPosX;
+            goldenCarrotsPosY = other.goldenCarrotsPosY;
             return this;
         }
     }
@@ -405,6 +430,9 @@ public final class ShOverlayConfig {
                     layout.itemCounters.totemsEnabled = false;
                     layout.itemCounters.goldenApplesEnabled = false;
                     layout.itemCounters.enchantedGoldenApplesEnabled = false;
+                    layout.itemCounters.enderPearlsEnabled = false;
+                    layout.itemCounters.fireworksEnabled = false;
+                    layout.itemCounters.goldenCarrotsEnabled = false;
                 }
                 case MINIMAL -> {
                     layout.enabled = true;
@@ -419,6 +447,9 @@ public final class ShOverlayConfig {
                     layout.itemCounters.totemsEnabled = false;
                     layout.itemCounters.goldenApplesEnabled = false;
                     layout.itemCounters.enchantedGoldenApplesEnabled = false;
+                    layout.itemCounters.enderPearlsEnabled = false;
+                    layout.itemCounters.fireworksEnabled = false;
+                    layout.itemCounters.goldenCarrotsEnabled = false;
                 }
             }
             return layout;
@@ -608,6 +639,12 @@ public final class ShOverlayConfig {
         counters.goldenApplesPosY = defaultCounters.goldenApplesPosY;
         counters.enchantedGoldenApplesPosX = defaultCounters.enchantedGoldenApplesPosX;
         counters.enchantedGoldenApplesPosY = defaultCounters.enchantedGoldenApplesPosY;
+        counters.enderPearlsPosX = defaultCounters.enderPearlsPosX;
+        counters.enderPearlsPosY = defaultCounters.enderPearlsPosY;
+        counters.fireworksPosX = defaultCounters.fireworksPosX;
+        counters.fireworksPosY = defaultCounters.fireworksPosY;
+        counters.goldenCarrotsPosX = defaultCounters.goldenCarrotsPosX;
+        counters.goldenCarrotsPosY = defaultCounters.goldenCarrotsPosY;
         cps().posX = defaults.cps.posX;
         cps().posY = defaults.cps.posY;
         coordinates().posX = defaults.coordinates.posX;
@@ -622,6 +659,9 @@ public final class ShOverlayConfig {
             case TOTEMS -> DEFAULT_TOTEMS_POS_Y;
             case GOLDEN_APPLES -> DEFAULT_GOLDEN_APPLES_POS_Y;
             case ENCHANTED_GOLDEN_APPLES -> DEFAULT_ENCHANTED_GOLDEN_APPLES_POS_Y;
+            case ENDER_PEARLS -> DEFAULT_ENDER_PEARLS_POS_Y;
+            case FIREWORKS -> DEFAULT_FIREWORKS_POS_Y;
+            case GOLDEN_CARROTS -> DEFAULT_GOLDEN_CARROTS_POS_Y;
         };
     }
 
@@ -632,6 +672,9 @@ public final class ShOverlayConfig {
             case TOTEMS -> counters.totemsEnabled;
             case GOLDEN_APPLES -> counters.goldenApplesEnabled;
             case ENCHANTED_GOLDEN_APPLES -> counters.enchantedGoldenApplesEnabled;
+            case ENDER_PEARLS -> counters.enderPearlsEnabled;
+            case FIREWORKS -> counters.fireworksEnabled;
+            case GOLDEN_CARROTS -> counters.goldenCarrotsEnabled;
         };
     }
 
@@ -642,6 +685,9 @@ public final class ShOverlayConfig {
             case TOTEMS -> counters.totemsEnabled = value;
             case GOLDEN_APPLES -> counters.goldenApplesEnabled = value;
             case ENCHANTED_GOLDEN_APPLES -> counters.enchantedGoldenApplesEnabled = value;
+            case ENDER_PEARLS -> counters.enderPearlsEnabled = value;
+            case FIREWORKS -> counters.fireworksEnabled = value;
+            case GOLDEN_CARROTS -> counters.goldenCarrotsEnabled = value;
         }
     }
 
@@ -652,6 +698,9 @@ public final class ShOverlayConfig {
             case TOTEMS -> counters.totemsPosX;
             case GOLDEN_APPLES -> counters.goldenApplesPosX;
             case ENCHANTED_GOLDEN_APPLES -> counters.enchantedGoldenApplesPosX;
+            case ENDER_PEARLS -> counters.enderPearlsPosX;
+            case FIREWORKS -> counters.fireworksPosX;
+            case GOLDEN_CARROTS -> counters.goldenCarrotsPosX;
         };
     }
 
@@ -662,6 +711,9 @@ public final class ShOverlayConfig {
             case TOTEMS -> counters.totemsPosX = value;
             case GOLDEN_APPLES -> counters.goldenApplesPosX = value;
             case ENCHANTED_GOLDEN_APPLES -> counters.enchantedGoldenApplesPosX = value;
+            case ENDER_PEARLS -> counters.enderPearlsPosX = value;
+            case FIREWORKS -> counters.fireworksPosX = value;
+            case GOLDEN_CARROTS -> counters.goldenCarrotsPosX = value;
         }
     }
 
@@ -672,6 +724,9 @@ public final class ShOverlayConfig {
             case TOTEMS -> counters.totemsPosY;
             case GOLDEN_APPLES -> counters.goldenApplesPosY;
             case ENCHANTED_GOLDEN_APPLES -> counters.enchantedGoldenApplesPosY;
+            case ENDER_PEARLS -> counters.enderPearlsPosY;
+            case FIREWORKS -> counters.fireworksPosY;
+            case GOLDEN_CARROTS -> counters.goldenCarrotsPosY;
         };
     }
 
@@ -682,6 +737,9 @@ public final class ShOverlayConfig {
             case TOTEMS -> counters.totemsPosY = value;
             case GOLDEN_APPLES -> counters.goldenApplesPosY = value;
             case ENCHANTED_GOLDEN_APPLES -> counters.enchantedGoldenApplesPosY = value;
+            case ENDER_PEARLS -> counters.enderPearlsPosY = value;
+            case FIREWORKS -> counters.fireworksPosY = value;
+            case GOLDEN_CARROTS -> counters.goldenCarrotsPosY = value;
         }
     }
 
@@ -749,20 +807,72 @@ public final class ShOverlayConfig {
             if (element == null || !element.isJsonObject()) {
                 return null;
             }
-            JsonElement version = element.getAsJsonObject().get("configVersion");
+            JsonObject root = element.getAsJsonObject();
+            JsonElement version = root.get("configVersion");
             if (version == null || !version.isJsonPrimitive()
                     || !version.getAsJsonPrimitive().isNumber()
                     || version.getAsInt() != CONFIG_VERSION) {
                 return null;
             }
-            ShOverlayConfig cfg = GSON.fromJson(element, ShOverlayConfig.class);
+            ShOverlayConfig cfg = GSON.fromJson(root, ShOverlayConfig.class);
             if (cfg == null || cfg.configVersion != CONFIG_VERSION) {
                 return null;
             }
+            applyLegacyCounterDefaults(root, cfg);
             return cfg;
         } catch (Exception e) {
             ShOverlay.LOGGER.warn("Failed to read {}, using defaults", path, e);
             return null;
+        }
+    }
+
+    /**
+     * Совместимость конфигов 0.1.0 (configVersion = 1): если в объекте счётчиков нет
+     * полей новых счётчиков, они выключаются, чтобы HUD не изменился после обновления.
+     * В новых конфигах все новые поля присутствуют и сохраняют свои значения.
+     */
+    private static void applyLegacyCounterDefaults(JsonObject root, ShOverlayConfig cfg) {
+        applyLegacyCounterDefaults(root.get("itemCounters"), cfg.itemCounters);
+        JsonElement profilesElement = root.get("profiles");
+        if (profilesElement == null || !profilesElement.isJsonObject() || cfg.profiles == null) {
+            return;
+        }
+        JsonObject profiles = profilesElement.getAsJsonObject();
+        applyLegacyProfileCounterDefaults(profiles, "pvp", cfg.profiles.pvp);
+        applyLegacyProfileCounterDefaults(profiles, "building", cfg.profiles.building);
+        applyLegacyProfileCounterDefaults(profiles, "minimal", cfg.profiles.minimal);
+    }
+
+    private static void applyLegacyProfileCounterDefaults(JsonObject profiles, String name, LayoutProfile layout) {
+        if (layout == null) {
+            return;
+        }
+        JsonElement profileElement = profiles.get(name);
+        if (profileElement == null || !profileElement.isJsonObject()) {
+            return;
+        }
+        applyLegacyCounterDefaults(profileElement.getAsJsonObject().get("itemCounters"), layout.itemCounters);
+    }
+
+    private static void applyLegacyCounterDefaults(JsonElement element, ItemCounters counters) {
+        if (counters == null) {
+            return;
+        }
+        if (element == null || !element.isJsonObject()) {
+            counters.enderPearlsEnabled = false;
+            counters.fireworksEnabled = false;
+            counters.goldenCarrotsEnabled = false;
+            return;
+        }
+        JsonObject object = element.getAsJsonObject();
+        if (!object.has("enderPearlsEnabled")) {
+            counters.enderPearlsEnabled = false;
+        }
+        if (!object.has("fireworksEnabled")) {
+            counters.fireworksEnabled = false;
+        }
+        if (!object.has("goldenCarrotsEnabled")) {
+            counters.goldenCarrotsEnabled = false;
         }
     }
 
@@ -868,6 +978,12 @@ public final class ShOverlayConfig {
         counters.goldenApplesPosY = ShOverlayLayout.clampFraction(counters.goldenApplesPosY, DEFAULT_GOLDEN_APPLES_POS_Y);
         counters.enchantedGoldenApplesPosX = ShOverlayLayout.clampFraction(counters.enchantedGoldenApplesPosX, DEFAULT_COUNTER_POS_X);
         counters.enchantedGoldenApplesPosY = ShOverlayLayout.clampFraction(counters.enchantedGoldenApplesPosY, DEFAULT_ENCHANTED_GOLDEN_APPLES_POS_Y);
+        counters.enderPearlsPosX = ShOverlayLayout.clampFraction(counters.enderPearlsPosX, DEFAULT_COUNTER_POS_X);
+        counters.enderPearlsPosY = ShOverlayLayout.clampFraction(counters.enderPearlsPosY, DEFAULT_ENDER_PEARLS_POS_Y);
+        counters.fireworksPosX = ShOverlayLayout.clampFraction(counters.fireworksPosX, DEFAULT_COUNTER_POS_X);
+        counters.fireworksPosY = ShOverlayLayout.clampFraction(counters.fireworksPosY, DEFAULT_FIREWORKS_POS_Y);
+        counters.goldenCarrotsPosX = ShOverlayLayout.clampFraction(counters.goldenCarrotsPosX, DEFAULT_COUNTER_POS_X);
+        counters.goldenCarrotsPosY = ShOverlayLayout.clampFraction(counters.goldenCarrotsPosY, DEFAULT_GOLDEN_CARROTS_POS_Y);
     }
 
     private static void clampCps(Cps cps) {
