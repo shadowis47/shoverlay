@@ -93,7 +93,6 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
         OptionPageBuilder tooltipsPage = buildTooltipsPage(builder);
         OptionPageBuilder graphicsPage = buildGraphicsPage(builder);
         OptionPageBuilder mainMenuPage = buildMainMenuPage(builder);
-        OptionPageBuilder experimentalPage = buildExperimentalPage(builder);
         OptionPageBuilder integrationsPage = buildIntegrationsPage(builder);
 
         builder.registerOwnModOptions()
@@ -105,7 +104,6 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                 .addPage(tooltipsPage)
                 .addPage(graphicsPage)
                 .addPage(mainMenuPage)
-                .addPage(experimentalPage)
                 .addPage(integrationsPage);
     }
 
@@ -217,24 +215,6 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                 .setBinding(
                                         value -> ShOverlayConfig.get().autoHideFpsOnZakoOpt = value,
                                         () -> ShOverlayConfig.get().autoHideFpsOnZakoOpt)
-                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
-                .addOption(
-                        builder.createBooleanOption(optionId("hide_hud_on_ok_zoomer"))
-                                .setName(Component.translatable("shoverlay.option.hide_hud_on_ok_zoomer"))
-                                .setTooltip(Component.translatable("shoverlay.option.hide_hud_on_ok_zoomer.tooltip"))
-                                .setDefaultValue(true)
-                                .setBinding(
-                                        value -> ShOverlayConfig.get().hideHudOnOkZoomer = value,
-                                        () -> ShOverlayConfig.get().hideHudOnOkZoomer)
-                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
-                .addOption(
-                        builder.createBooleanOption(optionId("hide_hud_on_zoomify"))
-                                .setName(Component.translatable("shoverlay.option.hide_hud_on_zoomify"))
-                                .setTooltip(Component.translatable("shoverlay.option.hide_hud_on_zoomify.tooltip"))
-                                .setDefaultValue(true)
-                                .setBinding(
-                                        value -> ShOverlayConfig.get().hideHudOnZoomify = value,
-                                        () -> ShOverlayConfig.get().hideHudOnZoomify)
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig))
                 .addOption(
                         builder.createExternalButtonOption(optionId("open_settings"))
@@ -606,12 +586,7 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                 .setBinding(
                                         value -> ShOverlayConfig.get().mainMenu().blockBackground = value,
                                         () -> ShOverlayConfig.get().mainMenu().blockBackground)
-                                .setStorageHandler(SodiumConfigIntegration::saveConfig));
-    }
-
-    private static OptionPageBuilder buildExperimentalPage(ConfigBuilder builder) {
-        return builder.createOptionPage()
-                .setName(Component.translatable("shoverlay.page.experimental"))
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
                 .addOption(
                         builder.createBooleanOption(optionId("hide_options_extra_buttons"))
                                 .setName(Component.translatable("shoverlay.option.hide_options_extra_buttons"))
@@ -679,6 +654,24 @@ public class SodiumConfigIntegration implements ConfigEntryPoint {
                                 .setBinding(
                                         value -> ShOverlayConfig.get().irisShaders().shadersEnabled = value,
                                         () -> ShOverlayConfig.get().irisShaders().shadersEnabled)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("hide_hud_on_ok_zoomer"))
+                                .setName(Component.translatable("shoverlay.option.hide_hud_on_ok_zoomer"))
+                                .setTooltip(Component.translatable("shoverlay.option.hide_hud_on_ok_zoomer.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().hideHudOnOkZoomer = value,
+                                        () -> ShOverlayConfig.get().hideHudOnOkZoomer)
+                                .setStorageHandler(SodiumConfigIntegration::saveConfig))
+                .addOption(
+                        builder.createBooleanOption(optionId("hide_hud_on_zoomify"))
+                                .setName(Component.translatable("shoverlay.option.hide_hud_on_zoomify"))
+                                .setTooltip(Component.translatable("shoverlay.option.hide_hud_on_zoomify.tooltip"))
+                                .setDefaultValue(true)
+                                .setBinding(
+                                        value -> ShOverlayConfig.get().hideHudOnZoomify = value,
+                                        () -> ShOverlayConfig.get().hideHudOnZoomify)
                                 .setStorageHandler(SodiumConfigIntegration::saveConfig))
                 .addOption(
                         builder.createExternalButtonOption(optionId("open_settings_integrations"))

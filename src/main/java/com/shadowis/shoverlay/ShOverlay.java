@@ -5,7 +5,6 @@ import com.shadowis.shoverlay.compat.IrisShadersCompat;
 import com.shadowis.shoverlay.compat.OkZoomerCompat;
 import com.shadowis.shoverlay.compat.OptimizationStackCompat;
 import com.shadowis.shoverlay.compat.SodiumCompat;
-import com.shadowis.shoverlay.compat.XaeroMinimapCompat;
 import com.shadowis.shoverlay.compat.XaeroMinimapZoomCompat;
 import com.shadowis.shoverlay.compat.ZakoOptCompat;
 import com.shadowis.shoverlay.compat.ZoomifyCompat;
@@ -132,7 +131,7 @@ public class ShOverlay implements ClientModInitializer {
         ZakoOptCompat.logStatus(LOGGER);
         OkZoomerCompat.logStatus(LOGGER);
         ZoomifyCompat.logStatus(LOGGER);
-        if (XaeroMinimapCompat.isInstalled()) {
+        if (FabricLoader.getInstance().isModLoaded("xaerominimap")) {
             XaeroMinimapZoomCompat.install();
             ClientTickEvents.END_CLIENT_TICK.register(client -> XaeroMinimapZoomCompat.onClientTick());
         }

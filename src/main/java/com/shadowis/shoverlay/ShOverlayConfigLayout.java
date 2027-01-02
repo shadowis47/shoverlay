@@ -32,7 +32,6 @@ public final class ShOverlayConfigLayout {
     public static final int BOTTOM_BUTTON_GAP = 6;
     public static final int BOTTOM_SIDE_MARGIN = 8;
     public static final int BOTTOM_MIN_EDIT_WIDTH = 90;
-    public static final int BOTTOM_MIN_PROFILE_WIDTH = 110;
     public static final int BOTTOM_MIN_DONE_WIDTH = 56;
     public static final int BOTTOM_TEXT_PADDING = 20;
 
@@ -53,13 +52,10 @@ public final class ShOverlayConfigLayout {
         }
     }
 
-    public record BottomButtons(Rect editHud, Rect profile, Rect done) {
+    public record BottomButtons(Rect editHud, Rect done) {
         public Rect buttonAt(double mouseX, double mouseY) {
             if (editHud.contains(mouseX, mouseY)) {
                 return editHud;
-            }
-            if (profile.contains(mouseX, mouseY)) {
-                return profile;
             }
             if (done.contains(mouseX, mouseY)) {
                 return done;
@@ -162,32 +158,28 @@ public final class ShOverlayConfigLayout {
     }
 
     public static BottomButtons bottomButtons(int screenWidth, int screenHeight,
-                                              int editTextWidth, int profileTextWidth, int doneTextWidth) {
+                                              int editTextWidth, int doneTextWidth) {
         int[] widths = {
                 Math.max(BOTTOM_MIN_EDIT_WIDTH, editTextWidth + BOTTOM_TEXT_PADDING),
-                Math.max(BOTTOM_MIN_PROFILE_WIDTH, profileTextWidth + BOTTOM_TEXT_PADDING),
                 Math.max(BOTTOM_MIN_DONE_WIDTH, doneTextWidth + BOTTOM_TEXT_PADDING)
         };
         int available = Math.max(0, screenWidth - BOTTOM_SIDE_MARGIN * 2);
-        int maxButtons = Math.max(0, available - BOTTOM_BUTTON_GAP * 2);
-        int total = widths[0] + widths[1] + widths[2];
+        int maxButtons = Math.max(0, available - BOTTOM_BUTTON_GAP);
+        int total = widths[0] + widths[1];
         if (total > maxButtons && total > 0) {
             int left = maxButtons;
-            int[] scaled = new int[3];
-            for (int i = 0; i < 2; i++) {
-                scaled[i] = (int) Math.floor((long) maxButtons * widths[i] / total);
-                left -= scaled[i];
-            }
-            scaled[2] = Math.max(0, left);
+            int[] scaled = new int[2];
+            scaled[0] = (int) Math.floor((long) maxButtons * widths[0] / total);
+            left -= scaled[0];
+            scaled[1] = Math.max(0, left);
             widths = scaled;
         }
-        int groupWidth = widths[0] + widths[1] + widths[2] + BOTTOM_BUTTON_GAP * 2;
+        int groupWidth = widths[0] + widths[1] + BOTTOM_BUTTON_GAP;
         int startX = Math.max(BOTTOM_SIDE_MARGIN, (screenWidth - groupWidth) / 2);
         int barTop = Math.max(0, screenHeight - BOTTOM_BAR_HEIGHT);
         int y = barTop + (BOTTOM_BAR_HEIGHT - BOTTOM_BUTTON_HEIGHT) / 2;
         Rect edit = new Rect(startX, y, widths[0], BOTTOM_BUTTON_HEIGHT);
-        Rect profile = new Rect(edit.right() + BOTTOM_BUTTON_GAP, y, widths[1], BOTTOM_BUTTON_HEIGHT);
-        Rect done = new Rect(profile.right() + BOTTOM_BUTTON_GAP, y, widths[2], BOTTOM_BUTTON_HEIGHT);
-        return new BottomButtons(edit, profile, done);
+        Rect done = new Rect(edit.right() + BOTTOM_BUTTON_GAP, y, widths[1], BOTTOM_BUTTON_HEIGHT);
+        return new BottomButtons(edit, done);
     }
 }

@@ -46,11 +46,10 @@ class ShOverlayLangSyncTest {
                 "shoverlay.tab.appearance",
                 "shoverlay.tab.graphics",
                 "shoverlay.tab.main_menu",
-                "shoverlay.tab.experimental",
                 "shoverlay.tab.integrations",
                 "shoverlay.tab.about",
                 "shoverlay.config.editHud",
-                "shoverlay.config.profileButton",
+                "shoverlay.option.layout_profile",
                 "shoverlay.about.versionLabel",
                 "shoverlay.about.authorLabel",
                 "shoverlay.option.compact_labels",
@@ -89,8 +88,6 @@ class ShOverlayLangSyncTest {
         Set<String> ru = keys("ru_ru.json");
         Set<String> en = keys("en_us.json");
         String[] required = {
-                "shoverlay.page.experimental",
-                "shoverlay.tab.experimental",
                 "shoverlay.option.main_menu_enabled",
                 "shoverlay.option.main_menu_enabled.tooltip",
                 "shoverlay.option.main_menu_left_align_buttons",
@@ -122,8 +119,6 @@ class ShOverlayLangSyncTest {
         String enText = Files.readString(LANG_DIR.resolve("en_us.json"), StandardCharsets.UTF_8);
         assertTrue(ruText.contains("Настройка главного меню"));
         assertTrue(enText.contains("Main menu customization"));
-        assertTrue(ruText.contains("Экспериментальное"));
-        assertTrue(enText.contains("Experimental"));
         assertTrue(ruText.contains("Ванильная панорама"));
         assertTrue(enText.contains("Vanilla panorama"));
         assertTrue(ruText.contains("Скрыть сплэш"));
@@ -225,18 +220,12 @@ class ShOverlayLangSyncTest {
         String[] required = {
                 "shoverlay.page.main_menu",
                 "shoverlay.page.integrations",
-                "shoverlay.integration.xaero",
                 "shoverlay.integration.iris",
                 "shoverlay.integration.not_installed",
-                "shoverlay.integration.xaero_applied",
-                "shoverlay.integration.xaero_failed",
-                "shoverlay.integration.xaero_not_installed",
                 "shoverlay.integration.iris_applied",
                 "shoverlay.integration.iris_applied_restart",
                 "shoverlay.integration.iris_failed",
                 "shoverlay.integration.iris_not_installed",
-                "shoverlay.option.xaero_apply_preset",
-                "shoverlay.option.xaero_apply_preset.tooltip",
                 "shoverlay.option.iris_auto_apply",
                 "shoverlay.option.iris_auto_apply.tooltip",
                 "shoverlay.option.iris_shaders_enabled",
@@ -253,6 +242,21 @@ class ShOverlayLangSyncTest {
         for (String key : required) {
             assertTrue(ru.contains(key), "ru_ru.json is missing " + key);
             assertTrue(en.contains(key), "en_us.json is missing " + key);
+        }
+        String[] removed = {
+                "shoverlay.integration.xaero",
+                "shoverlay.integration.xaero_applied",
+                "shoverlay.integration.xaero_failed",
+                "shoverlay.integration.xaero_not_installed",
+                "shoverlay.option.xaero_apply_preset",
+                "shoverlay.option.xaero_apply_preset.tooltip",
+                "shoverlay.tab.experimental",
+                "shoverlay.page.experimental",
+                "shoverlay.config.profileButton"
+        };
+        for (String key : removed) {
+            assertFalse(ru.contains(key), "ru_ru.json should not contain " + key);
+            assertFalse(en.contains(key), "en_us.json should not contain " + key);
         }
     }
 

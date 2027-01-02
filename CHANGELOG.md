@@ -5,6 +5,26 @@
 
 ## [Unreleased]
 
+## [0.1.0] — 2027-01-02
+
+Стабильный релиз ветки `0.1.0`.
+
+### Удалено
+
+- **Пресет Xaero's Minimap** — удалены папка `assets/shoverlay/xaero/`, класс `XaeroMinimapCompat`, кнопка «Применить пресет Xaero», строки статуса интеграций и ключи локализации пресета (`shoverlay.integration.xaero*`, `shoverlay.option.xaero_apply_preset*`). Скрытие HUD Xaero's Minimap при зуме Ok Zoomer / Zoomify сохранено (`XaeroMinimapZoomCompat`, `ShOverlayXaeroZoom`).
+- **Поддержка старых конфигов** — удалены миграция `config/fpsmod.json` и миграции старых версий `shoverlay.json` (`legacyPath`, `LegacyConfig`, `createFromLegacy`, `migrateLegacyProfiles`, `ensureMainMenuMigrated`). Конфиг теперь содержит поле `configVersion` (`1`); при несовпадении версии или повреждённом файле он сохраняется как `shoverlay.json.broken-<время>` и сбрасывается к значениям по умолчанию.
+- **Раздел «Экспериментальное»** — удалён; его опции перенесены в «Главное меню».
+
+### Изменено
+
+- **Пересборка меню настроек** — разделы «Главное меню» и «Экспериментальное» объединены: опции `mainMenu` и пять переключателей `interfaceTweaks` (после разделителя) находятся в разделе «Главное меню»; скрытие HUD при зуме Ok Zoomer / Zoomify перенесено из «Виджетов» в «Интеграции»; выбор профиля HUD («Профиль раскладки HUD») вместе с «Сбросить профиль» и «Выровнять / сбросить позиции» перенесён в «Виджеты»; добавлены визуальные разделители групп (`RowKind.DIVIDER`).
+- **Нижняя панель настроек** — остались только кнопки «Редактировать HUD» и «Готово»; переключатель профиля убран.
+- **Sodium** — страница «ShOverlay: Экспериментальное» удалена, её переключатели `interfaceTweaks` перенесены на страницу «ShOverlay: Главное меню»; переключатели скрытия HUD при зуме перенесены на страницу «ShOverlay: Интеграции»; всего семь страниц.
+- **Локализации** — синхронно обновлены `ru_ru.json` и `en_us.json`: удалены ключи пресета Xaero, `shoverlay.tab.experimental`, `shoverlay.page.experimental` и `shoverlay.config.profileButton`, обновлена подсказка `shoverlay.option.integrations_open_settings.tooltip`.
+- **Тесты** — удалены `ShOverlayConfigMigrationTest` и `ShOverlayXaeroProfileTest`, добавлен `ShOverlayConfigResetTest`; обновлены `ShOverlayConfigLayoutTest`, `ShOverlayLangSyncTest`, `ShOverlayMainMenuTest`, `ShOverlayIrisPropertiesTest`. Всего 24 набора, 142 теста.
+- **Документация** — обновлены `README.md`, `README.en.md`, `CHANGELOG.md`, `docs/CONFIGURATION.md`, `docs/DEVELOPMENT.md`, `docs/FAQ.md`, `IDEAS.md` и `forAI/RULES.md`.
+- Версия мода поднята до `0.1.0`; стабильный релиз помечен как latest.
+
 ## [0.1.0-pre8] — 2027-01-01
 
 Пре-релиз ветки `0.1.0`: скрытие Xaero's Minimap при зуме Ok Zoomer и Zoomify.

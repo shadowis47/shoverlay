@@ -29,9 +29,9 @@ public final class ShOverlayIrisProperties {
      */
     public static String withSettings(String propertiesText, boolean shadersEnabled, String shaderPack) {
         String text = propertiesText == null ? "" : propertiesText;
-        String newline = ShOverlayXaeroProfile.detectNewline(text);
-        boolean trailingNewline = ShOverlayXaeroProfile.endsWithNewline(text);
-        List<String> lines = ShOverlayXaeroProfile.splitLines(text);
+        String newline = detectNewline(text);
+        boolean trailingNewline = endsWithNewline(text);
+        List<String> lines = splitLines(text);
 
         String enableLine = ENABLE_SHADERS_KEY + "=" + shadersEnabled;
         boolean enableFound = false;
@@ -63,6 +63,50 @@ public final class ShOverlayIrisProperties {
         if (text.isEmpty()) {
             trailingNewline = true;
         }
-        return ShOverlayXaeroProfile.joinLines(new ArrayList<>(lines), newline, trailingNewline);
+        return joinLines(new ArrayList<>(lines), newline, trailingNewline);
+    }
+
+    static String detectNewline(String text) {
+        int crlf = text.indexOf("\r\n");
+        int lf = text.indexOf('\n');
+        int cr = text.indexOf('\r');
+        if (crlf >= 0 && (lf < 0 || crlf <= lf)) {
+            return "\r\n";
+        }
+        if (lf >= 0) {
+            return "\n";
+        }
+        if (cr >= 0) {
+            return "\r";
+        }
+        return "\n";
+    }
+
+    static boolean endsWithNewline(String text) {
+        return text.endsWith("\n") || text.endsWith("\r");
+    }
+
+    static List<String> splitLines(String text) {
+        List<String> lines = new ArrayList<>();
+        if (text.isEmpty()) {
+            return lines;
+        }
+        String[] parts = text.split("\\r\\n|\\n|\\r", -1);
+        int limit = parts.length;
+        if (limit > 0 && parts[limit - 1].isEmpty()) {
+            limit--;
+        }
+        for (int i = 0; i < limit; i++) {
+            lines.add(parts[i]);
+        }
+        return lines;
+    }
+
+    static String joinLines(List<String> lines, String newline, boolean trailingNewline) {
+        if (lines.isEmpty()) {
+            return "";
+        }
+        String joined = String.join(newline, lines);
+        return trailingNewline ? joined + newline : joined;
     }
 }

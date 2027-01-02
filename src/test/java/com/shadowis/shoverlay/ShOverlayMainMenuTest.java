@@ -2,12 +2,7 @@ package com.shadowis.shoverlay;
 
 import com.google.gson.Gson;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
@@ -77,52 +72,6 @@ class ShOverlayMainMenuTest {
         assertTrue(menu.hideCopyright);
         assertTrue(menu.hideRealms);
         assertEquals(ShOverlayMainMenuBackground.RANDOM, menu.blockBackground);
-    }
-
-    @Test
-    void legacyConfigWithoutMainMenuGetsSafeDefaults() {
-        String legacy = "{\"enabled\":false,\"posX\":0.25,\"profiles\":null}";
-        ShOverlayConfig config = GSON.fromJson(legacy, ShOverlayConfig.class);
-        assertNotNull(config);
-        assertFalse(config.enabled);
-        assertEquals(0.25, config.posX, 0.0001);
-        assertNotNull(config.mainMenu());
-        assertFalse(config.mainMenu().enabled);
-        assertTrue(config.mainMenu().leftAlignButtons);
-        assertTrue(config.mainMenu().hideLogo);
-        assertTrue(config.mainMenu().hideSplash);
-        assertTrue(config.mainMenu().hideVersion);
-        assertTrue(config.mainMenu().hideCopyright);
-        assertTrue(config.mainMenu().hideRealms);
-        assertEquals(ShOverlayMainMenuBackground.RANDOM, config.mainMenu().blockBackground);
-    }
-
-    @Test
-    void oldConfigFileMigrationDetectsMissingBlockAndAddsDefaults(@TempDir Path dir) throws IOException {
-        Path file = dir.resolve("shoverlay.json");
-        Files.writeString(file, "{\"enabled\":false,\"posX\":0.25,\"activeProfile\":\"pvp\"}", StandardCharsets.UTF_8);
-
-        ShOverlayConfig config = ShOverlayConfig.readConfig(file);
-        assertNotNull(config);
-        assertTrue(config.ensureMainMenuMigrated());
-        assertFalse(config.ensureMainMenuMigrated());
-        assertNotNull(config.mainMenu());
-        assertFalse(config.mainMenu().enabled);
-        assertTrue(config.mainMenu().leftAlignButtons);
-        assertTrue(config.mainMenu().hideLogo);
-        assertTrue(config.mainMenu().hideSplash);
-        assertTrue(config.mainMenu().hideVersion);
-        assertTrue(config.mainMenu().hideCopyright);
-        assertTrue(config.mainMenu().hideRealms);
-        assertEquals(ShOverlayMainMenuBackground.RANDOM, config.mainMenu().blockBackground);
-        assertFalse(config.enabled);
-        assertEquals(0.25, config.posX, 0.0001);
-
-        Path current = dir.resolve("current.json");
-        Files.writeString(current, GSON.toJson(new ShOverlayConfig()), StandardCharsets.UTF_8);
-        ShOverlayConfig currentConfig = ShOverlayConfig.readConfig(current);
-        assertNotNull(currentConfig);
-        assertFalse(currentConfig.ensureMainMenuMigrated());
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.shadowis.shoverlay.ShOverlayConfig;
 import com.shadowis.shoverlay.ShOverlayXaeroZoom;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
@@ -51,16 +52,15 @@ public final class XaeroMinimapZoomCompat {
         if (installed) {
             return true;
         }
-        if (!XaeroMinimapCompat.isInstalled()) {
+        if (!FabricLoader.getInstance().isModLoaded("xaerominimap")) {
             return false;
         }
         try {
             HudElementRegistry.replaceElement(XAERO_HUD_ID, XaeroMinimapZoomCompat::wrap);
             installed = true;
-            String version = XaeroMinimapCompat.version().orElse("unknown");
             ShOverlay.LOGGER.info(
-                    "Xaero's Minimap {} detected: HUD element '{}' will be hidden while zooming (Ok Zoomer / Zoomify).",
-                    version, XAERO_HUD_ID);
+                    "Xaero's Minimap detected: HUD element '{}' will be hidden while zooming (Ok Zoomer / Zoomify).",
+                    XAERO_HUD_ID);
             return true;
         } catch (IllegalArgumentException e) {
             // Элемент ещё не зарегистрирован — повторим на следующих тиках.
@@ -76,7 +76,7 @@ public final class XaeroMinimapZoomCompat {
 
     /** Вызывается на клиентском тике, пока обёртка не установлена. */
     public static void onClientTick() {
-        if (installed || gaveUp || !XaeroMinimapCompat.isInstalled()) {
+        if (installed || gaveUp || !FabricLoader.getInstance().isModLoaded("xaerominimap")) {
             return;
         }
         if (install()) {

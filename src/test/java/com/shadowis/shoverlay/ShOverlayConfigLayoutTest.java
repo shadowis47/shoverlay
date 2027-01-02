@@ -130,33 +130,27 @@ class ShOverlayConfigLayoutTest {
     @Test
     void bottomButtonsAreCenteredAndOrdered() {
         ShOverlayConfigLayout.BottomButtons buttons = ShOverlayConfigLayout.bottomButtons(
-                480, 270, 96, 72, 34);
+                480, 270, 96, 34);
         ShOverlayConfigLayout.Rect edit = buttons.editHud();
-        ShOverlayConfigLayout.Rect profile = buttons.profile();
         ShOverlayConfigLayout.Rect done = buttons.done();
-        assertEquals(edit.right() + ShOverlayConfigLayout.BOTTOM_BUTTON_GAP, profile.x());
-        assertEquals(profile.right() + ShOverlayConfigLayout.BOTTOM_BUTTON_GAP, done.x());
+        assertEquals(edit.right() + ShOverlayConfigLayout.BOTTOM_BUTTON_GAP, done.x());
         assertEquals(ShOverlayConfigLayout.BOTTOM_BUTTON_HEIGHT, edit.height());
-        assertEquals(ShOverlayConfigLayout.BOTTOM_BUTTON_HEIGHT, profile.height());
         assertEquals(ShOverlayConfigLayout.BOTTOM_BUTTON_HEIGHT, done.height());
         int groupWidth = done.right() - edit.x();
         assertEquals(240, edit.x() + groupWidth / 2, 1);
         assertEquals(270 - ShOverlayConfigLayout.BOTTOM_BAR_HEIGHT + 7, edit.y());
         assertEquals(edit, buttons.buttonAt(edit.x() + 1, edit.y() + 1));
-        assertEquals(profile, buttons.buttonAt(profile.x(), profile.y()));
         assertEquals(done, buttons.buttonAt(done.right() - 1, done.bottom() - 1));
     }
 
     @Test
     void bottomButtonsShrinkOnNarrowScreens() {
         ShOverlayConfigLayout.BottomButtons buttons = ShOverlayConfigLayout.bottomButtons(
-                180, 200, 120, 120, 80);
+                180, 200, 120, 80);
         assertTrue(buttons.editHud().x() >= ShOverlayConfigLayout.BOTTOM_SIDE_MARGIN);
         assertTrue(buttons.done().right() <= 180 - ShOverlayConfigLayout.BOTTOM_SIDE_MARGIN);
-        assertTrue(buttons.editHud().right() <= buttons.profile().x());
-        assertTrue(buttons.profile().right() <= buttons.done().x());
+        assertTrue(buttons.editHud().right() <= buttons.done().x());
         assertTrue(buttons.editHud().width() > 0);
-        assertTrue(buttons.profile().width() > 0);
         assertTrue(buttons.done().width() > 0);
     }
 }

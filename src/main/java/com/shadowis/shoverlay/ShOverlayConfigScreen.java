@@ -1,7 +1,6 @@
 package com.shadowis.shoverlay;
 
 import com.shadowis.shoverlay.compat.IrisShadersCompat;
-import com.shadowis.shoverlay.compat.XaeroMinimapCompat;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -20,10 +19,10 @@ import java.util.function.Supplier;
  * Минималистичный двухколоночный экран настроек ShOverlay в духе Sodium и современного
  * ванильного Minecraft: тёмная полупрозрачная подложка, тонкие разделители 1 px,
  * левая панель навигации (~140 px) с разделами «Виджеты», «Внешний вид», «Графика»,
- * «Главное меню», «Экспериментальное», «Интеграции» и «О моде», справа — список строк
+ * «Главное меню», «Интеграции» и «О моде», справа — список строк
  * высотой 24 px со скроллом (название слева,
  * переключатель ВКЛ/ВЫКЛ, ползунок или выбор значения справа).
- * Нижняя панель действий: «Редактировать HUD», переключатель профилей и «Готово».
+ * Нижняя панель действий: «Редактировать HUD» и «Готово».
  */
 public class ShOverlayConfigScreen extends Screen {
     private static final int BACKDROP_COLOR = 0xB80B0E12;
@@ -49,7 +48,6 @@ public class ShOverlayConfigScreen extends Screen {
         APPEARANCE("shoverlay.tab.appearance"),
         GRAPHICS("shoverlay.tab.graphics"),
         MAIN_MENU("shoverlay.tab.main_menu"),
-        EXPERIMENTAL("shoverlay.tab.experimental"),
         INTEGRATIONS("shoverlay.tab.integrations"),
         ABOUT("shoverlay.tab.about");
 
@@ -61,7 +59,7 @@ public class ShOverlayConfigScreen extends Screen {
     }
 
     private enum RowKind {
-        TOGGLE, CHOICE, SLIDER, STATIC
+        TOGGLE, CHOICE, SLIDER, STATIC, DIVIDER
     }
 
     private static final class Row {
@@ -127,7 +125,6 @@ public class ShOverlayConfigScreen extends Screen {
             case APPEARANCE -> buildAppearanceRows(list);
             case GRAPHICS -> buildGraphicsRows(list);
             case MAIN_MENU -> buildMainMenuRows(list);
-            case EXPERIMENTAL -> buildExperimentalRows(list);
             case INTEGRATIONS -> buildIntegrationRows(list);
             case ABOUT -> buildAboutRows(list);
         }
@@ -141,6 +138,7 @@ public class ShOverlayConfigScreen extends Screen {
                 () -> this.config.enabled, value -> this.config.enabled = value));
         list.add(toggle(tr("shoverlay.option.show_label"),
                 () -> this.config.showLabel, value -> this.config.showLabel = value));
+        list.add(divider());
         list.add(toggle(tr("shoverlay.option.cps_enabled"),
                 () -> this.config.cps().enabled, value -> this.config.cps().enabled = value));
         list.add(toggle(tr("shoverlay.option.cps_right"),
@@ -153,6 +151,7 @@ public class ShOverlayConfigScreen extends Screen {
                 () -> this.config.coordinates().eightDirections, value -> this.config.coordinates().eightDirections = value));
         list.add(toggle(tr("shoverlay.option.coords_two_lines"),
                 () -> this.config.coordinates().twoLines, value -> this.config.coordinates().twoLines = value));
+        list.add(divider());
         for (ShOverlayItemCounter counter : ShOverlayItemCounter.values()) {
             Component label = Component.translatable("shoverlay.option.counter_enabled",
                     Component.translatable(counter.translationKey));
@@ -160,14 +159,11 @@ public class ShOverlayConfigScreen extends Screen {
                     () -> this.config.isCounterEnabled(counter),
                     value -> this.config.setCounterEnabled(counter, value)));
         }
+        list.add(divider());
         list.add(toggle(tr("shoverlay.option.durability_tooltip"),
                 () -> this.config.durabilityTooltip, value -> this.config.durabilityTooltip = value));
         list.add(toggle(tr("shoverlay.option.auto_hide_fps_on_zakoopt"),
                 () -> this.config.autoHideFpsOnZakoOpt, value -> this.config.autoHideFpsOnZakoOpt = value));
-        list.add(toggle(tr("shoverlay.option.hide_hud_on_ok_zoomer"),
-                () -> this.config.hideHudOnOkZoomer, value -> this.config.hideHudOnOkZoomer = value));
-        list.add(toggle(tr("shoverlay.option.hide_hud_on_zoomify"),
-                () -> this.config.hideHudOnZoomify, value -> this.config.hideHudOnZoomify = value));
         list.add(toggle(tr("shoverlay.option.grid_snap"),
                 () -> this.config.gridSnap, value -> this.config.gridSnap = value));
         list.add(choice(tr("shoverlay.option.grid_step"),
@@ -177,12 +173,21 @@ public class ShOverlayConfigScreen extends Screen {
                     int index = options.indexOf(this.config.gridStep);
                     this.config.gridStep = options.get((index + 1) % options.size());
                 }));
-        list.add(choice(tr("shoverlay.config.resetPositions"),
-                () -> tr("shoverlay.config.apply"),
-                () -> this.config.resetHudPositions()));
+        list.add(divider());
+        list.add(choice(tr("shoverlay.option.layout_profile"),
+                () -> Component.translatable(this.config.activeProfileEnum().translationKey),
+                () -> {
+                    ShOverlayProfile[] profiles = ShOverlayProfile.values();
+                    int next = (this.config.activeProfileEnum().ordinal() + 1) % profiles.length;
+                    this.config.switchProfile(profiles[next]);
+                }));
         list.add(choice(tr("shoverlay.config.resetProfile"),
                 () -> tr("shoverlay.config.apply"),
                 () -> this.config.resetActiveProfile()));
+        list.add(divider());
+        list.add(choice(tr("shoverlay.config.resetPositions"),
+                () -> tr("shoverlay.config.apply"),
+                () -> this.config.resetHudPositions()));
     }
 
     private void buildAppearanceRows(List<Row> list) {
@@ -199,7 +204,7 @@ public class ShOverlayConfigScreen extends Screen {
                 () -> this.config.shadow, value -> this.config.shadow = value));
         list.add(toggle(tr("shoverlay.option.background"),
                 () -> this.config.background, value -> this.config.background = value));
-
+        list.add(divider());
         list.add(colorChoice("shoverlay.option.hud_color",
                 () -> style.color, value -> style.color = value));
         list.add(percentSlider("shoverlay.option.hud_scale",
@@ -208,7 +213,7 @@ public class ShOverlayConfigScreen extends Screen {
                 () -> style.shadow, value -> style.shadow = value));
         list.add(toggle(tr("shoverlay.option.hud_background"),
                 () -> style.background, value -> style.background = value));
-
+        list.add(divider());
         list.add(colorChoice("shoverlay.option.counter_color",
                 () -> counters.color, value -> counters.color = value));
         list.add(percentSlider("shoverlay.option.counter_scale",
@@ -219,22 +224,9 @@ public class ShOverlayConfigScreen extends Screen {
                 () -> counters.background, value -> counters.background = value));
     }
 
-    private void buildExperimentalRows(List<Row> list) {
-        ShOverlayConfig.InterfaceTweaks tweaks = this.config.interfaceTweaks();
-        list.add(toggle(tr("shoverlay.option.hide_options_extra_buttons"),
-                () -> tweaks.hideOptionsExtraButtons, value -> tweaks.hideOptionsExtraButtons = value));
-        list.add(toggle(tr("shoverlay.option.skip_world_backup_prompt"),
-                () -> tweaks.skipWorldBackupPrompt, value -> tweaks.skipWorldBackupPrompt = value));
-        list.add(toggle(tr("shoverlay.option.hide_builtin_resource_packs"),
-                () -> tweaks.hideBuiltInResourcePacks, value -> tweaks.hideBuiltInResourcePacks = value));
-        list.add(toggle(tr("shoverlay.option.hide_incompatible_pack_highlight"),
-                () -> tweaks.hideIncompatiblePackHighlight, value -> tweaks.hideIncompatiblePackHighlight = value));
-        list.add(toggle(tr("shoverlay.option.remove_narrator"),
-                () -> tweaks.removeNarrator, value -> tweaks.removeNarrator = value));
-    }
-
     private void buildMainMenuRows(List<Row> list) {
         ShOverlayConfig.MainMenu mainMenu = this.config.mainMenu();
+        ShOverlayConfig.InterfaceTweaks tweaks = this.config.interfaceTweaks();
 
         list.add(toggle(tr("shoverlay.option.main_menu_enabled"),
                 () -> mainMenu.enabled, value -> mainMenu.enabled = value));
@@ -259,25 +251,20 @@ public class ShOverlayConfigScreen extends Screen {
                     int next = (current == null ? 0 : current.ordinal() + 1) % values.length;
                     mainMenu.blockBackground = values[next];
                 }));
+        list.add(divider());
+        list.add(toggle(tr("shoverlay.option.hide_options_extra_buttons"),
+                () -> tweaks.hideOptionsExtraButtons, value -> tweaks.hideOptionsExtraButtons = value));
+        list.add(toggle(tr("shoverlay.option.skip_world_backup_prompt"),
+                () -> tweaks.skipWorldBackupPrompt, value -> tweaks.skipWorldBackupPrompt = value));
+        list.add(toggle(tr("shoverlay.option.hide_builtin_resource_packs"),
+                () -> tweaks.hideBuiltInResourcePacks, value -> tweaks.hideBuiltInResourcePacks = value));
+        list.add(toggle(tr("shoverlay.option.hide_incompatible_pack_highlight"),
+                () -> tweaks.hideIncompatiblePackHighlight, value -> tweaks.hideIncompatiblePackHighlight = value));
+        list.add(toggle(tr("shoverlay.option.remove_narrator"),
+                () -> tweaks.removeNarrator, value -> tweaks.removeNarrator = value));
     }
 
     private void buildIntegrationRows(List<Row> list) {
-        list.add(staticRow(tr("shoverlay.integration.xaero"),
-                () -> XaeroMinimapCompat.version()
-                        .<Component>map(Component::literal)
-                        .orElseGet(() -> tr("shoverlay.integration.not_installed"))));
-        list.add(choice(tr("shoverlay.option.xaero_apply_preset"),
-                () -> tr("shoverlay.config.apply"),
-                () -> {
-                    if (!XaeroMinimapCompat.isInstalled()) {
-                        this.notice = tr("shoverlay.integration.xaero_not_installed");
-                    } else if (XaeroMinimapCompat.applyPreset()) {
-                        this.notice = tr("shoverlay.integration.xaero_applied");
-                    } else {
-                        this.notice = tr("shoverlay.integration.xaero_failed");
-                    }
-                }));
-
         ShOverlayConfig.IrisShaders iris = this.config.irisShaders();
         list.add(staticRow(tr("shoverlay.integration.iris"),
                 () -> IrisShadersCompat.version()
@@ -295,6 +282,11 @@ public class ShOverlayConfigScreen extends Screen {
         list.add(choice(tr("shoverlay.option.iris_apply"),
                 () -> tr("shoverlay.config.apply"),
                 () -> applyIrisSettings(iris)));
+        list.add(divider());
+        list.add(toggle(tr("shoverlay.option.hide_hud_on_ok_zoomer"),
+                () -> this.config.hideHudOnOkZoomer, value -> this.config.hideHudOnOkZoomer = value));
+        list.add(toggle(tr("shoverlay.option.hide_hud_on_zoomify"),
+                () -> this.config.hideHudOnZoomify, value -> this.config.hideHudOnZoomify = value));
         if (this.notice != null) {
             Component result = this.notice;
             list.add(staticRow(tr("shoverlay.config.result"), () -> result));
@@ -387,6 +379,10 @@ public class ShOverlayConfigScreen extends Screen {
         return new Row(RowKind.STATIC, label, value, null, null, null, null);
     }
 
+    private Row divider() {
+        return new Row(RowKind.DIVIDER, Component.empty(), null, null, null, null, null);
+    }
+
     private Row colorChoice(String labelKey, Supplier<ShOverlayColor> getter, Consumer<ShOverlayColor> setter) {
         return choice(tr(labelKey),
                 () -> {
@@ -411,11 +407,6 @@ public class ShOverlayConfigScreen extends Screen {
                 () -> (getter.getAsInt() - min) / (double) range,
                 fraction -> setter.accept(ShOverlayLayout.snapScale(min + (int) Math.round(fraction * range))),
                 null);
-    }
-
-    private Component profileButtonLabel() {
-        return Component.translatable("shoverlay.config.profileButton",
-                Component.translatable(this.config.activeProfileEnum().translationKey));
     }
 
     private ShOverlayConfigLayout.Rect navRect(Section section) {
@@ -516,7 +507,12 @@ public class ShOverlayConfigScreen extends Screen {
     private void renderRow(GuiGraphics guiGraphics, Row row, ShOverlayConfigLayout.Rect rowRect,
                            int mouseX, int mouseY) {
         ShOverlayConfigLayout.Rect viewport = ShOverlayConfigLayout.rowsViewport(this.width, this.height);
-        boolean hovered = row.kind != RowKind.STATIC
+        if (row.kind == RowKind.DIVIDER) {
+            int dividerY = rowRect.y() + rowRect.height() / 2;
+            guiGraphics.fill(rowRect.x(), dividerY, rowRect.right(), dividerY + 1, DIVIDER_COLOR);
+            return;
+        }
+        boolean hovered = row.kind != RowKind.STATIC && row.kind != RowKind.DIVIDER
                 && viewport.contains(mouseX, mouseY)
                 && rowRect.contains(mouseX, mouseY);
         if (hovered) {
@@ -588,13 +584,11 @@ public class ShOverlayConfigScreen extends Screen {
 
     private void renderBottomBar(GuiGraphics guiGraphics, int mouseX, int mouseY) {
         Component editLabel = tr("shoverlay.config.editHud");
-        Component profileLabel = profileButtonLabel();
         Component doneLabel = tr("gui.done");
         ShOverlayConfigLayout.BottomButtons buttons = ShOverlayConfigLayout.bottomButtons(
                 this.width, this.height,
-                this.font.width(editLabel), this.font.width(profileLabel), this.font.width(doneLabel));
+                this.font.width(editLabel), this.font.width(doneLabel));
         renderBottomButton(guiGraphics, buttons.editHud(), editLabel, mouseX, mouseY);
-        renderBottomButton(guiGraphics, buttons.profile(), profileLabel, mouseX, mouseY);
         renderBottomButton(guiGraphics, buttons.done(), doneLabel, mouseX, mouseY);
     }
 
@@ -664,24 +658,15 @@ public class ShOverlayConfigScreen extends Screen {
         }
 
         Component editLabel = tr("shoverlay.config.editHud");
-        Component profileLabel = profileButtonLabel();
         Component doneLabel = tr("gui.done");
         ShOverlayConfigLayout.BottomButtons buttons = ShOverlayConfigLayout.bottomButtons(
                 this.width, this.height,
-                this.font.width(editLabel), this.font.width(profileLabel), this.font.width(doneLabel));
+                this.font.width(editLabel), this.font.width(doneLabel));
         if (buttons.editHud().contains(event.x(), event.y())) {
             this.config.save();
             if (this.minecraft != null) {
                 this.minecraft.setScreen(new ShOverlayHudEditorScreen(this));
             }
-            return true;
-        }
-        if (buttons.profile().contains(event.x(), event.y())) {
-            ShOverlayProfile[] profiles = ShOverlayProfile.values();
-            int next = (this.config.activeProfileEnum().ordinal() + 1) % profiles.length;
-            this.config.switchProfile(profiles[next]);
-            this.draggingSliderIndex = -1;
-            rebuildRows();
             return true;
         }
         if (buttons.done().contains(event.x(), event.y())) {
