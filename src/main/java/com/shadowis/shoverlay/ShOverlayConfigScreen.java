@@ -19,8 +19,9 @@ import java.util.function.Supplier;
 /**
  * Минималистичный двухколоночный экран настроек ShOverlay в духе Sodium и современного
  * ванильного Minecraft: тёмная полупрозрачная подложка, тонкие разделители 1 px,
- * левая панель навигации (~140 px) с разделами «Виджеты», «Внешний вид», «Графика»,
- * «Главное меню», «Интеграции» и «О моде», справа — список строк
+ * левая панель навигации (~140 px) с разделами «Виджеты», «Референс»,
+ * «Экспериментальное», «Внешний вид», «Графика», «Главное меню», «Интеграции»
+ * и «О моде», справа — список строк
  * высотой 24 px со скроллом (название слева,
  * переключатель ВКЛ/ВЫКЛ, ползунок или выбор значения справа).
  * Нижняя панель действий: «Редактировать HUD» и «Готово».
@@ -47,6 +48,7 @@ public class ShOverlayConfigScreen extends Screen {
     private enum Section {
         WIDGETS("shoverlay.tab.widgets"),
         REFERENCE("shoverlay.tab.reference"),
+        EXPERIMENTAL("shoverlay.tab.experimental"),
         APPEARANCE("shoverlay.tab.appearance"),
         GRAPHICS("shoverlay.tab.graphics"),
         MAIN_MENU("shoverlay.tab.main_menu"),
@@ -126,6 +128,7 @@ public class ShOverlayConfigScreen extends Screen {
         switch (this.activeSection) {
             case WIDGETS -> buildWidgetRows(list);
             case REFERENCE -> buildReferenceRows(list);
+            case EXPERIMENTAL -> buildExperimentalRows(list);
             case APPEARANCE -> buildAppearanceRows(list);
             case GRAPHICS -> buildGraphicsRows(list);
             case MAIN_MENU -> buildMainMenuRows(list);
@@ -198,6 +201,81 @@ public class ShOverlayConfigScreen extends Screen {
         ShOverlayConfig.ReferenceOverlay reference = this.config.referenceOverlay();
         list.add(toggle(tr("shoverlay.option.reference_enabled"),
                 () -> reference.enabled, value -> reference.enabled = value));
+        addReferenceSourceRows(list, reference);
+        list.add(divider());
+        list.add(referenceSlider("shoverlay.option.reference_scale",
+                () -> reference.scalePercent,
+                value -> reference.scalePercent = value,
+                ShOverlayReference.MIN_SCALE_PERCENT, ShOverlayReference.MAX_SCALE_PERCENT,
+                ShOverlayReference.SCALE_STEP, true));
+        list.add(referenceSlider("shoverlay.option.reference_opacity",
+                () -> reference.opacityPercent,
+                value -> reference.opacityPercent = value,
+                ShOverlayReference.MIN_OPACITY_PERCENT, ShOverlayReference.MAX_OPACITY_PERCENT,
+                ShOverlayReference.OPACITY_STEP, true));
+        list.add(toggle(tr("shoverlay.option.reference_mirror"),
+                () -> reference.mirror, value -> reference.mirror = value));
+        list.add(divider());
+        list.add(choice(tr("shoverlay.option.reference_reset_position"),
+                () -> tr("shoverlay.config.apply"),
+                () -> {
+                    reference.posX = ShOverlayReference.DEFAULT_POS_X;
+                    reference.posY = ShOverlayReference.DEFAULT_POS_Y;
+                }));
+        list.add(staticRow(tr("shoverlay.reference.formats"),
+                () -> tr("shoverlay.reference.formats_hint")));
+        list.add(staticRow(tr("shoverlay.reference.drop_hint"),
+                () -> tr("shoverlay.reference.drop_hint_value")));
+        list.add(staticRow(tr("shoverlay.reference.video_moved_label"),
+                () -> tr("shoverlay.reference.video_moved_value")));
+    }
+
+    private void buildExperimentalRows(List<Row> list) {
+        ShOverlayConfig.ReferenceOverlay reference = this.config.referenceOverlay();
+        addReferenceSourceRows(list, reference);
+        list.add(divider());
+        list.add(toggle(tr("shoverlay.option.reference_video_paused"),
+                () -> reference.videoPaused, value -> reference.videoPaused = value));
+        list.add(toggle(tr("shoverlay.option.reference_video_loop"),
+                () -> reference.videoLoop, value -> reference.videoLoop = value));
+        list.add(new Row(RowKind.SLIDER,
+                tr("shoverlay.option.reference_video_position"),
+                () -> {
+                    long duration = ShOverlayReferenceManager.mediaDurationMs();
+                    if (!ShOverlayReferenceManager.isVideo() || duration <= 0L) {
+                        return tr("shoverlay.reference.source.none");
+                    }
+                    long position = ShOverlayReferenceManager.currentVideoPositionMs();
+                    return Component.literal(formatTime(position) + " / " + formatTime(duration));
+                },
+                null,
+                () -> {
+                    long duration = ShOverlayReferenceManager.mediaDurationMs();
+                    if (!ShOverlayReferenceManager.isVideo() || duration <= 0L) {
+                        return 0.0;
+                    }
+                    return ShOverlayReferenceManager.currentVideoPositionMs() / (double) duration;
+                },
+                fraction -> {
+                    long duration = ShOverlayReferenceManager.mediaDurationMs();
+                    if (ShOverlayReferenceManager.isVideo() && duration > 0L) {
+                        ShOverlayReferenceManager.requestSeek(reference,
+                                ShOverlayReference.seekMs(duration, fraction));
+                    }
+                },
+                null));
+        list.add(divider());
+        list.add(staticRow(tr("shoverlay.experimental.formats_label"),
+                () -> tr("shoverlay.experimental.formats_value")));
+        list.add(staticRow(tr("shoverlay.experimental.volume_label"),
+                () -> tr("shoverlay.experimental.volume_value")));
+        list.add(staticRow(tr("shoverlay.experimental.settings_label"),
+                () -> tr("shoverlay.experimental.settings_value")));
+        list.add(staticRow(tr("shoverlay.reference.drop_hint"),
+                () -> tr("shoverlay.experimental.drop_hint_value")));
+    }
+
+    private void addReferenceSourceRows(List<Row> list, ShOverlayConfig.ReferenceOverlay reference) {
         list.add(choice(tr("shoverlay.option.reference_source"),
                 () -> {
                     String source = ShOverlayReference.normalizeSource(reference.source);
@@ -231,61 +309,6 @@ public class ShOverlayConfigScreen extends Screen {
             list.add(staticRow(tr("shoverlay.option.reference_dimensions"),
                     () -> Component.literal(mediaWidth + " × " + mediaHeight)));
         }
-        list.add(divider());
-        list.add(referenceSlider("shoverlay.option.reference_scale",
-                () -> reference.scalePercent,
-                value -> reference.scalePercent = value,
-                ShOverlayReference.MIN_SCALE_PERCENT, ShOverlayReference.MAX_SCALE_PERCENT,
-                ShOverlayReference.SCALE_STEP, true));
-        list.add(referenceSlider("shoverlay.option.reference_opacity",
-                () -> reference.opacityPercent,
-                value -> reference.opacityPercent = value,
-                ShOverlayReference.MIN_OPACITY_PERCENT, ShOverlayReference.MAX_OPACITY_PERCENT,
-                ShOverlayReference.OPACITY_STEP, true));
-        list.add(toggle(tr("shoverlay.option.reference_mirror"),
-                () -> reference.mirror, value -> reference.mirror = value));
-        list.add(divider());
-        list.add(toggle(tr("shoverlay.option.reference_video_paused"),
-                () -> reference.videoPaused, value -> reference.videoPaused = value));
-        list.add(toggle(tr("shoverlay.option.reference_video_loop"),
-                () -> reference.videoLoop, value -> reference.videoLoop = value));
-        list.add(new Row(RowKind.SLIDER,
-                tr("shoverlay.option.reference_video_position"),
-                () -> {
-                    long duration = ShOverlayReferenceManager.mediaDurationMs();
-                    if (!ShOverlayReferenceManager.isVideo() || duration <= 0L) {
-                        return tr("shoverlay.reference.source.none");
-                    }
-                    long position = ShOverlayReferenceManager.currentVideoPositionMs();
-                    return Component.literal(formatTime(position) + " / " + formatTime(duration));
-                },
-                null,
-                () -> {
-                    long duration = ShOverlayReferenceManager.mediaDurationMs();
-                    if (!ShOverlayReferenceManager.isVideo() || duration <= 0L) {
-                        return 0.0;
-                    }
-                    return ShOverlayReferenceManager.currentVideoPositionMs() / (double) duration;
-                },
-                fraction -> {
-                    long duration = ShOverlayReferenceManager.mediaDurationMs();
-                    if (ShOverlayReferenceManager.isVideo() && duration > 0L) {
-                        ShOverlayReferenceManager.requestSeek(reference,
-                                ShOverlayReference.seekMs(duration, fraction));
-                    }
-                },
-                null));
-        list.add(divider());
-        list.add(choice(tr("shoverlay.option.reference_reset_position"),
-                () -> tr("shoverlay.config.apply"),
-                () -> {
-                    reference.posX = ShOverlayReference.DEFAULT_POS_X;
-                    reference.posY = ShOverlayReference.DEFAULT_POS_Y;
-                }));
-        list.add(staticRow(tr("shoverlay.reference.formats"),
-                () -> tr("shoverlay.reference.formats_hint")));
-        list.add(staticRow(tr("shoverlay.reference.drop_hint"),
-                () -> tr("shoverlay.reference.drop_hint_value")));
     }
 
     private static String shortenSource(String source) {
@@ -555,7 +578,8 @@ public class ShOverlayConfigScreen extends Screen {
     }
 
     private ShOverlayConfigLayout.Rect navRect(Section section) {
-        return ShOverlayConfigLayout.navItemRect(section.ordinal(), this.width, this.height);
+        return ShOverlayConfigLayout.navItemRect(
+                section.ordinal(), Section.values().length, this.width, this.height);
     }
 
     @Override
@@ -899,6 +923,9 @@ public class ShOverlayConfigScreen extends Screen {
         }
         ShOverlayConfig.ReferenceOverlay reference = this.config.referenceOverlay();
         String normalized = ShOverlayReference.normalizeSource(source);
+        this.activeSection = ShOverlayReference.classify(normalized) == ShOverlayReference.SourceKind.LOCAL_VIDEO
+                ? Section.EXPERIMENTAL
+                : Section.REFERENCE;
         if (!normalized.equals(ShOverlayReference.normalizeSource(reference.source))) {
             reference.videoPositionMs = 0L;
             reference.videoPaused = false;

@@ -87,11 +87,27 @@ public final class ShOverlayConfigLayout {
         return new Rect(0, Math.max(0, screenHeight - BOTTOM_BAR_HEIGHT), screenWidth, BOTTOM_BAR_HEIGHT);
     }
 
-    public static Rect navItemRect(int index, int screenWidth, int screenHeight) {
+    /**
+     * Промежуток между пунктами навигации: обычно {@link #NAV_ITEM_GAP}, но на низких
+     * экранах сжимается, чтобы все пункты помещались в боковую панель полной высотой.
+     */
+    public static int navItemGap(int itemCount, int screenHeight) {
+        if (itemCount <= 1) {
+            return NAV_ITEM_GAP;
+        }
+        int maxBottom = Math.max(0, screenHeight - BOTTOM_BAR_HEIGHT - 2);
+        int available = Math.max(0, maxBottom - SIDEBAR_NAV_TOP);
+        int free = available - itemCount * NAV_ITEM_HEIGHT;
+        int gap = (int) Math.floor((double) free / (itemCount - 1));
+        return Math.max(0, Math.min(NAV_ITEM_GAP, gap));
+    }
+
+    public static Rect navItemRect(int index, int itemCount, int screenWidth, int screenHeight) {
         int sidebar = sidebarWidth(screenWidth);
         int inset = Math.max(2, Math.min(NAV_SIDE_MARGIN, sidebar / 4));
         int width = Math.max(0, sidebar - inset * 2);
-        int y = SIDEBAR_NAV_TOP + index * (NAV_ITEM_HEIGHT + NAV_ITEM_GAP);
+        int gap = navItemGap(itemCount, screenHeight);
+        int y = SIDEBAR_NAV_TOP + index * (NAV_ITEM_HEIGHT + gap);
         int maxBottom = Math.max(0, screenHeight - BOTTOM_BAR_HEIGHT - 2);
         int height = Math.max(0, Math.min(NAV_ITEM_HEIGHT, maxBottom - y));
         return new Rect(inset, y, width, height);

@@ -53,18 +53,18 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
+import java.util.ArrayDeque;
 import java.util.Iterator;
 import java.util.Locale;
-import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -101,7 +101,17 @@ public final class ShOverlayReferenceManager {
 
     private static final int PLACEHOLDER_WIDTH = 160;
     private static final int PLACEHOLDER_HEIGHT = 90;
-    private static final int VIDEO_QUEUE_CAPACITY = 6;
+    /** Сколько кадров желательно держать в буфере перед стартом воспроизведения. */
+    private static final int VIDEO_PREROLL_FRAMES = 3;
+    /** Максимальное ожидание предбуферизации, чтобы не задерживать старт коротких/медленных роликов. */
+    private static final long VIDEO_PREROLL_TIMEOUT_NS = 300_000_000L;
+    /** Предел буфера декодированных кадров (по количеству и по памяти). */
+    private static final int VIDEO_MAX_BUFFERED_FRAMES = 24;
+    private static final long VIDEO_MAX_BUFFERED_BYTES = 64L * 1024L * 1024L;
+    /** Сколько массивов пикселей держать в пуле для переиспользования без постоянного GC. */
+    private static final int VIDEO_MAX_POOLED_BUFFERS = 4;
+    /** Сколько времени после последнего рендера видео считается отображаемым. */
+    private static final long VIDEO_VISIBLE_TIMEOUT_NS = 250_000_000L;
 
     private static final ExecutorService LOADER = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "ShOverlay-Reference-Loader");
@@ -175,21 +185,36 @@ public final class ShOverlayReferenceManager {
         final long ptsMs;
         final int width;
         final int height;
-        final int[] argb;
+        /** Пиксели в формате ABGR (как ожидает NativeImage/DynamicTexture), без конвертации на главном потоке. */
+        final int[] abgr;
+        final long bytes;
 
-        VideoFrame(long ptsMs, int width, int height, int[] argb) {
+        VideoFrame(long ptsMs, int width, int height, int[] abgr) {
             this.ptsMs = ptsMs;
             this.width = width;
             this.height = height;
-            this.argb = argb;
+            this.abgr = abgr;
+            this.bytes = (long) width * height * 4L;
         }
     }
 
+    /**
+     * Буфер декодированных кадров и синхронизация между фоновым декодером и главным потоком.
+     * Декодер свободно заполняет буфер вперёд (до лимита по количеству/памяти), а главный
+     * поток забирает самый свежий кадр, время которого уже наступило; устаревшие кадры
+     * отбрасываются, чтобы не показывать их пачкой после подвисания.
+     */
     private static final class VideoSession {
         final int generation;
         final String path;
         final AudioSession audio;
-        final ArrayBlockingQueue<VideoFrame> queue = new ArrayBlockingQueue<>(VIDEO_QUEUE_CAPACITY);
+        private final Object lock = new Object();
+        private final ArrayDeque<VideoFrame> frames = new ArrayDeque<>();
+        private final ArrayDeque<int[]> bufferPool = new ArrayDeque<>();
+        private long bufferedBytes;
+        private long seekRequest = -1L;
+        private long seekSerial;
+        private final long initialSeekMs;
         volatile boolean cancelled;
         volatile boolean metaReady;
         volatile boolean eof;
@@ -198,8 +223,6 @@ public final class ShOverlayReferenceManager {
         volatile long durationMs;
         volatile String errorKey;
         volatile String errorDetail;
-        private long seekRequest = -1L;
-        private long initialSeekMs;
 
         VideoSession(int generation, String path, long initialSeekMs) {
             this.generation = generation;
@@ -208,33 +231,141 @@ public final class ShOverlayReferenceManager {
             this.audio = new AudioSession(this);
         }
 
-        synchronized void requestSeek(long ms) {
-            seekRequest = Math.max(0L, ms);
-            eof = false;
-            queue.clear();
-            notifyAll();
+        void requestSeek(long ms) {
+            synchronized (lock) {
+                seekRequest = Math.max(0L, ms);
+                seekSerial++;
+                while (!frames.isEmpty()) {
+                    recycleBufferLocked(frames.pollFirst().abgr);
+                }
+                bufferedBytes = 0L;
+                eof = false;
+                lock.notifyAll();
+            }
         }
 
-        synchronized long takeSeekRequest() {
-            long request = seekRequest;
-            seekRequest = -1L;
-            return request;
+        long takeSeekRequest() {
+            synchronized (lock) {
+                long request = seekRequest;
+                seekRequest = -1L;
+                return request;
+            }
+        }
+
+        long currentSeekSerial() {
+            synchronized (lock) {
+                return seekSerial;
+            }
         }
 
         long initialSeekForPlayer() {
             return Math.max(0L, initialSeekMs);
         }
 
-        synchronized void awaitSeekOrCancel() {
-            while (!cancelled && seekRequest < 0L) {
-                try {
-                    wait(100L);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    cancelled = true;
-                    return;
+        void awaitSeekOrCancel() {
+            synchronized (lock) {
+                while (!cancelled && seekRequest < 0L) {
+                    try {
+                        lock.wait(100L);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        cancelled = true;
+                        return;
+                    }
                 }
             }
+        }
+
+        /** Кладёт готовый кадр в буфер; ждёт место, пока не появится перемотка/отмена. */
+        boolean offerFrame(VideoFrame frame, long serial) throws InterruptedException {
+            synchronized (lock) {
+                while (!cancelled && serial == seekSerial && seekRequest < 0L) {
+                    boolean space = frames.isEmpty()
+                            || (frames.size() < VIDEO_MAX_BUFFERED_FRAMES
+                            && bufferedBytes + frame.bytes <= VIDEO_MAX_BUFFERED_BYTES);
+                    if (space) {
+                        frames.addLast(frame);
+                        bufferedBytes += frame.bytes;
+                        lock.notifyAll();
+                        return true;
+                    }
+                    lock.wait(20L);
+                }
+                return false;
+            }
+        }
+
+        VideoFrame peekFirstFrame() {
+            synchronized (lock) {
+                return frames.peekFirst();
+            }
+        }
+
+        int bufferedFrameCount() {
+            synchronized (lock) {
+                return frames.size();
+            }
+        }
+
+        boolean isQueueEmpty() {
+            synchronized (lock) {
+                return frames.isEmpty();
+            }
+        }
+
+        void markEof() {
+            synchronized (lock) {
+                if (seekRequest < 0L && !cancelled) {
+                    eof = true;
+                }
+                lock.notifyAll();
+            }
+        }
+
+        /** Забирает самый свежий кадр с PTS <= clockMs, отбрасывая все более старые. */
+        VideoFrame pollFrameAt(long clockMs) {
+            synchronized (lock) {
+                VideoFrame chosen = null;
+                while (!frames.isEmpty() && frames.peekFirst().ptsMs <= clockMs) {
+                    VideoFrame next = frames.pollFirst();
+                    bufferedBytes -= next.bytes;
+                    if (chosen != null) {
+                        recycleBufferLocked(chosen.abgr);
+                    }
+                    chosen = next;
+                }
+                if (chosen != null) {
+                    lock.notifyAll();
+                }
+                return chosen;
+            }
+        }
+
+        /** Берёт переиспользуемый массив пикселей нужного размера из пула (или null). */
+        int[] acquireBuffer(int pixels) {
+            synchronized (lock) {
+                while (!bufferPool.isEmpty()) {
+                    int[] buffer = bufferPool.pollFirst();
+                    if (buffer != null && buffer.length == pixels) {
+                        return buffer;
+                    }
+                }
+                return null;
+            }
+        }
+
+        /** Возвращает массив пикселей в пул для следующего кадра. */
+        void recycleBuffer(int[] buffer) {
+            synchronized (lock) {
+                recycleBufferLocked(buffer);
+            }
+        }
+
+        private void recycleBufferLocked(int[] buffer) {
+            if (buffer == null || cancelled || bufferPool.size() >= VIDEO_MAX_POOLED_BUFFERS) {
+                return;
+            }
+            bufferPool.addLast(buffer);
         }
 
         void fail(String key, String detail) {
@@ -247,8 +378,11 @@ public final class ShOverlayReferenceManager {
         void cancel() {
             cancelled = true;
             audio.cancel();
-            synchronized (this) {
-                notifyAll();
+            synchronized (lock) {
+                frames.clear();
+                bufferPool.clear();
+                bufferedBytes = 0L;
+                lock.notifyAll();
             }
         }
     }
@@ -551,6 +685,7 @@ public final class ShOverlayReferenceManager {
 
     private static DynamicTexture texture;
     private static NativeImage textureImage;
+    private static IntBuffer textureBuffer;
     private static int textureWidth;
     private static int textureHeight;
 
@@ -563,9 +698,12 @@ public final class ShOverlayReferenceManager {
     private static volatile long videoSeekSerial;
     private static volatile float videoMasterVolume = 1.0f;
     private static volatile boolean muteMusicForVideo;
-    private static long videoLastNs;
+    private static final ShOverlayVideoClock videoClock = new ShOverlayVideoClock();
+    private static long videoPrerollStartNs;
+    private static long videoLastRenderedNs;
     private static long videoLastPtsMs = -1L;
     private static boolean videoNeedsFirstFrame = true;
+    private static boolean videoEnded;
 
     private ShOverlayReferenceManager() {
     }
@@ -654,6 +792,9 @@ public final class ShOverlayReferenceManager {
     /** Рисует референс, если медиа готово. Возвращает true, если что-то нарисовано. */
     public static boolean render(GuiGraphics graphics, int guiWidth, int guiHeight,
                                  ShOverlayConfig.ReferenceOverlay config, float alphaMultiplier) {
+        if (currentVideo != null && (config.enabled || previewActive) && config.opacityPercent > 0) {
+            videoLastRenderedNs = System.nanoTime();
+        }
         sync(config);
         if (status != Status.READY || texture == null || textureWidth <= 0 || textureHeight <= 0) {
             return false;
@@ -713,18 +854,13 @@ public final class ShOverlayReferenceManager {
     public static void requestSeek(ShOverlayConfig.ReferenceOverlay config, long positionMs) {
         long target = Math.max(0L, positionMs);
         config.videoPositionMs = target;
-        if (currentVideo == null) {
+        VideoSession session = currentVideo;
+        if (session == null) {
             return;
         }
-        long max = Math.max(0L, mediaDurationMs - 1L);
-        long clamped = Math.min(target, max);
-        currentVideo.requestSeek(clamped);
-        videoClockMs = clamped;
-        videoPlaying = false;
-        videoSeekSerial++;
-        videoLastPtsMs = -1L;
-        videoNeedsFirstFrame = true;
-        videoLastNs = System.nanoTime();
+        long duration = mediaDurationMs > 0L ? mediaDurationMs : session.durationMs;
+        long clamped = duration > 0L ? Math.min(target, Math.max(0L, duration - 1L)) : target;
+        requestSeekInternal(session, clamped);
     }
 
     private static void startLoad(String source, ShOverlayConfig.ReferenceOverlay config) {
@@ -850,14 +986,18 @@ public final class ShOverlayReferenceManager {
             stopVideo();
             return;
         }
-        boolean visible = config.enabled || previewActive;
+        long now = System.nanoTime();
+        Minecraft minecraft = Minecraft.getInstance();
+        boolean screenBlocks = minecraft != null && minecraft.screen != null && !previewActive;
+        boolean visible = !screenBlocks && (config.enabled || previewActive)
+                && now - videoLastRenderedNs <= VIDEO_VISIBLE_TIMEOUT_NS;
+        setMusicMute(ShOverlayReference.shouldMuteMusicForVideo(session.metaReady, visible, false));
         if (!visible) {
+            long pausedAt = videoClock.pause(now);
+            videoClockMs = pausedAt;
             videoPlaying = false;
-            setMusicMute(false);
             return;
         }
-        setMusicMute(ShOverlayReference.shouldMuteMusicForVideo(session.metaReady,
-                config.enabled, previewActive));
         if (!session.metaReady) {
             return;
         }
@@ -877,51 +1017,80 @@ public final class ShOverlayReferenceManager {
         if (session.durationMs > 0) {
             mediaDurationMs = session.durationMs;
         }
-
-        long now = System.nanoTime();
-        long dt = Math.min(250L, Math.max(0L, (now - videoLastNs) / 1_000_000L));
-        videoLastNs = now;
-
-        VideoFrame first = session.queue.peek();
-        if (first != null && videoNeedsFirstFrame) {
-            videoClockMs = Math.max(videoClockMs, first.ptsMs);
-            videoNeedsFirstFrame = false;
-        }
-        boolean playing = !config.videoPaused && !videoNeedsFirstFrame;
-        if (playing) {
-            videoClockMs += dt;
-        }
-
-        VideoFrame toUpload = null;
-        while (true) {
-            VideoFrame frame = session.queue.peek();
-            if (frame == null || frame.ptsMs > videoClockMs) {
-                break;
-            }
-            frame = session.queue.poll();
-            if (frame == null) {
-                break;
-            }
-            toUpload = frame;
-        }
-        if (toUpload != null) {
-            uploadFrame(toUpload.argb, toUpload.width, toUpload.height);
-            videoLastPtsMs = toUpload.ptsMs;
-            videoNeedsFirstFrame = false;
-        }
-
         long duration = Math.max(1L, mediaDurationMs);
-        if (!config.videoPaused && session.eof && session.queue.isEmpty() && videoLastPtsMs >= 0
-                && videoClockMs >= duration) {
-            if (config.videoLoop) {
+
+        if (videoEnded) {
+            if (config.videoLoop && !config.videoPaused) {
                 requestSeekInternal(session, 0L);
             } else {
-                videoClockMs = duration - 1L;
                 videoPlaying = false;
             }
             return;
         }
-        videoPlaying = playing;
+
+        if (videoNeedsFirstFrame) {
+            VideoFrame first = session.peekFirstFrame();
+            int buffered = session.bufferedFrameCount();
+            boolean prerollReady = first != null && (buffered >= VIDEO_PREROLL_FRAMES
+                    || now - videoPrerollStartNs >= VIDEO_PREROLL_TIMEOUT_NS);
+            if (!prerollReady) {
+                videoPlaying = false;
+                return;
+            }
+            long startMs = Math.max(videoClockMs, first.ptsMs);
+            videoClock.setPosition(startMs);
+            videoClockMs = startMs;
+            videoNeedsFirstFrame = false;
+            videoLastPtsMs = -1L;
+            VideoFrame frame = session.pollFrameAt(videoClockMs);
+            if (frame != null) {
+                uploadAbgr(frame.abgr, frame.width, frame.height);
+                session.recycleBuffer(frame.abgr);
+                videoLastPtsMs = frame.ptsMs;
+            }
+            if (config.videoPaused) {
+                videoPlaying = false;
+                return;
+            }
+            videoClock.start(now);
+            videoPlaying = true;
+            return;
+        }
+
+        boolean paused = config.videoPaused;
+        if (paused) {
+            if (videoClock.isRunning()) {
+                long pausedAt = videoClock.pause(now);
+                videoClockMs = pausedAt;
+            }
+            videoPlaying = false;
+        } else {
+            if (!videoClock.isRunning()) {
+                videoClock.start(now);
+            }
+            videoClockMs = videoClock.positionAt(now);
+            videoPlaying = true;
+        }
+
+        VideoFrame toUpload = session.pollFrameAt(videoClockMs);
+        if (toUpload != null) {
+            uploadAbgr(toUpload.abgr, toUpload.width, toUpload.height);
+            session.recycleBuffer(toUpload.abgr);
+            videoLastPtsMs = toUpload.ptsMs;
+        }
+
+        if (!paused && session.eof && session.isQueueEmpty() && videoLastPtsMs >= 0
+                && videoClockMs >= duration) {
+            if (config.videoLoop) {
+                requestSeekInternal(session, 0L);
+            } else {
+                long stopAt = Math.max(0L, duration - 1L);
+                videoClock.setPosition(stopAt);
+                videoClockMs = stopAt;
+                videoPlaying = false;
+                videoEnded = true;
+            }
+        }
     }
 
     private static void requestSeekInternal(VideoSession session, long positionMs) {
@@ -930,12 +1099,14 @@ public final class ShOverlayReferenceManager {
         }
         long clamped = Math.max(0L, positionMs);
         session.requestSeek(clamped);
+        videoClock.setPosition(clamped);
         videoClockMs = clamped;
         videoPlaying = false;
         videoSeekSerial++;
         videoLastPtsMs = -1L;
         videoNeedsFirstFrame = true;
-        videoLastNs = System.nanoTime();
+        videoEnded = false;
+        videoPrerollStartNs = System.nanoTime();
     }
 
     private static void stopVideo() {
@@ -943,12 +1114,15 @@ public final class ShOverlayReferenceManager {
             currentVideo.cancel();
             currentVideo = null;
         }
+        videoClock.setPosition(0L);
         videoClockMs = 0L;
         videoPlaying = false;
         setMusicMute(false);
         videoLastPtsMs = -1L;
         videoNeedsFirstFrame = true;
-        videoLastNs = System.nanoTime();
+        videoEnded = false;
+        videoPrerollStartNs = 0L;
+        videoLastRenderedNs = 0L;
     }
 
     // ---------------------------------------------------------------------
@@ -1395,12 +1569,15 @@ public final class ShOverlayReferenceManager {
         refreshVideoMasterVolume();
         VideoSession session = new VideoSession(gen, source, initialSeekMs);
         currentVideo = session;
-        videoClockMs = session.initialSeekForPlayer();
+        long startMs = session.initialSeekForPlayer();
+        videoClock.setPosition(startMs);
+        videoClockMs = startMs;
         videoPlaying = false;
         videoSeekSerial++;
         videoLastPtsMs = -1L;
         videoNeedsFirstFrame = true;
-        videoLastNs = System.nanoTime();
+        videoEnded = false;
+        videoPrerollStartNs = System.nanoTime();
         VIDEO_DECODER.submit(() -> runVideo(session));
         session.audio.start();
     }
@@ -1410,6 +1587,7 @@ public final class ShOverlayReferenceManager {
         FrameGrab grab = null;
         long pendingSeek = session.initialSeekForPlayer();
         boolean firstOpen = true;
+        VideoFrameConverter converter = new VideoFrameConverter(session);
         try {
             while (!session.cancelled) {
                 long requested = session.takeSeekRequest();
@@ -1461,19 +1639,19 @@ public final class ShOverlayReferenceManager {
                     pendingSeek = -1L;
                 }
 
+                long serial = session.currentSeekSerial();
                 PictureWithMetadata pictureWithMetadata = grab.getNativeFrameWithMetadata();
                 if (pictureWithMetadata == null) {
-                    session.eof = true;
+                    session.markEof();
                     session.awaitSeekOrCancel();
                     continue;
                 }
-                session.eof = false;
                 long frameEndMs = Math.round(
                         (pictureWithMetadata.getTimestamp() + pictureWithMetadata.getDuration()) * 1000.0);
                 if (frameEndMs > session.durationMs) {
                     session.durationMs = frameEndMs;
                 }
-                VideoFrame frame = convertVideoFrame(pictureWithMetadata);
+                VideoFrame frame = converter.convert(pictureWithMetadata);
                 if (frame == null) {
                     continue;
                 }
@@ -1481,32 +1659,23 @@ public final class ShOverlayReferenceManager {
                     session.width = frame.width;
                     session.height = frame.height;
                 }
-
-                boolean offered = false;
-                while (!session.cancelled) {
-                    long seek = session.takeSeekRequest();
-                    if (seek >= 0L) {
-                        pendingSeek = seek;
-                        break;
-                    }
-                    if (session.queue.offer(frame, 30L, TimeUnit.MILLISECONDS)) {
-                        offered = true;
-                        break;
-                    }
-                }
-                if (pendingSeek >= 0L && !offered) {
-                    closeChannel(channel);
-                    channel = null;
-                    grab = null;
+                if (!session.offerFrame(frame, serial)) {
+                    session.recycleBuffer(frame.abgr);
                 }
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            session.fail(KEY_ERR_VIDEO, "interrupted");
+            if (!session.cancelled) {
+                session.fail(KEY_ERR_VIDEO, "interrupted");
+            }
         } catch (JCodecException e) {
-            session.fail(KEY_ERR_VIDEO_CODEC, e.getMessage());
+            if (!session.cancelled) {
+                session.fail(KEY_ERR_VIDEO_CODEC, e.getMessage());
+            }
         } catch (Exception e) {
-            session.fail(KEY_ERR_VIDEO, e.getMessage());
+            if (!session.cancelled) {
+                session.fail(KEY_ERR_VIDEO, e.getMessage());
+            }
         } finally {
             closeChannel(channel);
         }
@@ -1518,50 +1687,90 @@ public final class ShOverlayReferenceManager {
         }
     }
 
-    private static VideoFrame convertVideoFrame(PictureWithMetadata pictureWithMetadata) throws LoadFailure {
-        Picture source = pictureWithMetadata.getPicture();
-        if (source == null) {
-            return null;
-        }
-        Picture cropped = source.cropped();
-        int width = cropped.getWidth();
-        int height = cropped.getHeight();
-        if (width <= 0 || height <= 0) {
-            return null;
-        }
-        Transform transform;
-        try {
-            transform = ColorUtil.getTransform(cropped.getColor(), ColorSpace.RGB);
-        } catch (RuntimeException e) {
-            transform = null;
-        }
-        if (transform == null) {
-            throw new LoadFailure(KEY_ERR_VIDEO_CODEC, String.valueOf(cropped.getColor()));
-        }
-        Picture rgb = Picture.create(width, height, ColorSpace.RGB);
-        transform.transform(cropped, rgb);
-        byte[] data = rgb.getPlaneData(0);
-        int[] argb = new int[width * height];
-        for (int i = 0, offset = 0; i < argb.length; i++, offset += 3) {
-            int r = (data[offset] & 0xFF) ^ 0x80;
-            int g = (data[offset + 1] & 0xFF) ^ 0x80;
-            int b = (data[offset + 2] & 0xFF) ^ 0x80;
-            argb[i] = 0xFF000000 | (r << 16) | (g << 8) | b;
+    /**
+     * Конвертер кадров JCodec в ABGR, работающий в потоке декодера. Переиспользует
+     * Picture/Transform/буферы и не использует AWT (BufferedImage/Graphics2D).
+     */
+    private static final class VideoFrameConverter {
+        private final VideoSession session;
+        private Picture rgb;
+        private Transform transform;
+        private ColorSpace colorSpace;
+        private int[] sourcePixels = new int[0];
+
+        VideoFrameConverter(VideoSession session) {
+            this.session = session;
         }
 
-        int[] fit = ShOverlayReference.shrinkToFit(width, height,
-                ShOverlayReference.MAX_VIDEO_DIMENSION, ShOverlayReference.MAX_VIDEO_DIMENSION);
-        int outW = fit[0];
-        int outH = fit[1];
-        if (outW != width || outH != height) {
-            BufferedImage sourceImage = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-            sourceImage.setRGB(0, 0, width, height, argb, 0, width);
-            BufferedImage scaled = scaleImage(sourceImage, outW, outH);
-            argb = toArgb(scaled);
+        VideoFrame convert(PictureWithMetadata pictureWithMetadata) throws LoadFailure {
+            Picture source = pictureWithMetadata.getPicture();
+            if (source == null) {
+                return null;
+            }
+            Picture cropped = source.cropped();
+            int width = cropped.getWidth();
+            int height = cropped.getHeight();
+            if (width <= 0 || height <= 0) {
+                return null;
+            }
+            ColorSpace color = cropped.getColor();
+            if (transform == null || colorSpace != color) {
+                Transform found;
+                try {
+                    found = ColorUtil.getTransform(color, ColorSpace.RGB);
+                } catch (RuntimeException e) {
+                    found = null;
+                }
+                if (found == null) {
+                    throw new LoadFailure(KEY_ERR_VIDEO_CODEC, String.valueOf(color));
+                }
+                transform = found;
+                colorSpace = color;
+            }
+            if (rgb == null || rgb.getWidth() != width || rgb.getHeight() != height) {
+                rgb = Picture.create(width, height, ColorSpace.RGB);
+            }
+            transform.transform(cropped, rgb);
+            byte[] data = rgb.getPlaneData(0);
+            int[] fit = ShOverlayReference.shrinkToFit(width, height,
+                    ShOverlayReference.MAX_VIDEO_DIMENSION, ShOverlayReference.MAX_VIDEO_DIMENSION);
+            int outW = fit[0];
+            int outH = fit[1];
+            if (outW <= 0 || outH <= 0) {
+                return null;
+            }
+            int pixels = width * height;
+            int[] abgr;
+            if (outW == width && outH == height) {
+                abgr = session.acquireBuffer(pixels);
+                if (abgr == null) {
+                    abgr = new int[pixels];
+                }
+                packRgbToAbgr(data, abgr, pixels);
+            } else {
+                if (sourcePixels.length < pixels) {
+                    sourcePixels = new int[pixels];
+                }
+                packRgbToAbgr(data, sourcePixels, pixels);
+                int outPixels = outW * outH;
+                abgr = session.acquireBuffer(outPixels);
+                if (abgr == null) {
+                    abgr = new int[outPixels];
+                }
+                ShOverlayReference.scaleAbgr(sourcePixels, width, height, abgr, outW, outH);
+            }
+            long ptsMs = Math.max(0L, Math.round(pictureWithMetadata.getTimestamp() * 1000.0));
+            return new VideoFrame(ptsMs, outW, outH, abgr);
         }
 
-        long ptsMs = Math.max(0L, Math.round(pictureWithMetadata.getTimestamp() * 1000.0));
-        return new VideoFrame(ptsMs, outW, outH, argb);
+        private static void packRgbToAbgr(byte[] data, int[] out, int pixels) {
+            for (int i = 0, offset = 0; i < pixels; i++, offset += 3) {
+                int r = (data[offset] & 0xFF) ^ 0x80;
+                int g = (data[offset + 1] & 0xFF) ^ 0x80;
+                int b = (data[offset + 2] & 0xFF) ^ 0x80;
+                out[i] = 0xFF000000 | (b << 16) | (g << 8) | r;
+            }
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -1570,17 +1779,10 @@ public final class ShOverlayReferenceManager {
 
     private static int[] uploadScratch = new int[0];
 
+    /** Загрузка изображения/GIF: пиксели приходят в ARGB и конвертируются один раз при смене кадра. */
     private static void uploadFrame(int[] argb, int width, int height) {
         if (argb == null || width <= 0 || height <= 0 || argb.length < width * height) {
             return;
-        }
-        Minecraft client = Minecraft.getInstance();
-        if (client == null) {
-            return;
-        }
-        TextureManager textureManager = client.getTextureManager();
-        if (texture != null && (textureWidth != width || textureHeight != height)) {
-            releaseTexture();
         }
         int pixelCount = width * height;
         if (uploadScratch.length < pixelCount) {
@@ -1591,17 +1793,42 @@ public final class ShOverlayReferenceManager {
             int c = argb[i];
             abgr[i] = (c & 0xFF00FF00) | ((c & 0xFF) << 16) | ((c >>> 16) & 0xFF);
         }
+        uploadPixels(abgr, width, height);
+    }
+
+    /** Загрузка кадра видео: пиксели уже в ABGR, копируются в NativeImage без попиксельной конвертации. */
+    private static void uploadAbgr(int[] abgr, int width, int height) {
+        if (abgr == null || width <= 0 || height <= 0 || abgr.length < width * height) {
+            return;
+        }
+        uploadPixels(abgr, width, height);
+    }
+
+    private static void uploadPixels(int[] abgr, int width, int height) {
+        Minecraft client = Minecraft.getInstance();
+        if (client == null) {
+            return;
+        }
+        int pixelCount = width * height;
+        if (texture != null && (textureWidth != width || textureHeight != height)) {
+            releaseTexture();
+        }
         if (texture == null) {
+            TextureManager textureManager = client.getTextureManager();
             NativeImage image = new NativeImage(width, height, true);
-            MemoryUtil.memIntBuffer(image.getPointer(), pixelCount).put(abgr, 0, pixelCount);
+            IntBuffer buffer = MemoryUtil.memIntBuffer(image.getPointer(), pixelCount);
+            buffer.clear();
+            buffer.put(abgr, 0, pixelCount);
             DynamicTexture dynamicTexture = new DynamicTexture(() -> "ShOverlay reference", image);
             textureManager.register(TEXTURE_ID, dynamicTexture);
             texture = dynamicTexture;
             textureImage = image;
+            textureBuffer = buffer;
             textureWidth = width;
             textureHeight = height;
-        } else if (textureImage != null) {
-            MemoryUtil.memIntBuffer(textureImage.getPointer(), pixelCount).put(abgr, 0, pixelCount);
+        } else if (textureImage != null && textureBuffer != null) {
+            textureBuffer.clear();
+            textureBuffer.put(abgr, 0, pixelCount);
             texture.upload();
         }
     }
@@ -1617,6 +1844,7 @@ public final class ShOverlayReferenceManager {
             texture = null;
             textureImage = null;
         }
+        textureBuffer = null;
         textureWidth = 0;
         textureHeight = 0;
     }

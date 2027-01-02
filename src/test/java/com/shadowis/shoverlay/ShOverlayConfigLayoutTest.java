@@ -115,16 +115,36 @@ class ShOverlayConfigLayoutTest {
     @Test
     void navItemsAreStackedAndInsideSidebar() {
         ShOverlayConfigLayout.Rect sidebar = ShOverlayConfigLayout.sidebarRect(480, 270);
-        ShOverlayConfigLayout.Rect first = ShOverlayConfigLayout.navItemRect(0, 480, 270);
-        ShOverlayConfigLayout.Rect second = ShOverlayConfigLayout.navItemRect(1, 480, 270);
-        assertEquals(ShOverlayConfigLayout.NAV_ITEM_HEIGHT + ShOverlayConfigLayout.NAV_ITEM_GAP,
-                second.y() - first.y());
+        ShOverlayConfigLayout.Rect first = ShOverlayConfigLayout.navItemRect(0, 8, 480, 270);
+        ShOverlayConfigLayout.Rect second = ShOverlayConfigLayout.navItemRect(1, 8, 480, 270);
+        int gap = ShOverlayConfigLayout.navItemGap(8, 270);
+        assertEquals(ShOverlayConfigLayout.NAV_ITEM_HEIGHT + gap, second.y() - first.y());
         assertTrue(first.x() >= sidebar.x());
         assertTrue(first.right() <= sidebar.right());
         assertEquals(24, first.height());
-        ShOverlayConfigLayout.Rect last = ShOverlayConfigLayout.navItemRect(4, 480, 270);
+        ShOverlayConfigLayout.Rect last = ShOverlayConfigLayout.navItemRect(7, 8, 480, 270);
         assertTrue(last.bottom() <= sidebar.bottom());
         assertEquals(24, last.height());
+    }
+
+    @Test
+    void allEightNavItemsFitAtMinimumHeight() {
+        assertEquals(0, ShOverlayConfigLayout.navItemGap(8, 270));
+        for (int i = 0; i < 8; i++) {
+            ShOverlayConfigLayout.Rect item = ShOverlayConfigLayout.navItemRect(i, 8, 480, 270);
+            assertEquals(24, item.height(), "item " + i);
+        }
+        ShOverlayConfigLayout.Rect last = ShOverlayConfigLayout.navItemRect(7, 8, 480, 270);
+        assertTrue(last.bottom() <= ShOverlayConfigLayout.sidebarRect(480, 270).bottom());
+    }
+
+    @Test
+    void navItemsKeepNormalGapOnTallScreens() {
+        assertEquals(ShOverlayConfigLayout.NAV_ITEM_GAP, ShOverlayConfigLayout.navItemGap(8, 360));
+        ShOverlayConfigLayout.Rect first = ShOverlayConfigLayout.navItemRect(0, 8, 480, 360);
+        ShOverlayConfigLayout.Rect second = ShOverlayConfigLayout.navItemRect(1, 8, 480, 360);
+        assertEquals(ShOverlayConfigLayout.NAV_ITEM_HEIGHT + ShOverlayConfigLayout.NAV_ITEM_GAP,
+                second.y() - first.y());
     }
 
     @Test

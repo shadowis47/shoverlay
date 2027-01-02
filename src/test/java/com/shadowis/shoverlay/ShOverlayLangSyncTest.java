@@ -250,7 +250,6 @@ class ShOverlayLangSyncTest {
                 "shoverlay.integration.xaero_not_installed",
                 "shoverlay.option.xaero_apply_preset",
                 "shoverlay.option.xaero_apply_preset.tooltip",
-                "shoverlay.tab.experimental",
                 "shoverlay.page.experimental",
                 "shoverlay.config.profileButton"
         };
@@ -321,6 +320,7 @@ class ShOverlayLangSyncTest {
         Set<String> en = keys("en_us.json");
         String[] required = {
                 "shoverlay.tab.reference",
+                "shoverlay.tab.experimental",
                 "key.shoverlay.toggle_reference",
                 "shoverlay.option.reference_enabled",
                 "shoverlay.option.reference_source",
@@ -346,6 +346,15 @@ class ShOverlayLangSyncTest {
                 "shoverlay.reference.formats_hint",
                 "shoverlay.reference.drop_hint",
                 "shoverlay.reference.drop_hint_value",
+                "shoverlay.reference.video_moved_label",
+                "shoverlay.reference.video_moved_value",
+                "shoverlay.experimental.formats_label",
+                "shoverlay.experimental.formats_value",
+                "shoverlay.experimental.volume_label",
+                "shoverlay.experimental.volume_value",
+                "shoverlay.experimental.settings_label",
+                "shoverlay.experimental.settings_value",
+                "shoverlay.experimental.drop_hint_value",
                 "shoverlay.reference.status.idle",
                 "shoverlay.reference.status.loading",
                 "shoverlay.reference.status.ready_image",

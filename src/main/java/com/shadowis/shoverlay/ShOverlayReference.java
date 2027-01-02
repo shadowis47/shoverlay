@@ -518,6 +518,74 @@ public final class ShOverlayReference {
         return videoReady && (enabled || previewActive);
     }
 
+    /**
+     * Упаковывает непрозрачный пиксель RGB в формат ABGR (int-пиксель NativeImage/Little-Endian RGBA).
+     */
+    public static int packAbgr(int red, int green, int blue) {
+        int r = Math.max(0, Math.min(255, red));
+        int g = Math.max(0, Math.min(255, green));
+        int b = Math.max(0, Math.min(255, blue));
+        return 0xFF000000 | (b << 16) | (g << 8) | r;
+    }
+
+    /**
+     * Быстрое билинейное масштабирование непрозрачных кадров ABGR без AWT/BufferedImage.
+     * Выполняется в потоке декодера; {@code dst} должен иметь длину не меньше {@code dstW * dstH}.
+     */
+    public static void scaleAbgr(int[] src, int srcW, int srcH, int[] dst, int dstW, int dstH) {
+        if (src == null || dst == null || srcW <= 0 || srcH <= 0 || dstW <= 0 || dstH <= 0) {
+            return;
+        }
+        if (src.length < srcW * srcH || dst.length < dstW * dstH) {
+            return;
+        }
+        if (srcW == dstW && srcH == dstH) {
+            System.arraycopy(src, 0, dst, 0, srcW * srcH);
+            return;
+        }
+        int maxX = srcW - 1;
+        int maxY = srcH - 1;
+        for (int y = 0; y < dstH; y++) {
+            int sy = dstH == 1 ? 0 : (int) ((long) y * maxY * 65536L / (dstH - 1));
+            int y0 = sy >>> 16;
+            if (y0 > maxY) {
+                y0 = maxY;
+            }
+            int y1 = Math.min(maxY, y0 + 1);
+            int fy = sy & 0xFFFF;
+            int row0 = y0 * srcW;
+            int row1 = y1 * srcW;
+            int outRow = y * dstW;
+            for (int x = 0; x < dstW; x++) {
+                int sx = dstW == 1 ? 0 : (int) ((long) x * maxX * 65536L / (dstW - 1));
+                int x0 = sx >>> 16;
+                if (x0 > maxX) {
+                    x0 = maxX;
+                }
+                int x1 = Math.min(maxX, x0 + 1);
+                int fx = sx & 0xFFFF;
+                int c00 = src[row0 + x0];
+                int c01 = src[row0 + x1];
+                int c10 = src[row1 + x0];
+                int c11 = src[row1 + x1];
+                int rTop = lerpChannel(c00 & 0xFF, c01 & 0xFF, fx);
+                int gTop = lerpChannel((c00 >>> 8) & 0xFF, (c01 >>> 8) & 0xFF, fx);
+                int bTop = lerpChannel((c00 >>> 16) & 0xFF, (c01 >>> 16) & 0xFF, fx);
+                int rBottom = lerpChannel(c10 & 0xFF, c11 & 0xFF, fx);
+                int gBottom = lerpChannel((c10 >>> 8) & 0xFF, (c11 >>> 8) & 0xFF, fx);
+                int bBottom = lerpChannel((c10 >>> 16) & 0xFF, (c11 >>> 16) & 0xFF, fx);
+                int r = lerpChannel(rTop, rBottom, fy);
+                int g = lerpChannel(gTop, gBottom, fy);
+                int b = lerpChannel(bTop, bBottom, fy);
+                dst[outRow + x] = 0xFF000000 | (b << 16) | (g << 8) | r;
+            }
+        }
+    }
+
+    private static int lerpChannel(int from, int to, int fraction16) {
+        return (from * (65536 - fraction16) + to * fraction16) >>> 16;
+    }
+
     /** Разбор списка аргументов командной строки/путей для drag-and-drop: первый поддерживаемый файл. */
     public static String firstSupportedFile(List<Path> files) {
         if (files == null) {
