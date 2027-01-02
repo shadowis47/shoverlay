@@ -588,15 +588,35 @@ public final class ShOverlayReference {
 
     /** Разбор списка аргументов командной строки/путей для drag-and-drop: первый поддерживаемый файл. */
     public static String firstSupportedFile(List<Path> files) {
-        if (files == null) {
-            return "";
+        return firstSupportedFile(files, null);
+    }
+
+    /**
+     * Первый поддерживаемый файл из списка. {@code videoOnly = true} — только локальное видео,
+     * {@code false} — только изображения, {@code null} — любой поддерживаемый тип.
+     */
+    public static String firstSupportedFile(List<Path> files, Boolean videoOnly) {
+        if (files == null || videoOnly == null) {
+            if (files == null) {
+                return "";
+            }
+            List<String> names = new ArrayList<>();
+            for (Path path : files) {
+                if (isSupportedLocalFile(path)) {
+                    names.add(path.toString());
+                }
+            }
+            return names.isEmpty() ? "" : names.get(0);
         }
-        List<String> names = new ArrayList<>();
         for (Path path : files) {
-            if (isSupportedLocalFile(path)) {
-                names.add(path.toString());
+            if (path == null) {
+                continue;
+            }
+            SourceKind kind = classify(path.toString());
+            if (videoOnly ? kind == SourceKind.LOCAL_VIDEO : kind == SourceKind.LOCAL_IMAGE) {
+                return path.toString();
             }
         }
-        return names.isEmpty() ? "" : names.get(0);
+        return "";
     }
 }

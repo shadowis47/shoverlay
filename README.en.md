@@ -12,7 +12,7 @@
 **ShOverlay** is a lightweight client-side HUD mod for **Minecraft 1.21.11** on **Fabric**.
 It shows FPS, CPS, coordinates, item counters, a reference overlay (images and local videos) and durability tooltips, supports client-side night vision and HUD layout profiles and is configurable in-game.
 
-> Current version: **0.1.1-pre6**. Download and browse builds on [Releases](https://github.com/shadowis47/shoverlay/releases).
+> Current version: **0.1.1**. Download and browse builds on [Releases](https://github.com/shadowis47/shoverlay/releases).
 
 ## Features
 
@@ -101,7 +101,7 @@ All integrations are optional: ShOverlay works normally without them. In `fabric
 
 ## Installation
 
-1. Download the latest `shoverlay-<version>+1.21.11-fabric.jar` (for example, `shoverlay-0.1.1-pre6+1.21.11-fabric.jar`) from [Releases](https://github.com/shadowis47/shoverlay/releases/latest).
+1. Download the latest `shoverlay-<version>+1.21.11-fabric.jar` (for example, `shoverlay-0.1.1+1.21.11-fabric.jar`) from [Releases](https://github.com/shadowis47/shoverlay/releases/latest).
    Files named `shoverlay-<version>+1.21.11-fabric-sources.jar` are sources for developers; do not put them into `mods`.
 2. Install [Fabric Loader](https://fabricmc.net/use/installer/) and [Fabric API](https://modrinth.com/mod/fabric-api) for Minecraft 1.21.11.
 3. Put the mod jar into your instance's `mods` folder.
@@ -115,8 +115,8 @@ All integrations are optional: ShOverlay works normally without them. In `fabric
 - **Right Alt** (default) turns the reference overlay on or off. Rebind it in Controls → ShOverlay; the state is saved in `referenceOverlay.enabled`.
 - The left sidebar has **Widgets**, **Reference**, **Experimental**, **Appearance**, **Graphics**, **Main menu**, **Integrations** and **About** sections; the right side shows scrollable setting rows with group dividers (label on the left, toggle, value choice or slider on the right). The bottom bar has **Edit HUD** and **Done** buttons.
 - The **Widgets** section configures the FPS counter and label, CPS, coordinates, item counters, durability tooltip, ZakoOpt FPS auto-hide, magnetic grid, grid step, the active **layout profile** (PvP / Building / Minimal), profile reset and position reset actions.
-- The **Reference** section toggles the overlay, picks the source (the button opens a local path / URL input screen; files can also be dragged into the game window), shows load status and dimensions, and configures scale, opacity, mirroring and position reset. Images support PNG/JPG/GIF files and URLs (including Pinterest best-effort via `og:image`); WebP is not supported.
-- The **Experimental** section contains the video reference: source/status/dimensions, pause, loop, seek and hints about volume and appearance. Local MP4/MOV videos with the H.264 codec and AAC sound are supported (decoded by bundled JCodec and played through Java Sound; volume follows Minecraft's Master slider, and Minecraft music is muted while a video is shown); video URLs are not supported. Frames are prebuffered and presented using a monotonic clock for smooth playback.
+- The **Reference** section toggles the overlay, picks an image source (the button opens a local path / URL input screen; files can also be dragged into the game window, while dropping a video opens Experimental), shows load status and dimensions, and configures scale, opacity, mirroring and position reset. Only PNG/JPG/GIF images via file or URL are supported (including Pinterest best-effort via `og:image`); WebP is not supported.
+- The **Experimental** section contains the video reference: source/status/dimensions, pause, loop, seek and hints about volume and appearance. Local MP4/MOV videos with the H.264 codec and AAC sound are supported (decoded by bundled JCodec and played through Java Sound; volume follows Minecraft's Master slider, and Minecraft music is muted while a video is shown); video URLs are not supported. The "Video ready" status appears right after metadata is read, frames are prebuffered and presented using a monotonic clock for smooth playback, and no look-ahead buffering happens while settings are open.
 - The **Appearance** section configures compact labels (`compactLabels`), color, size (50–200%, step 25), text shadow and background for FPS, the widgets (CPS, coordinates) and item counters.
 - The **Main menu** section contains the "Main menu customization" option (off by default): enable `TitleScreen` customization, left-align buttons, hide the logo, separately hide the splash text, hide the version and loader line, hide the copyright notice, hide the Realms button (`hideRealms`) with compact reflow of the remaining buttons, and choose the background (`Random block`, `Dirt`, `Cobblestone`, `End Stone`, `Netherrack`, `Vanilla panorama`). Below a divider are five `interfaceTweaks` toggles (off by default): hide the "Telemetry..." and "Credits & Attribution..." buttons on the Minecraft options screen, skip the backup prompt when joining a world, hide the built-in High Contrast / Programmer Art resource packs from Available, hide warnings for incompatible resource packs (red highlight and selection confirmation), and completely remove Narrator.
 - The **Integrations** section contains the HUD hiding toggles for Ok Zoomer and Zoomify zoom (they also hide the Xaero's Minimap HUD) and **Iris Shaders** settings: "Iris: auto-apply on launch", "Iris: enable shaders", shader pack selection from the `shaderpacks` folder and the "Apply Iris settings" button. With auto-apply enabled, settings are written to `config/iris.properties` on launch and applied once in Iris on the first screen.

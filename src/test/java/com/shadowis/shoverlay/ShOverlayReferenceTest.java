@@ -187,6 +187,14 @@ class ShOverlayReferenceTest {
         assertTrue(ShOverlayReference.isSupportedLocalFile(Path.of("C:\\refs\\a.GIF")));
         assertFalse(ShOverlayReference.isSupportedLocalFile(Path.of("C:\\refs\\a.webp")));
         assertNotNull(ShOverlayReference.firstSupportedFile(List.of(Path.of("C:\\refs\\a.jpg"))));
+
+        List<Path> mixed = List.of(Path.of("C:\\refs\\a.mp4"), Path.of("C:\\refs\\b.png"));
+        assertEquals("C:\\refs\\b.png", ShOverlayReference.firstSupportedFile(mixed, false));
+        assertEquals("C:\\refs\\a.mp4", ShOverlayReference.firstSupportedFile(mixed, true));
+        assertEquals("", ShOverlayReference.firstSupportedFile(
+                List.of(Path.of("C:\\refs\\a.mp4")), false));
+        assertEquals("", ShOverlayReference.firstSupportedFile(
+                List.of(Path.of("C:\\refs\\b.png")), true));
     }
 
     @Test

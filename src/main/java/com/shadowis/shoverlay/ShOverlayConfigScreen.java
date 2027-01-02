@@ -201,7 +201,7 @@ public class ShOverlayConfigScreen extends Screen {
         ShOverlayConfig.ReferenceOverlay reference = this.config.referenceOverlay();
         list.add(toggle(tr("shoverlay.option.reference_enabled"),
                 () -> reference.enabled, value -> reference.enabled = value));
-        addReferenceSourceRows(list, reference);
+        addReferenceSourceRows(list, reference, false);
         list.add(divider());
         list.add(referenceSlider("shoverlay.option.reference_scale",
                 () -> reference.scalePercent,
@@ -226,13 +226,11 @@ public class ShOverlayConfigScreen extends Screen {
                 () -> tr("shoverlay.reference.formats_hint")));
         list.add(staticRow(tr("shoverlay.reference.drop_hint"),
                 () -> tr("shoverlay.reference.drop_hint_value")));
-        list.add(staticRow(tr("shoverlay.reference.video_moved_label"),
-                () -> tr("shoverlay.reference.video_moved_value")));
     }
 
     private void buildExperimentalRows(List<Row> list) {
         ShOverlayConfig.ReferenceOverlay reference = this.config.referenceOverlay();
-        addReferenceSourceRows(list, reference);
+        addReferenceSourceRows(list, reference, true);
         list.add(divider());
         list.add(toggle(tr("shoverlay.option.reference_video_paused"),
                 () -> reference.videoPaused, value -> reference.videoPaused = value));
@@ -275,21 +273,27 @@ public class ShOverlayConfigScreen extends Screen {
                 () -> tr("shoverlay.experimental.drop_hint_value")));
     }
 
-    private void addReferenceSourceRows(List<Row> list, ShOverlayConfig.ReferenceOverlay reference) {
+    private void addReferenceSourceRows(List<Row> list, ShOverlayConfig.ReferenceOverlay reference,
+                                        boolean videoMode) {
         list.add(choice(tr("shoverlay.option.reference_source"),
                 () -> {
                     String source = ShOverlayReference.normalizeSource(reference.source);
-                    return source.isEmpty()
+                    return !sourceMatchesSection(source, videoMode)
                             ? tr("shoverlay.reference.source.none")
                             : Component.literal(shortenSource(source));
                 },
                 () -> {
                     if (this.minecraft != null) {
-                        this.minecraft.setScreen(new ShOverlayReferenceSourceScreen(this, this.config));
+                        this.minecraft.setScreen(
+                                new ShOverlayReferenceSourceScreen(this, this.config, videoMode));
                     }
                 }));
         list.add(staticRow(tr("shoverlay.option.reference_status"),
                 () -> {
+                    if (!sourceMatchesSection(ShOverlayReference.normalizeSource(reference.source),
+                            videoMode)) {
+                        return Component.literal("—");
+                    }
                     Component value = Component.translatable(ShOverlayReferenceManager.statusKey());
                     String detail = ShOverlayReferenceManager.statusDetail();
                     if (detail != null && !detail.isBlank()) {
@@ -303,12 +307,31 @@ public class ShOverlayConfigScreen extends Screen {
             Component result = this.referenceNotice;
             list.add(staticRow(tr("shoverlay.config.result"), () -> result));
         }
-        if (ShOverlayReferenceManager.status() == ShOverlayReferenceManager.Status.READY) {
+        if (ShOverlayReferenceManager.status() == ShOverlayReferenceManager.Status.READY
+                && sourceMatchesSection(
+                ShOverlayReference.normalizeSource(reference.source), videoMode)) {
             int mediaWidth = ShOverlayReferenceManager.mediaWidth();
             int mediaHeight = ShOverlayReferenceManager.mediaHeight();
             list.add(staticRow(tr("shoverlay.option.reference_dimensions"),
                     () -> Component.literal(mediaWidth + " × " + mediaHeight)));
         }
+    }
+
+    /**
+     * Подходит ли источник текущему разделу: «Референс» показывает только изображения,
+     * «Экспериментальное» — только локальное видео. Пустой источник подходит обоим.
+     */
+    private static boolean sourceMatchesSection(String normalizedSource, boolean videoMode) {
+        if (normalizedSource == null || normalizedSource.isEmpty()) {
+            return true;
+        }
+        ShOverlayReference.SourceKind kind = ShOverlayReference.classify(normalizedSource);
+        if (videoMode) {
+            return kind == ShOverlayReference.SourceKind.LOCAL_VIDEO;
+        }
+        return kind == ShOverlayReference.SourceKind.LOCAL_IMAGE
+                || kind == ShOverlayReference.SourceKind.REMOTE_IMAGE
+                || kind == ShOverlayReference.SourceKind.REMOTE_PAGE;
     }
 
     private static String shortenSource(String source) {

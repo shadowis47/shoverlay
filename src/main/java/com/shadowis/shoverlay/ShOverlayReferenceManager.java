@@ -215,6 +215,7 @@ public final class ShOverlayReferenceManager {
         private long seekRequest = -1L;
         private long seekSerial;
         private final long initialSeekMs;
+        private volatile boolean demand;
         volatile boolean cancelled;
         volatile boolean metaReady;
         volatile boolean eof;
@@ -273,6 +274,32 @@ public final class ShOverlayReferenceManager {
                         return;
                     }
                 }
+            }
+        }
+
+        /** Разрешает декодеру заполнять буфер вперёд только во время реального показа. */
+        void setDemand(boolean active) {
+            if (demand == active) {
+                return;
+            }
+            demand = active;
+            synchronized (lock) {
+                lock.notifyAll();
+            }
+        }
+
+        /**
+         * Ждёт, пока видео не станет видимым, не появится запрос перемотки или не освободится
+         * очередь. В скрытом/на паузе состоянии декодируется и кэшируется только один кадр,
+         * чтобы не тратить CPU на полное заполнение буфера под открытыми настройками.
+         */
+        boolean awaitDemand(long serial) throws InterruptedException {
+            synchronized (lock) {
+                while (!cancelled && serial == seekSerial && seekRequest < 0L
+                        && !demand && !frames.isEmpty()) {
+                    lock.wait(100L);
+                }
+                return !cancelled && serial == seekSerial && seekRequest < 0L;
             }
         }
 
@@ -988,10 +1015,30 @@ public final class ShOverlayReferenceManager {
         }
         long now = System.nanoTime();
         Minecraft minecraft = Minecraft.getInstance();
+        if (session.metaReady) {
+            if (session.width > 0) {
+                mediaWidth = session.width;
+            }
+            if (session.height > 0) {
+                mediaHeight = session.height;
+            }
+            if (session.durationMs > 0) {
+                mediaDurationMs = session.durationMs;
+            }
+            // Статус «готово» должен появляться сразу после чтения метаданных, даже если
+            // экран настроек ещё открыт и сам кадр пока не рисуется.
+            if (status == Status.LOADING && session.width > 0 && session.height > 0) {
+                status = Status.READY;
+                statusKey = KEY_READY_VIDEO;
+                statusDetail = "";
+            }
+        }
         boolean screenBlocks = minecraft != null && minecraft.screen != null && !previewActive;
         boolean visible = !screenBlocks && (config.enabled || previewActive)
                 && now - videoLastRenderedNs <= VIDEO_VISIBLE_TIMEOUT_NS;
         setMusicMute(ShOverlayReference.shouldMuteMusicForVideo(session.metaReady, visible, false));
+        boolean decodeAhead = visible && session.metaReady && !config.videoPaused && !videoEnded;
+        session.setDemand(decodeAhead);
         if (!visible) {
             long pausedAt = videoClock.pause(now);
             videoClockMs = pausedAt;
@@ -1001,21 +1048,8 @@ public final class ShOverlayReferenceManager {
         if (!session.metaReady) {
             return;
         }
-        if (status == Status.LOADING && session.width > 0 && session.height > 0) {
-            mediaWidth = session.width;
-            mediaHeight = session.height;
-            mediaDurationMs = session.durationMs;
-            status = Status.READY;
-            statusKey = KEY_READY_VIDEO;
-            statusDetail = "";
-        }
         if (session.width <= 0 || session.height <= 0) {
             return;
-        }
-        mediaWidth = session.width;
-        mediaHeight = session.height;
-        if (session.durationMs > 0) {
-            mediaDurationMs = session.durationMs;
         }
         long duration = Math.max(1L, mediaDurationMs);
 
@@ -1031,7 +1065,8 @@ public final class ShOverlayReferenceManager {
         if (videoNeedsFirstFrame) {
             VideoFrame first = session.peekFirstFrame();
             int buffered = session.bufferedFrameCount();
-            boolean prerollReady = first != null && (buffered >= VIDEO_PREROLL_FRAMES
+            int prerollFrames = config.videoPaused ? 1 : VIDEO_PREROLL_FRAMES;
+            boolean prerollReady = first != null && (buffered >= prerollFrames
                     || now - videoPrerollStartNs >= VIDEO_PREROLL_TIMEOUT_NS);
             if (!prerollReady) {
                 videoPlaying = false;
@@ -1586,16 +1621,14 @@ public final class ShOverlayReferenceManager {
         SeekableByteChannel channel = null;
         FrameGrab grab = null;
         long pendingSeek = session.initialSeekForPlayer();
-        boolean firstOpen = true;
+        boolean metaRead = false;
+        boolean freshGrab = false;
         VideoFrameConverter converter = new VideoFrameConverter(session);
         try {
             while (!session.cancelled) {
                 long requested = session.takeSeekRequest();
                 if (requested >= 0L) {
                     pendingSeek = requested;
-                    closeChannel(channel);
-                    channel = null;
-                    grab = null;
                 }
                 if (grab == null) {
                     File file = new File(session.path);
@@ -1605,8 +1638,9 @@ public final class ShOverlayReferenceManager {
                     }
                     channel = NIOUtils.readableChannel(file);
                     grab = FrameGrab.createFrameGrab(channel);
-                    if (firstOpen) {
-                        firstOpen = false;
+                    freshGrab = true;
+                    if (!metaRead) {
+                        metaRead = true;
                         DemuxerTrackMeta meta = grab.getVideoTrack().getMeta();
                         if (meta != null) {
                             Codec codec = meta.getCodec();
@@ -1631,15 +1665,31 @@ public final class ShOverlayReferenceManager {
                         }
                         session.metaReady = true;
                     }
-                    if (pendingSeek > 0L && session.durationMs > 0L) {
-                        double seconds = Math.min(pendingSeek / 1000.0,
-                                Math.max(0.0, session.durationMs / 1000.0 - 0.001));
-                        grab.seekToSecondPrecise(seconds);
-                    }
+                }
+                if (pendingSeek >= 0L) {
+                    long seekMs = pendingSeek;
                     pendingSeek = -1L;
+                    if (seekMs > 0L) {
+                        double maxSeconds = session.durationMs > 0L
+                                ? Math.max(0.0, session.durationMs / 1000.0 - 0.001)
+                                : Double.MAX_VALUE;
+                        grab.seekToSecondPrecise(Math.min(seekMs / 1000.0, maxSeconds));
+                    } else if (!freshGrab) {
+                        grab.seekToSecondPrecise(0.0);
+                    }
+                }
+                freshGrab = false;
+                if (session.cancelled) {
+                    break;
                 }
 
                 long serial = session.currentSeekSerial();
+                if (!session.awaitDemand(serial)) {
+                    continue;
+                }
+                if (session.currentSeekSerial() != serial) {
+                    continue;
+                }
                 PictureWithMetadata pictureWithMetadata = grab.getNativeFrameWithMetadata();
                 if (pictureWithMetadata == null) {
                     session.markEof();
@@ -1677,7 +1727,40 @@ public final class ShOverlayReferenceManager {
                 session.fail(KEY_ERR_VIDEO, e.getMessage());
             }
         } finally {
+            closeGrab(grab);
             closeChannel(channel);
+        }
+    }
+
+    /**
+     * Останавливает пул потоков H264-декодера JCodec (он не закрывается FrameGrab'ом).
+     * Без этого каждый новый источник оставлял бы работающие демон-потоки декодера.
+     */
+    private static void closeGrab(FrameGrab grab) {
+        if (grab == null) {
+            return;
+        }
+        try {
+            java.lang.reflect.Field decoderField = FrameGrab.class.getDeclaredField("decoder");
+            decoderField.setAccessible(true);
+            Object adaptor = decoderField.get(grab);
+            if (adaptor == null) {
+                return;
+            }
+            java.lang.reflect.Field h264Field = adaptor.getClass().getDeclaredField("decoder");
+            h264Field.setAccessible(true);
+            Object decoder = h264Field.get(adaptor);
+            if (decoder == null) {
+                return;
+            }
+            java.lang.reflect.Field poolField = decoder.getClass().getDeclaredField("tp");
+            poolField.setAccessible(true);
+            Object pool = poolField.get(decoder);
+            if (pool instanceof ExecutorService executor) {
+                executor.shutdownNow();
+            }
+        } catch (Throwable ignored) {
+            // Внутренние поля JCodec могли измениться — закрытие канала всё равно выполнится.
         }
     }
 
